@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import '../../models/prenda_model.dart';
 import '../../services/client_service.dart';
 import '../../services/id_service.dart';
+import '../../services/sale_notification_service.dart';
 import '../../theme/app_theme.dart';
 
 class _ClienteData {
@@ -59,8 +62,19 @@ class _ClientsScreenState extends State<ClientsScreen> {
   final _buscarController = TextEditingController();
   String _filtro = 'Todas';
 
+  void _onSesionTiendaCambiada() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    ClientService.sessionVersion.addListener(_onSesionTiendaCambiada);
+  }
+
   @override
   void dispose() {
+    ClientService.sessionVersion.removeListener(_onSesionTiendaCambiada);
     _buscarController.dispose();
     super.dispose();
   }
@@ -73,13 +87,59 @@ class _ClientsScreenState extends State<ClientsScreen> {
         child: StreamBuilder<QuerySnapshot>(
           stream: _db.collection('clientes').snapshots(),
           builder: (context, snapClientes) {
-            final adminIdActivo = ClientService.activeSecretaryAdminId ?? '';
-            final docsClientes = (snapClientes.data?.docs ?? []).where((d) {
-              if (adminIdActivo.isEmpty) return true;
+            final adminIdActivo = ClientService.activeAdminId;
+            final docsCoincidentes = (snapClientes.data?.docs ?? []).where((d) {
               final data = d.data() as Map<String, dynamic>;
-              final admId = data['adminId']?.toString() ?? '';
-              return admId.isEmpty || admId == adminIdActivo;
+              return ClientService.clientePerteneceATienda(data, adminIdActivo);
             }).toList();
+
+            // Deduplicar clientes por UID (priorizando ficha cliNNN_ con nombre real)
+            final docsPorUid = <String, QueryDocumentSnapshot>{};
+            final idsAlternosPorDocId = <String, Set<String>>{};
+            final docsSinUid = <QueryDocumentSnapshot>[];
+
+            for (final d in docsCoincidentes) {
+              final data = d.data() as Map<String, dynamic>;
+              final cUid =
+                  (data['uid'] ?? data['firebaseUid'] ?? '').toString().trim();
+              if (cUid.isEmpty) {
+                docsSinUid.add(d);
+                continue;
+              }
+
+              final previo = docsPorUid[cUid];
+              if (previo == null) {
+                docsPorUid[cUid] = d;
+                idsAlternosPorDocId[d.id] = {d.id};
+              } else {
+                final dataPrev = previo.data() as Map<String, dynamic>;
+                final prevEsCli = previo.id.toLowerCase().startsWith('cli');
+                final nuevoEsCli = d.id.toLowerCase().startsWith('cli');
+                final prevTieneNombre =
+                    (dataPrev['nombre']?.toString().trim() ?? '').isNotEmpty;
+                final nuevoTieneNombre =
+                    (data['nombre']?.toString().trim() ?? '').isNotEmpty;
+
+                final reemplazar = (!prevEsCli && nuevoEsCli) ||
+                    (!prevTieneNombre && nuevoTieneNombre);
+                if (reemplazar) {
+                  final acumulados = idsAlternosPorDocId.remove(previo.id) ??
+                      <String>{previo.id};
+                  acumulados.add(d.id);
+                  docsPorUid[cUid] = d;
+                  idsAlternosPorDocId[d.id] = acumulados;
+                } else {
+                  idsAlternosPorDocId
+                      .putIfAbsent(previo.id, () => {previo.id})
+                      .add(d.id);
+                }
+              }
+            }
+
+            final docsClientes = <QueryDocumentSnapshot>[
+              ...docsPorUid.values,
+              ...docsSinUid,
+            ];
 
             return StreamBuilder<QuerySnapshot>(
               stream: _db.collection('compras').snapshots(),
@@ -121,12 +181,23 @@ class _ClientsScreenState extends State<ClientsScreen> {
                     final listaClientes = docsClientes.map((doc) {
                       final data = doc.data() as Map<String, dynamic>;
                       final id = doc.id;
-                      final nombre = data['nombre']?.toString() ?? 'Sin nombre';
+                      final nomRaw = data['nombre']?.toString().trim() ?? '';
+                      final correoRaw = data['correo']?.toString().trim() ?? '';
+                      final nombre = nomRaw.isNotEmpty
+                          ? nomRaw
+                          : (correoRaw.isNotEmpty
+                              ? correoRaw.split('@').first
+                              : 'Sin nombre');
                       final telefono = data['telefono']?.toString() ?? '';
                       final direccion = data['direccion']?.toString() ?? '';
 
-                      final compras = mapCompras[id] ?? [];
-                      final pagos = mapPagos[id] ?? [];
+                      final idsAsociados = idsAlternosPorDocId[id] ?? {id};
+                      final compras = <Map<String, dynamic>>[];
+                      final pagos = <Map<String, dynamic>>[];
+                      for (final aliasId in idsAsociados) {
+                        compras.addAll(mapCompras[aliasId] ?? const []);
+                        pagos.addAll(mapPagos[aliasId] ?? const []);
+                      }
 
                       int totalPrendas = 0;
                       double totalComprado = 0;
@@ -442,7 +513,7 @@ class _ClientsScreenState extends State<ClientsScreen> {
 
               Navigator.pop(dialogContext);
 
-              final adminIdActivo = ClientService.activeSecretaryAdminId ?? '';
+              final adminIdActivo = ClientService.activeAdminId;
 
               await ClientService.registrarCliente(
                 nombre: nombre,
@@ -462,9 +533,11 @@ class _ClientsScreenState extends State<ClientsScreen> {
         ],
       ),
     ).then((_) {
-      nombreController.dispose();
-      telefonoController.dispose();
-      direccionController.dispose();
+      Future.delayed(const Duration(milliseconds: 350), () {
+        nombreController.dispose();
+        telefonoController.dispose();
+        direccionController.dispose();
+      });
     });
   }
 
@@ -847,6 +920,13 @@ class _ClientsScreenState extends State<ClientsScreen> {
                   ...meta,
                 });
 
+                unawaited(
+                  SaleNotificationService.notificarVentaRegistrada(
+                    clienteId: cliente.id,
+                    ventaIds: [idVenta],
+                  ),
+                );
+
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
@@ -860,7 +940,11 @@ class _ClientsScreenState extends State<ClientsScreen> {
           ],
         ),
       ),
-    ).then((_) => cantidadController.dispose());
+    ).then((_) {
+      Future.delayed(const Duration(milliseconds: 350), () {
+        cantidadController.dispose();
+      });
+    });
   }
 
   void _registrarPago(_ClienteData cliente) {
@@ -1065,7 +1149,11 @@ class _ClientsScreenState extends State<ClientsScreen> {
           },
         );
       },
-    ).whenComplete(montoController.dispose);
+    ).whenComplete(() {
+      Future.delayed(const Duration(milliseconds: 350), () {
+        montoController.dispose();
+      });
+    });
   }
 
   void _verHistorial(_ClienteData cliente) {

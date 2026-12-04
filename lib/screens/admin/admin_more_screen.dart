@@ -13,6 +13,8 @@ import '../../services/perfil_foto_service.dart';
 import '../../firebase_options.dart';
 import '../../widgets/qr/store_qr_dialog.dart';
 import '../../widgets/reports/export_report_dialog.dart';
+import '../../widgets/reports/send_weekly_report_dialog.dart';
+import '../../services/weekly_report_service.dart';
 
 /// Pantalla "Más opciones" del admin – Figma fiel.
 ///
@@ -235,6 +237,134 @@ class AdminMoreScreen extends StatelessWidget {
             ),
             const SizedBox(height: 8),
 
+            // ─── Enviar reporte semanal a Soporte Técnico (ciclo de 7 días) ───
+            StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+              stream: FirebaseFirestore.instance
+                  .collection('Administradores')
+                  .doc(admin.id)
+                  .snapshots(),
+              builder: (context, snapAdmin) {
+                final adminData = snapAdmin.data?.data() ?? <String, dynamic>{};
+                final estadoSemanal =
+                    WeeklyReportService.calcularEstadoSemanal(adminData);
+
+                Color badgeBg;
+                Color badgeFg;
+                Color iconBg;
+                Color iconColor;
+
+                switch (estadoSemanal.estado) {
+                  case EstadoCicloReporte.atrasado:
+                    badgeBg = const Color(0xFFFFEBEE);
+                    badgeFg = const Color(0xFFC62828);
+                    iconBg = const Color(0xFFFFEBEE);
+                    iconColor = const Color(0xFFC62828);
+                    break;
+                  case EstadoCicloReporte.porVencer:
+                    badgeBg = const Color(0xFFFFF3E0);
+                    badgeFg = const Color(0xFFE65100);
+                    iconBg = const Color(0xFFFFF3E0);
+                    iconColor = const Color(0xFFE65100);
+                    break;
+                  case EstadoCicloReporte.alDia:
+                    badgeBg = const Color(0xFFE8F5E9);
+                    badgeFg = const Color(0xFF2E7D32);
+                    iconBg = const Color(0xFFEDE7F6);
+                    iconColor = AppTheme.violet;
+                    break;
+                }
+
+                return GestureDetector(
+                  onTap: () => SendWeeklyReportDialog.mostrar(
+                    context,
+                    admin: admin,
+                    adminData: adminData,
+                  ),
+                  child: Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: AppTheme.border),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: iconBg,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Icon(
+                            Icons.send_time_extension_rounded,
+                            color: iconColor,
+                            size: 20,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  const Expanded(
+                                    child: Text(
+                                      'Enviar reporte a soporte',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 13,
+                                        color: AppTheme.dark,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 3,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: badgeBg,
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: Text(
+                                      estadoSemanal.badgeTexto,
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.bold,
+                                        color: badgeFg,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                estadoSemanal.subtituloDinamico,
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  color: AppTheme.muted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        const Icon(
+                          Icons.arrow_forward_ios,
+                          size: 14,
+                          color: AppTheme.muted,
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 8),
+
             _buildActionCard(
               context,
               icon: Icons.qr_code_2_rounded,
@@ -287,28 +417,6 @@ class AdminMoreScreen extends StatelessWidget {
                       color: AppTheme.muted,
                     ),
                     onTap: () {},
-                  ),
-                  const Divider(height: 1, indent: 56, endIndent: 16),
-                  ListTile(
-                    leading: const Icon(Icons.table_chart_rounded, color: AppTheme.violet),
-                    title: const Text(
-                      'Exportar reportes comerciales',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: AppTheme.dark,
-                      ),
-                    ),
-                    subtitle: const Text(
-                      'Descargar Excel o exportar a Google Sheets',
-                      style: TextStyle(fontSize: 11, color: Colors.grey),
-                    ),
-                    trailing: const Icon(
-                      Icons.arrow_forward_ios,
-                      size: 14,
-                      color: AppTheme.muted,
-                    ),
-                    onTap: () => ExportReportDialog.mostrar(context, adminIdManual: admin.id),
                   ),
                   const Divider(height: 1, indent: 56, endIndent: 16),
                   ListTile(
@@ -1032,22 +1140,26 @@ class _SecretariosSectionState extends State<_SecretariosSection> {
           SetOptions(merge: true),
         );
 
-        // Actualizar el documento del usuario SIN sobrescribir adminId/secretarioId
-        // para no romper otros empleos activos. Solo marcamos que tiene rol de secretaria.
+        // Actualizar el documento del usuario siempre que sea aprobado,
+        // sin sobrescribir adminId/secretarioId si ya tiene otro empleo activo.
         final userDocRef = db.collection('usuarios').doc(targetUid);
         final userDoc = await userDocRef.get();
         if (userDoc.exists) {
           final userData = userDoc.data() ?? {};
-          final rolActual = userData['rol']?.toString();
-          // Solo cambiar a secretaria si su rol actual es cliente
-          // No sobrescribir si ya es admin o secretaria con otro empleo
+          final rolActual = userData['rol']?.toString().toLowerCase();
+          final updatesUsuario = <String, dynamic>{
+            'aprobado': true,
+            'estado': 'aprobado',
+          };
           if (rolActual == 'cliente' || rolActual == null || rolActual.isEmpty) {
-            lote.update(userDocRef, {
-              'rol': 'secretaria',
-              'adminId': adminId,
-              'secretarioId': docId,
-            });
+            updatesUsuario['rol'] = 'secretaria';
+            updatesUsuario['adminId'] = adminId;
+            updatesUsuario['secretarioId'] = docId;
+          } else if ((userData['adminId']?.toString().trim() ?? '').isEmpty) {
+            updatesUsuario['adminId'] = adminId;
+            updatesUsuario['secretarioId'] = docId;
           }
+          lote.update(userDocRef, updatesUsuario);
         }
       }
 
@@ -1435,6 +1547,7 @@ class _SecretariosSectionState extends State<_SecretariosSection> {
                             db.collection('secretarios').doc(usuarioCreado.uid),
                             {
                               'uid': usuarioCreado.uid,
+                              'clienteId': usuarioCreado.uid,
                               'nombre': nombre,
                               'telefono': telefono,
                               'correo': correo,

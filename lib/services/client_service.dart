@@ -1,40 +1,739 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'id_service.dart';
+import 'onesignal_service.dart';
+import 'sale_notification_service.dart';
 
 class ClientService {
   ClientService._();
 
   static final FirebaseFirestore _db = FirebaseFirestore.instance;
 
+  /// Notificador para reconstruir pantallas cuando se resuelven IDs equivalentes de la tienda.
+  static final ValueNotifier<int> sessionVersion = ValueNotifier<int>(0);
+
+  // Estado de la sesión activa del administrador/emprendedor propietario
+  static String? activeOwnerAdminId;
+  static String? activeOwnerUid;
+
   // Estado de la sesión activa del secretario (soporte multi-emprendimiento)
   static String? activeSecretaryAdminId;
+  static String? activeSecretaryAdminUid;
   static String? activeSecretaryNombreEmprendimiento;
   static String? activeSecretaryAdminNombre;
 
+  // Código Live oficial de la tienda activa (admin o secretario)
+  static String? activeStoreCodigoLive;
+
+  static String? _ultimoAdminResuelto;
+  static final Set<String> _tiendasSincronizadas = <String>{};
+
+  static void _notificarCambioSesion() {
+    sessionVersion.value++;
+  }
+
+  /// Inicializa el contexto activo cuando entra un Administrador / Emprendedor.
+  static void setActiveAdminSession({
+    required String adminId,
+    String? adminUid,
+    String? codigoLive,
+  }) {
+    final cambio = activeOwnerAdminId != adminId ||
+        activeSecretaryAdminId != null ||
+        (adminUid != null && adminUid.isNotEmpty && activeOwnerUid != adminUid);
+
+    activeSecretaryAdminId = null;
+    activeSecretaryAdminUid = null;
+    activeSecretaryNombreEmprendimiento = null;
+    activeSecretaryAdminNombre = null;
+
+    activeOwnerAdminId = adminId.trim();
+    final uidResuelto = (adminUid != null && adminUid.trim().isNotEmpty)
+        ? adminUid.trim()
+        : (uid ?? '');
+    if (uidResuelto.isNotEmpty) {
+      activeOwnerUid = uidResuelto;
+    }
+    if (codigoLive != null && codigoLive.trim().isNotEmpty) {
+      activeStoreCodigoLive = codigoLive.trim().toUpperCase();
+    } else if (cambio) {
+      activeStoreCodigoLive = null;
+    }
+
+    if (cambio) {
+      _notificarCambioSesion();
+    }
+    unawaited(_resolverDetallesTiendaYSincronizar(adminId.trim(), esSecretario: false));
+  }
+
   static void setActiveSecretarySession({
     required String adminId,
+    String? adminUid,
     String? nombreEmprendimiento,
     String? adminNombre,
+    String? codigoLive,
   }) {
-    activeSecretaryAdminId = adminId;
+    final adminLimpio = adminId.trim();
+    final cambio = activeSecretaryAdminId != adminLimpio ||
+        (adminUid != null &&
+            adminUid.trim().isNotEmpty &&
+            activeSecretaryAdminUid != adminUid.trim());
+
+    activeSecretaryAdminId = adminLimpio;
+    if (adminUid != null && adminUid.trim().isNotEmpty) {
+      activeSecretaryAdminUid = adminUid.trim();
+    } else if (cambio) {
+      activeSecretaryAdminUid = null;
+    }
     if (nombreEmprendimiento != null) {
       activeSecretaryNombreEmprendimiento = nombreEmprendimiento;
     }
     if (adminNombre != null) {
       activeSecretaryAdminNombre = adminNombre;
     }
+    if (codigoLive != null && codigoLive.trim().isNotEmpty) {
+      activeStoreCodigoLive = codigoLive.trim().toUpperCase();
+    } else if (cambio) {
+      activeStoreCodigoLive = null;
+    }
+
+    if (cambio) {
+      _notificarCambioSesion();
+    }
+    if (adminLimpio.isNotEmpty) {
+      unawaited(_resolverDetallesTiendaYSincronizar(adminLimpio, esSecretario: true));
+    }
   }
 
-  /// Limpia la sesión y estado al cerrar sesión.
-  static void limpiarCache() {
+  /// Limpia solo la caché de tienda activa (por ejemplo al cambiar de tienda en modo cliente)
+  /// sin cerrar la sesión de notificaciones push.
+  static void limpiarEstadoTienda() {
     activeSecretaryAdminId = null;
+    activeSecretaryAdminUid = null;
     activeSecretaryNombreEmprendimiento = null;
     activeSecretaryAdminNombre = null;
+    activeStoreCodigoLive = null;
+    _ultimoAdminResuelto = null;
+    _notificarCambioSesion();
+  }
+
+  /// Limpia la sesión completa al cerrar sesión de usuario.
+  static void limpiarCache() {
+    activeOwnerAdminId = null;
+    activeOwnerUid = null;
+    activeSecretaryAdminId = null;
+    activeSecretaryAdminUid = null;
+    activeSecretaryNombreEmprendimiento = null;
+    activeSecretaryAdminNombre = null;
+    activeStoreCodigoLive = null;
+    _ultimoAdminResuelto = null;
+    _tiendasSincronizadas.clear();
+    _notificarCambioSesion();
+    unawaited(OneSignalService.cerrarSesion());
   }
 
   // Identificador del usuario que inició sesión.
   static String? get uid => FirebaseAuth.instance.currentUser?.uid;
+
+  /// Devuelve el adminId principal del emprendimiento activo:
+  /// - Si hay sesión de secretario activa, devuelve activeSecretaryAdminId.
+  /// - Si hay sesión de administrador activa, devuelve activeOwnerAdminId.
+  /// - Como respaldo final, devuelve el uid actual.
+  static String get activeAdminId {
+    if (activeSecretaryAdminId != null && activeSecretaryAdminId!.isNotEmpty) {
+      return activeSecretaryAdminId!;
+    }
+    if (activeOwnerAdminId != null && activeOwnerAdminId!.isNotEmpty) {
+      return activeOwnerAdminId!;
+    }
+    return uid ?? '';
+  }
+
+  /// Conjunto de todos los identificadores válidos del emprendimiento activo
+  /// (tanto `AdminNNN_...` como el `uid` de Firebase Auth del emprendedor).
+  static Set<String> get activeStoreIds {
+    final ids = <String>{};
+    if (activeSecretaryAdminId != null && activeSecretaryAdminId!.isNotEmpty) {
+      ids.add(activeSecretaryAdminId!.trim());
+      if (activeSecretaryAdminUid != null &&
+          activeSecretaryAdminUid!.isNotEmpty) {
+        ids.add(activeSecretaryAdminUid!.trim());
+      }
+      return ids;
+    }
+
+    if (activeOwnerAdminId != null && activeOwnerAdminId!.isNotEmpty) {
+      ids.add(activeOwnerAdminId!.trim());
+    }
+    if (activeOwnerUid != null && activeOwnerUid!.isNotEmpty) {
+      ids.add(activeOwnerUid!.trim());
+    }
+    final currentUid = uid?.trim() ?? '';
+    if (currentUid.isNotEmpty) {
+      ids.add(currentUid);
+    }
+    return ids;
+  }
+
+  /// Determina si un documento de cliente pertenece al emprendimiento indicado.
+  static bool clientePerteneceATienda(
+    Map<String, dynamic> data,
+    String targetAdminId,
+  ) {
+    final targetLimpio = targetAdminId.trim();
+    final idsValidos = <String>{
+      if (targetLimpio.isNotEmpty) targetLimpio,
+    };
+
+    // Si se está consultando por el emprendimiento activo, incluir todos sus IDs equivalentes
+    final activos = activeStoreIds;
+    if (targetLimpio.isEmpty || activos.contains(targetLimpio)) {
+      idsValidos.addAll(activos);
+    }
+
+    if (idsValidos.isEmpty) return false;
+
+    final admId = data['adminId']?.toString().trim() ?? '';
+    if (admId.isNotEmpty && idsValidos.contains(admId)) return true;
+
+    final adminIds = data['adminIds'];
+    if (adminIds is List) {
+      for (final item in adminIds) {
+        final s = item?.toString().trim() ?? '';
+        if (s.isNotEmpty && idsValidos.contains(s)) return true;
+      }
+    }
+
+    // Respaldo adicional por código Live activo del emprendimiento
+    final codTienda = activeStoreCodigoLive?.trim().toUpperCase() ?? '';
+    if (codTienda.isNotEmpty && activos.intersection(idsValidos).isNotEmpty) {
+      final codCliente = data['codigoLive']?.toString().trim().toUpperCase() ?? '';
+      if (codCliente.isNotEmpty && codCliente == codTienda) {
+        return true;
+      }
+    }
+
+    return false;
+  }
+
+  /// Resuelve en segundo plano los IDs equivalentes del administrador (`AdminNNN_...` y `uid`)
+  /// y su `codigoLive`, y sincroniza fichas de clientes que ya hayan escaneado el QR.
+  static Future<void> _resolverDetallesTiendaYSincronizar(
+    String adminIdBase, {
+    required bool esSecretario,
+  }) async {
+    if (adminIdBase.isEmpty) return;
+    final llave = '${esSecretario ? "sec" : "adm"}:$adminIdBase';
+    if (_ultimoAdminResuelto == llave &&
+        _tiendasSincronizadas.contains(adminIdBase)) {
+      return;
+    }
+    _ultimoAdminResuelto = llave;
+
+    try {
+      String canonicalAdminId = adminIdBase;
+      String adminUid = '';
+      String codigoLive = activeStoreCodigoLive ?? '';
+
+      final docDirecto =
+          await _db.collection('Administradores').doc(adminIdBase).get();
+      if (docDirecto.exists) {
+        final d = docDirecto.data() ?? {};
+        adminUid =
+            d['uid']?.toString().trim() ?? d['firebaseUid']?.toString().trim() ?? '';
+        final cod = d['codigoLive']?.toString().trim().toUpperCase() ?? '';
+        if (cod.isNotEmpty) codigoLive = cod;
+      }
+
+      // Si adminIdBase era un UID de Auth (o docDirecto no tenía id AdminNNN_), buscar por uid
+      final snapPorUid = await _db
+          .collection('Administradores')
+          .where('uid', isEqualTo: adminUid.isNotEmpty ? adminUid : adminIdBase)
+          .get();
+      for (final doc in snapPorUid.docs) {
+        final d = doc.data();
+        if (doc.id.startsWith('Admin') || canonicalAdminId == adminUid) {
+          canonicalAdminId = doc.id;
+        }
+        final u = d['uid']?.toString().trim() ?? '';
+        if (u.isNotEmpty) adminUid = u;
+        final cod = d['codigoLive']?.toString().trim().toUpperCase() ?? '';
+        if (cod.isNotEmpty && codigoLive.isEmpty) codigoLive = cod;
+      }
+
+      if (adminUid.isEmpty && !esSecretario) {
+        adminUid = uid ?? '';
+      }
+
+      if (adminUid.isNotEmpty) {
+        final uDoc = await _db.collection('usuarios').doc(adminUid).get();
+        final uData = uDoc.data() ?? {};
+        final admFromUser = uData['adminId']?.toString().trim() ?? '';
+        if (admFromUser.isNotEmpty && canonicalAdminId == adminUid) {
+          canonicalAdminId = admFromUser;
+        }
+        final codUser =
+            uData['codigoLive']?.toString().trim().toUpperCase() ?? '';
+        if (codUser.isNotEmpty && codigoLive.isEmpty) codigoLive = codUser;
+      }
+
+      bool huboCambio = false;
+      if (esSecretario) {
+        if (canonicalAdminId.isNotEmpty &&
+            activeSecretaryAdminId != canonicalAdminId) {
+          activeSecretaryAdminId = canonicalAdminId;
+          huboCambio = true;
+        }
+        if (adminUid.isNotEmpty && activeSecretaryAdminUid != adminUid) {
+          activeSecretaryAdminUid = adminUid;
+          huboCambio = true;
+        }
+      } else {
+        if (canonicalAdminId.isNotEmpty &&
+            activeOwnerAdminId != canonicalAdminId) {
+          activeOwnerAdminId = canonicalAdminId;
+          huboCambio = true;
+        }
+        if (adminUid.isNotEmpty && activeOwnerUid != adminUid) {
+          activeOwnerUid = adminUid;
+          huboCambio = true;
+        }
+      }
+
+      if (codigoLive.isNotEmpty && activeStoreCodigoLive != codigoLive) {
+        activeStoreCodigoLive = codigoLive;
+        huboCambio = true;
+      }
+
+      if (huboCambio) {
+        _notificarCambioSesion();
+      }
+
+      final storeIds = <String>{
+        adminIdBase,
+        if (canonicalAdminId.isNotEmpty) canonicalAdminId,
+        if (adminUid.isNotEmpty) adminUid,
+      };
+
+      if (!_tiendasSincronizadas.contains(canonicalAdminId)) {
+        _tiendasSincronizadas.add(canonicalAdminId);
+        await sincronizarClientesVinculadosTienda(
+          storeIds: storeIds,
+          canonicalAdminId: canonicalAdminId,
+          codigoLive: codigoLive,
+        );
+      }
+    } catch (_) {}
+  }
+
+  /// Reconcilia usuarios clientes que ya escanearon el QR o ingresaron código
+  /// para garantizar que todos tengan su ficha completa y visible en `clientes`.
+  static Future<void> sincronizarClientesVinculadosTienda({
+    required Set<String> storeIds,
+    required String canonicalAdminId,
+    String codigoLive = '',
+  }) async {
+    if (storeIds.isEmpty || canonicalAdminId.isEmpty) return;
+
+    try {
+      final usuariosSnap = await _db
+          .collection('usuarios')
+          .where('rol', isEqualTo: 'cliente')
+          .get();
+      final clientesSnap = await _db.collection('clientes').get();
+
+      final clientesPorUid = <String, List<QueryDocumentSnapshot<Map<String, dynamic>>>>{};
+      final clientesPorId = <String, QueryDocumentSnapshot<Map<String, dynamic>>>{};
+
+      for (final cDoc in clientesSnap.docs) {
+        clientesPorId[cDoc.id] = cDoc;
+        final cUid = (cDoc.data()['uid'] ?? cDoc.data()['firebaseUid'] ?? '')
+            .toString()
+            .trim();
+        if (cUid.isNotEmpty) {
+          clientesPorUid.putIfAbsent(cUid, () => []).add(cDoc);
+        }
+      }
+
+      final codUpper = codigoLive.trim().toUpperCase();
+
+      for (final uDoc in usuariosSnap.docs) {
+        final uData = uDoc.data();
+        final clientUid = uDoc.id;
+
+        final uAdminId = uData['adminId']?.toString().trim() ?? '';
+        final uAdminIds = (uData['adminIds'] is List)
+            ? (uData['adminIds'] as List)
+                .map((e) => e?.toString().trim() ?? '')
+                .where((s) => s.isNotEmpty)
+                .toSet()
+            : <String>{};
+        final uCod = uData['codigoLive']?.toString().trim().toUpperCase() ?? '';
+
+        final coincide = (uAdminId.isNotEmpty && storeIds.contains(uAdminId)) ||
+            uAdminIds.intersection(storeIds).isNotEmpty ||
+            (codUpper.isNotEmpty && uCod.isNotEmpty && uCod == codUpper);
+
+        if (!coincide) continue;
+
+        final nom = uData['nombre']?.toString().trim() ?? '';
+        final ape = uData['apellido']?.toString().trim() ?? '';
+        final nombreCompleto = [nom, ape]
+            .where((s) => s.isNotEmpty)
+            .join(' ')
+            .trim();
+        final nombreFinal = nombreCompleto.isNotEmpty
+            ? nombreCompleto
+            : (uData['correo']?.toString().split('@').first ?? 'Cliente');
+        final telefono = uData['telefono']?.toString().trim() ?? '';
+        final correo = uData['correo']?.toString().trim() ?? '';
+        final direccion = uData['direccion']?.toString().trim() ?? '';
+        final fotoUrl = uData['fotoUrl']?.toString().trim() ?? '';
+        final clienteDocIdPref = uData['clienteDocId']?.toString().trim() ?? '';
+
+        final docsExistentes = <QueryDocumentSnapshot<Map<String, dynamic>>>[
+          ...(clientesPorUid[clientUid] ?? const []),
+        ];
+        if (clienteDocIdPref.isNotEmpty &&
+            clientesPorId.containsKey(clienteDocIdPref) &&
+            !docsExistentes.any((d) => d.id == clienteDocIdPref)) {
+          docsExistentes.add(clientesPorId[clienteDocIdPref]!);
+        }
+        if (clientesPorId.containsKey(clientUid) &&
+            !docsExistentes.any((d) => d.id == clientUid)) {
+          docsExistentes.add(clientesPorId[clientUid]!);
+        }
+
+        // Preferir ficha cliNNN_ existente
+        QueryDocumentSnapshot<Map<String, dynamic>>? docPrincipal;
+        for (final d in docsExistentes) {
+          if (d.id.toLowerCase().startsWith('cli')) {
+            docPrincipal = d;
+            break;
+          }
+        }
+        docPrincipal ??= docsExistentes.isNotEmpty ? docsExistentes.first : null;
+
+        final todosIdsAdmin = storeIds.where((s) => s.isNotEmpty).toList();
+
+        if (docPrincipal != null) {
+          final dActual = docPrincipal.data();
+          final nombreActual = dActual['nombre']?.toString().trim() ?? '';
+          final uidActual = dActual['uid']?.toString().trim() ?? '';
+          final adminIdsActuales = (dActual['adminIds'] is List)
+              ? (dActual['adminIds'] as List)
+                  .map((e) => e?.toString().trim() ?? '')
+                  .toSet()
+              : <String>{};
+
+          final faltaAdmin =
+              !adminIdsActuales.contains(canonicalAdminId) &&
+              dActual['adminId']?.toString().trim() != canonicalAdminId;
+          final faltaNombre =
+              nombreActual.isEmpty || nombreActual == 'Sin nombre';
+          final faltaUid = uidActual.isEmpty;
+
+          if (faltaAdmin || faltaNombre || faltaUid) {
+            final upd = <String, dynamic>{
+              'uid': clientUid,
+              'firebaseUid': clientUid,
+              'adminIds': FieldValue.arrayUnion(todosIdsAdmin),
+            };
+            if ((dActual['adminId']?.toString().trim() ?? '').isEmpty ||
+                storeIds.contains(dActual['adminId']?.toString().trim())) {
+              upd['adminId'] = canonicalAdminId;
+            }
+            if (faltaNombre) upd['nombre'] = nombreFinal;
+            if ((dActual['telefono']?.toString().trim() ?? '').isEmpty &&
+                telefono.isNotEmpty) {
+              upd['telefono'] = telefono;
+            }
+            if ((dActual['correo']?.toString().trim() ?? '').isEmpty &&
+                correo.isNotEmpty) {
+              upd['correo'] = correo;
+            }
+            if ((dActual['direccion']?.toString().trim() ?? '').isEmpty &&
+                direccion.isNotEmpty) {
+              upd['direccion'] = direccion;
+            }
+            await docPrincipal.reference.set(upd, SetOptions(merge: true));
+          }
+
+          // Si existía además un documento duplicado con ID == clientUid sin código cliNNN_, limpiarlo
+          for (final otro in docsExistentes) {
+            if (otro.id != docPrincipal.id && otro.id == clientUid) {
+              await otro.reference.set({
+                'adminId': '',
+                'adminIds': FieldValue.arrayRemove(todosIdsAdmin),
+                'codigoLive': '',
+              }, SetOptions(merge: true));
+            }
+          }
+        } else {
+          // Crear ficha completa en clientes si no tenía ninguna
+          final nuevoId = await IdService.generarIdCliente(nombreFinal);
+          await _db.collection('clientes').doc(nuevoId).set({
+            'id': nuevoId,
+            'codigo': nuevoId,
+            'uid': clientUid,
+            'firebaseUid': clientUid,
+            'nombre': nombreFinal,
+            'telefono': telefono,
+            'correo': correo,
+            'direccion': direccion,
+            'fotoUrl': fotoUrl,
+            'adminId': canonicalAdminId,
+            'adminIds': todosIdsAdmin,
+            'secretarioId': uData['secretarioId']?.toString() ?? '',
+            'codigoLive': uData['codigoLive']?.toString() ?? codigoLive,
+            'saldoPendiente': 0.0,
+            'totalCompras': 0.0,
+            'totalPagado': 0.0,
+            'creadoEn': FieldValue.serverTimestamp(),
+          }, SetOptions(merge: true));
+
+          await uDoc.reference.set({
+            'clienteDocId': nuevoId,
+          }, SetOptions(merge: true));
+        }
+      }
+    } catch (_) {}
+  }
+
+  /// Vincula de forma atómica al usuario cliente actual con un emprendimiento
+  /// (usado al escanear QR, ingresar código único o activar tienda).
+  static Future<void> vincularUsuarioActualATienda({
+    required String adminId,
+    String adminAuthUid = '',
+    String secretarioId = '',
+    required String codigoLive,
+    String? nombreEmprendimiento,
+    String? adminNombre,
+    bool registrarEnMisTiendas = true,
+  }) async {
+    final currentUser = FirebaseAuth.instance.currentUser;
+    final currentUid = currentUser?.uid;
+    if (currentUid == null || currentUid.isEmpty) {
+      throw Exception('No hay sesión activa.');
+    }
+
+    String canonicalAdminId = adminId.trim();
+    String resolvedAdminUid = adminAuthUid.trim();
+
+    // Resolver tanto AdminNNN_ como el UID de Firebase del emprendedor
+    if (canonicalAdminId.isNotEmpty) {
+      try {
+        final admDoc =
+            await _db.collection('Administradores').doc(canonicalAdminId).get();
+        if (admDoc.exists) {
+          final d = admDoc.data() ?? {};
+          final u = d['uid']?.toString().trim() ??
+              d['firebaseUid']?.toString().trim() ??
+              '';
+          if (u.isNotEmpty) resolvedAdminUid = u;
+        }
+        final snapPorUid = await _db
+            .collection('Administradores')
+            .where(
+              'uid',
+              isEqualTo:
+                  resolvedAdminUid.isNotEmpty ? resolvedAdminUid : canonicalAdminId,
+            )
+            .get();
+        for (final doc in snapPorUid.docs) {
+          if (doc.id.startsWith('Admin')) {
+            canonicalAdminId = doc.id;
+          }
+          final u = doc.data()['uid']?.toString().trim() ?? '';
+          if (u.isNotEmpty) resolvedAdminUid = u;
+        }
+      } catch (_) {}
+    }
+
+    final todosIdsTienda = <String>{
+      if (canonicalAdminId.isNotEmpty) canonicalAdminId,
+      if (adminId.trim().isNotEmpty) adminId.trim(),
+      if (resolvedAdminUid.isNotEmpty) resolvedAdminUid,
+    }.toList();
+
+    // Obtener datos personales del usuario actual para asegurar ficha completa en 'clientes'
+    final userDoc = await _db.collection('usuarios').doc(currentUid).get();
+    final userData = userDoc.data() ?? {};
+    final nom = userData['nombre']?.toString().trim() ?? '';
+    final ape = userData['apellido']?.toString().trim() ?? '';
+    String nombreCompleto =
+        [nom, ape].where((s) => s.isNotEmpty).join(' ').trim();
+    if (nombreCompleto.isEmpty) {
+      nombreCompleto = currentUser?.displayName?.trim() ?? '';
+    }
+    if (nombreCompleto.isEmpty) {
+      nombreCompleto =
+          (userData['correo'] ?? currentUser?.email ?? 'Cliente')
+              .toString()
+              .split('@')
+              .first;
+    }
+    final telefono = userData['telefono']?.toString().trim() ??
+        currentUser?.phoneNumber?.trim() ??
+        '';
+    final correo =
+        userData['correo']?.toString().trim() ?? currentUser?.email?.trim() ?? '';
+    final direccion = userData['direccion']?.toString().trim() ?? '';
+    final fotoUrl = userData['fotoUrl']?.toString().trim() ??
+        currentUser?.photoURL?.trim() ??
+        '';
+    final clienteDocIdPref = userData['clienteDocId']?.toString().trim() ?? '';
+
+    final actualizacionUsuario = <String, dynamic>{
+      'adminId': canonicalAdminId,
+      'secretarioId': secretarioId,
+      'codigoLive': codigoLive,
+      if (todosIdsTienda.isNotEmpty)
+        'adminIds': FieldValue.arrayUnion(todosIdsTienda),
+    };
+
+    // Buscar documentos existentes en 'clientes' para este usuario
+    final qPorUid = await _db
+        .collection('clientes')
+        .where('uid', isEqualTo: currentUid)
+        .get();
+    final docsEncontrados = <String, DocumentSnapshot<Map<String, dynamic>>>{
+      for (final d in qPorUid.docs) d.id: d,
+    };
+
+    if (clienteDocIdPref.isNotEmpty &&
+        !docsEncontrados.containsKey(clienteDocIdPref)) {
+      final docPref =
+          await _db.collection('clientes').doc(clienteDocIdPref).get();
+      if (docPref.exists) docsEncontrados[docPref.id] = docPref;
+    }
+
+    if (!docsEncontrados.containsKey(currentUid)) {
+      final docDirecto = await _db.collection('clientes').doc(currentUid).get();
+      if (docDirecto.exists) docsEncontrados[docDirecto.id] = docDirecto;
+    }
+
+    // Elegir ficha principal (preferir cliNNN_...)
+    DocumentSnapshot<Map<String, dynamic>>? docPrincipal;
+    for (final d in docsEncontrados.values) {
+      if (d.id.toLowerCase().startsWith('cli')) {
+        docPrincipal = d;
+        break;
+      }
+    }
+    docPrincipal ??=
+        docsEncontrados.isNotEmpty ? docsEncontrados.values.first : null;
+
+    final lote = _db.batch();
+
+    if (docPrincipal != null) {
+      final dActual = docPrincipal.data() ?? {};
+      final datosFicha = <String, dynamic>{
+        'uid': currentUid,
+        'firebaseUid': currentUid,
+        'adminId': canonicalAdminId,
+        'secretarioId': secretarioId,
+        'codigoLive': codigoLive,
+        if (todosIdsTienda.isNotEmpty)
+          'adminIds': FieldValue.arrayUnion(todosIdsTienda),
+      };
+      final nomActual = dActual['nombre']?.toString().trim() ?? '';
+      if (nomActual.isEmpty || nomActual == 'Sin nombre') {
+        datosFicha['nombre'] = nombreCompleto;
+      }
+      if ((dActual['telefono']?.toString().trim() ?? '').isEmpty &&
+          telefono.isNotEmpty) {
+        datosFicha['telefono'] = telefono;
+      }
+      if ((dActual['correo']?.toString().trim() ?? '').isEmpty &&
+          correo.isNotEmpty) {
+        datosFicha['correo'] = correo;
+      }
+      if ((dActual['direccion']?.toString().trim() ?? '').isEmpty &&
+          direccion.isNotEmpty) {
+        datosFicha['direccion'] = direccion;
+      }
+      lote.set(docPrincipal.reference, datosFicha, SetOptions(merge: true));
+      actualizacionUsuario['clienteDocId'] = docPrincipal.id;
+
+      // Limpiar posibles duplicados huérfanos con docId == currentUid
+      for (final otro in docsEncontrados.values) {
+        if (otro.id != docPrincipal.id && otro.id == currentUid) {
+          lote.set(
+            otro.reference,
+            {
+              'adminId': '',
+              'codigoLive': '',
+              if (todosIdsTienda.isNotEmpty)
+                'adminIds': FieldValue.arrayRemove(todosIdsTienda),
+            },
+            SetOptions(merge: true),
+          );
+        }
+      }
+    } else {
+      final nuevoIdCliente = await IdService.generarIdCliente(nombreCompleto);
+      lote.set(
+        _db.collection('clientes').doc(nuevoIdCliente),
+        {
+          'id': nuevoIdCliente,
+          'codigo': nuevoIdCliente,
+          'uid': currentUid,
+          'firebaseUid': currentUid,
+          'nombre': nombreCompleto,
+          'telefono': telefono,
+          'correo': correo,
+          'direccion': direccion,
+          'fotoUrl': fotoUrl,
+          'adminId': canonicalAdminId,
+          'adminIds': todosIdsTienda,
+          'secretarioId': secretarioId,
+          'codigoLive': codigoLive,
+          'saldoPendiente': 0.0,
+          'totalCompras': 0.0,
+          'totalPagado': 0.0,
+          'creadoEn': FieldValue.serverTimestamp(),
+        },
+        SetOptions(merge: true),
+      );
+      actualizacionUsuario['clienteDocId'] = nuevoIdCliente;
+    }
+
+    lote.set(
+      _db.collection('usuarios').doc(currentUid),
+      actualizacionUsuario,
+      SetOptions(merge: true),
+    );
+
+    final claveTienda =
+        canonicalAdminId.isNotEmpty ? canonicalAdminId : secretarioId;
+    if (registrarEnMisTiendas && claveTienda.isNotEmpty) {
+      lote.set(
+        _db
+            .collection('usuarios')
+            .doc(currentUid)
+            .collection('mis_tiendas')
+            .doc(claveTienda),
+        {
+          'adminId': canonicalAdminId.isNotEmpty ? canonicalAdminId : claveTienda,
+          if (nombreEmprendimiento != null && nombreEmprendimiento.isNotEmpty)
+            'nombreEmprendimiento': nombreEmprendimiento,
+          if (adminNombre != null && adminNombre.isNotEmpty)
+            'adminNombre': adminNombre,
+          'codigoLive': codigoLive,
+          'secretarioId': secretarioId,
+          'fecha_asociacion': FieldValue.serverTimestamp(),
+        },
+        SetOptions(merge: true),
+      );
+    }
+
+    await lote.commit();
+    limpiarEstadoTienda();
+  }
 
   // ============================================================
   // CLIENTES
@@ -61,12 +760,15 @@ class ClientService {
         });
   }
 
-  // Obtiene todos los clientes para el módulo de secretaria.
+  // Obtiene los clientes del emprendimiento activo para el módulo de secretaria/admin.
   static Stream<List<Map<String, dynamic>>> todosLosClientes() {
+    final adminIdActivo = activeAdminId;
     return _db.collection('clientes').snapshots().map((resultado) {
-      return resultado.docs.map((documento) {
-        return {...documento.data(), 'id': documento.id};
-      }).toList();
+      return resultado.docs
+          .where((documento) =>
+              clientePerteneceATienda(documento.data(), adminIdActivo))
+          .map((documento) => {...documento.data(), 'id': documento.id})
+          .toList();
     });
   }
 
@@ -90,10 +792,13 @@ class ClientService {
 
     final idCliente = await IdService.generarIdCliente(nombreLimpio);
 
-    String adminIdFinal = adminId ?? activeSecretaryAdminId ?? '';
-    if (adminIdFinal.isEmpty) {
-      adminIdFinal = uid ?? '';
-    }
+    String adminIdFinal =
+        (adminId != null && adminId.isNotEmpty) ? adminId : activeAdminId;
+    final idsTienda = <String>{
+      if (adminIdFinal.isNotEmpty) adminIdFinal,
+      if (adminIdFinal.isEmpty || activeStoreIds.contains(adminIdFinal))
+        ...activeStoreIds,
+    }.toList();
 
     final referencia = _db.collection('clientes').doc(idCliente);
 
@@ -107,6 +812,7 @@ class ClientService {
       'uid': uidCliente ?? '',
       'firebaseUid': uidCliente ?? '',
       'adminId': adminIdFinal,
+      'adminIds': idsTienda,
       'saldoPendiente': 0.0,
       'totalCompras': 0.0,
       'totalPagado': 0.0,
@@ -224,6 +930,13 @@ class ClientService {
       'fecha': FieldValue.serverTimestamp(),
       ...meta,
     });
+
+    unawaited(
+      SaleNotificationService.notificarVentaRegistrada(
+        clienteId: clienteId,
+        ventaIds: [idVenta],
+      ),
+    );
 
     return idVenta;
   }

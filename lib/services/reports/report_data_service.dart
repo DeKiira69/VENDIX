@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../../models/reports/report_models.dart';
+import '../client_service.dart';
 import 'report_permission_service.dart';
 
 /// Servicio responsable de consultar Cloud Firestore, filtrar con base en permisos
@@ -21,8 +22,7 @@ class ReportDataService {
     // 1. Clientes asociados al emprendimiento
     final clientesSnap = await _db.collection('clientes').get();
     final clientesFiltrados = clientesSnap.docs.where((d) {
-      final aId = d.data()['adminId']?.toString() ?? '';
-      return aId == targetAdminId;
+      return ClientService.clientePerteneceATienda(d.data(), targetAdminId);
     }).map((d) => ClienteItem.fromFirestore(d)).toList();
 
     // Set de IDs para soporte de clientes vinculados

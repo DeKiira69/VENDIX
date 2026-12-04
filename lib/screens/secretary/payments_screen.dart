@@ -27,8 +27,19 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
   String _clienteSeleccionadoNombre = '';
   String _clienteSeleccionadoTel = '';
 
+  void _onSesionTiendaCambiada() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    ClientService.sessionVersion.addListener(_onSesionTiendaCambiada);
+  }
+
   @override
   void dispose() {
+    ClientService.sessionVersion.removeListener(_onSesionTiendaCambiada);
     _montoController.dispose();
     _observacionController.dispose();
     super.dispose();
@@ -131,20 +142,19 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
       body: StreamBuilder<QuerySnapshot>(
         stream: _db.collection('clientes').orderBy('nombre').snapshots(),
         builder: (context, snapClientes) {
-          final adminIdActivo = ClientService.activeSecretaryAdminId ?? '';
+          final adminIdActivo = ClientService.activeAdminId;
           final clientes = (snapClientes.data?.docs ?? []).where((d) {
-            if (adminIdActivo.isEmpty) return true;
             final data = d.data() as Map<String, dynamic>;
-            final admId = data['adminId']?.toString() ?? '';
-            return admId.isEmpty || admId == adminIdActivo;
+            return ClientService.clientePerteneceATienda(data, adminIdActivo);
           }).toList();
 
           if (clientes.isEmpty) {
             return const Center(child: Text('Todavía no hay clientes registrados.'));
           }
 
-          // Autoseleccionar primero si no hay selección
-          if (_clienteSeleccionadoId == null && clientes.isNotEmpty) {
+          // Autoseleccionar primero si no hay selección o si ya no existe en la lista
+          final existeSeleccion = clientes.any((d) => d.id == _clienteSeleccionadoId);
+          if (!existeSeleccion && clientes.isNotEmpty) {
             final d = clientes.first.data() as Map<String, dynamic>;
             _clienteSeleccionadoId = clientes.first.id;
             _clienteSeleccionadoNombre = d['nombre'] ?? '';

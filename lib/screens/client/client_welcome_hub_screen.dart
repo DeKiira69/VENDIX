@@ -4,14 +4,16 @@ import 'package:flutter/material.dart';
 
 import '../../models/administrador_model.dart';
 import '../../services/client_service.dart';
-import '../../services/id_service.dart';
 import '../../services/perfil_foto_service.dart';
+import '../../services/support_service.dart';
 import '../../theme/app_theme.dart';
 import '../admin/admin_home_screen.dart';
 import '../auth/login_screen.dart';
 import '../secretary/secretary_shell.dart';
 import 'client_shell.dart';
+import 'create_entrepreneur_request_screen.dart';
 import 'enter_code_screen.dart';
+import 'entrepreneur_status_screen.dart';
 import 'solicitud_empleo_screen.dart';
 
 /// Pantalla inteligente de bienvenida / selección para el rol Cliente.
@@ -99,209 +101,13 @@ class _ClientWelcomeHubScreenState extends State<ClientWelcomeHubScreen> {
     }
   }
 
-  /// Modal para crear emprendimiento: pide solo el nombre de la tienda.
+  /// Abre la segunda página completa de registro y verificación de emprendedor
+  /// (nombre de negocio, cédula de 10 dígitos, giro/descripción y fotos de cédula).
   void _mostrarModalEmprendedor() {
-    final formKey = GlobalKey<FormState>();
-    final emprendimientoCtrl = TextEditingController();
-    bool guardando = false;
-
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (bottomCtx) {
-        return StatefulBuilder(
-          builder: (ctx, setModalState) {
-            return Container(
-              padding: EdgeInsets.only(
-                left: 22,
-                right: 22,
-                top: 20,
-                bottom: MediaQuery.of(bottomCtx).viewInsets.bottom + 24,
-              ),
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
-              ),
-              child: Form(
-                key: formKey,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Center(
-                      child: Container(
-                        width: 44,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: Colors.grey.shade300,
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-                    const Text(
-                      'Crear mi emprendimiento',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF241B35),
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    const Text(
-                      'Ingresa el nombre de tu negocio para comenzar a vender en VendiX.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 12, color: Color(0xFF81798D)),
-                    ),
-                    const SizedBox(height: 20),
-
-                    const Text(
-                      'Nombre del emprendimiento',
-                      style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
-                    ),
-                    const SizedBox(height: 6),
-                    TextFormField(
-                      controller: emprendimientoCtrl,
-                      textCapitalization: TextCapitalization.words,
-                      decoration: InputDecoration(
-                        hintText: 'Ej. Boutique Bella',
-                        prefixIcon: const Icon(
-                          Icons.storefront_outlined,
-                          color: Color(0xFF2E7D32),
-                        ),
-                        filled: true,
-                        fillColor: const Color(0xFFFAF8FC),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: const BorderSide(color: Color(0xFFECE6F2)),
-                        ),
-                      ),
-                      validator: (v) => (v == null || v.trim().isEmpty)
-                          ? 'Ingresa el nombre del emprendimiento'
-                          : null,
-                    ),
-                    const SizedBox(height: 24),
-
-                    SizedBox(
-                      height: 50,
-                      child: FilledButton(
-                        style: FilledButton.styleFrom(
-                          backgroundColor: const Color(0xFF2E7D32),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                        ),
-                        onPressed: guardando
-                            ? null
-                            : () async {
-                                if (!formKey.currentState!.validate()) return;
-                                setModalState(() => guardando = true);
-
-                                try {
-                                  final user = FirebaseAuth.instance.currentUser;
-                                  if (user == null) throw Exception('No hay sesión activa.');
-
-                                  final uid = user.uid;
-                                  final db = FirebaseFirestore.instance;
-                                  final nombreEmprendimiento = emprendimientoCtrl.text.trim();
-
-                                  // Leer datos actuales del usuario
-                                  final userDoc = await db.collection('usuarios').doc(uid).get();
-                                  final userData = userDoc.data() ?? {};
-                                  final nombre = userData['nombre']?.toString() ?? '';
-                                  final apellido = userData['apellido']?.toString() ?? '';
-                                  final correo = userData['correo']?.toString() ?? user.email ?? '';
-                                  final telefono = userData['telefono']?.toString() ?? '';
-                                  final fotoUrl = userData['fotoUrl']?.toString() ?? user.photoURL ?? '';
-
-                                  final idAdmin = await IdService.generarIdAdministrador('$nombre $apellido');
-                                  final lote = db.batch();
-
-                                  // Crear documento en Administradores
-                                  lote.set(db.collection('Administradores').doc(idAdmin), {
-                                    'id': idAdmin,
-                                    'codigo': idAdmin,
-                                    'uid': uid,
-                                    'firebaseUid': uid,
-                                    'nombre': nombre,
-                                    'apellido': apellido,
-                                    'nombreEmprendimiento': nombreEmprendimiento,
-                                    'correo': correo,
-                                    'telefono': telefono,
-                                    'direccionTienda': '',
-                                    'latitudTienda': null,
-                                    'longitudTienda': null,
-                                    'fotoUrl': fotoUrl,
-                                    'estado': true,
-                                    'creadoEn': FieldValue.serverTimestamp(),
-                                    'metodo_registro': userData['metodo_registro'] ?? 'google',
-                                  });
-
-                                  // Actualizar documento en usuarios para cambiar rol
-                                  lote.set(db.collection('usuarios').doc(uid), {
-                                    'rol': 'administrador',
-                                    'adminId': idAdmin,
-                                    'nombreEmprendimiento': nombreEmprendimiento,
-                                    'actualizadoEn': FieldValue.serverTimestamp(),
-                                  }, SetOptions(merge: true));
-
-                                  await lote.commit();
-
-                                  if (!bottomCtx.mounted) return;
-                                  Navigator.pop(bottomCtx);
-
-                                  if (!mounted) return;
-
-                                  final admin = AdministradorModel(
-                                    id: idAdmin,
-                                    nombre: nombre,
-                                    apellido: apellido,
-                                    nombreEmprendimiento: nombreEmprendimiento,
-                                    correo: correo,
-                                    telefono: telefono,
-                                    estado: true,
-                                  );
-
-                                  Navigator.of(context).pushAndRemoveUntil(
-                                    MaterialPageRoute(builder: (_) => AdminHomeScreen(admin: admin)),
-                                    (route) => false,
-                                  );
-                                } catch (e) {
-                                  setModalState(() => guardando = false);
-                                  if (mounted) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(content: Text('Error al crear emprendimiento: $e')),
-                                    );
-                                  }
-                                }
-                              },
-                        child: guardando
-                            ? const SizedBox(
-                                width: 22,
-                                height: 22,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2.5,
-                                  color: Colors.white,
-                                ),
-                              )
-                            : const Text(
-                                'Crear emprendimiento',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 15,
-                                ),
-                              ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        );
-      },
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => const CreateEntrepreneurRequestScreen(),
+      ),
     );
   }
 
@@ -310,22 +116,19 @@ class _ClientWelcomeHubScreenState extends State<ClientWelcomeHubScreen> {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null) return;
 
-    final db = FirebaseFirestore.instance;
     final adminId = tienda['adminId']?.toString() ?? '';
     final codigo = tienda['codigoLive']?.toString() ?? '';
     final secretarioId = tienda['secretarioId']?.toString() ?? '';
 
-    final actualizacion = {
-      'adminId': adminId,
-      'codigoLive': codigo,
-      'secretarioId': secretarioId,
-    };
-
     try {
-      final lote = db.batch();
-      lote.set(db.collection('usuarios').doc(uid), actualizacion, SetOptions(merge: true));
-      lote.set(db.collection('clientes').doc(uid), actualizacion, SetOptions(merge: true));
-      await lote.commit();
+      await ClientService.vincularUsuarioActualATienda(
+        adminId: adminId,
+        secretarioId: secretarioId,
+        codigoLive: codigo,
+        nombreEmprendimiento: tienda['nombreEmprendimiento']?.toString(),
+        adminNombre: tienda['adminNombre']?.toString(),
+        registrarEnMisTiendas: false,
+      );
     } catch (_) {}
 
     if (!mounted) return;
@@ -490,7 +293,12 @@ class _ClientWelcomeHubScreenState extends State<ClientWelcomeHubScreen> {
                   ),
                 ],
 
-                const SizedBox(height: 24),
+                const SizedBox(height: 20),
+                _MiSolicitudEmprendimientoSection(
+                  usuarioId: usuarioId,
+                  onNuevaSolicitud: _mostrarModalEmprendedor,
+                ),
+                const SizedBox(height: 12),
                 _MisSolicitudesSection(usuarioId: usuarioId),
               ],
             );
@@ -806,12 +614,15 @@ class _ClientWelcomeHubScreenState extends State<ClientWelcomeHubScreen> {
       }
 
       // Limpieza de campos raíz
-      final actualizacion = {
+      final actualizacion = <String, dynamic>{
         'codigoLive': '',
         'adminId': '',
         'secretarioId': '',
         'fecha_desvinculacion': FieldValue.serverTimestamp(),
       };
+      if (adminId.isNotEmpty) {
+        actualizacion['adminIds'] = FieldValue.arrayRemove([adminId]);
+      }
       batch.set(db.collection('usuarios').doc(uid), actualizacion, SetOptions(merge: true));
       batch.set(db.collection('clientes').doc(uid), actualizacion, SetOptions(merge: true));
 
@@ -823,7 +634,7 @@ class _ClientWelcomeHubScreenState extends State<ClientWelcomeHubScreen> {
       } catch (_) {}
 
       await batch.commit();
-      ClientService.limpiarCache();
+      ClientService.limpiarEstadoTienda();
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -1391,6 +1202,232 @@ class _MisSolicitudesSection extends StatelessWidget {
               );
             }),
           ],
+        );
+      },
+    );
+  }
+}
+
+/// Muestra en tiempo real el estado de la solicitud de creación de
+/// emprendimiento del usuario actual (Pendiente, Aprobado o Rechazado).
+class _MiSolicitudEmprendimientoSection extends StatelessWidget {
+  final String usuarioId;
+  final VoidCallback onNuevaSolicitud;
+
+  const _MiSolicitudEmprendimientoSection({
+    required this.usuarioId,
+    required this.onNuevaSolicitud,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (usuarioId.isEmpty) return const SizedBox.shrink();
+
+    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance
+          .collection('Administradores')
+          .where('uid', isEqualTo: usuarioId)
+          .snapshots(),
+      builder: (context, snapshot) {
+        final docs = snapshot.data?.docs ?? [];
+        if (docs.isEmpty) return const SizedBox.shrink();
+
+        // Tomar la solicitud más reciente
+        docs.sort((a, b) {
+          final tsA = a.data()['fecha_solicitud'] ?? a.data()['creadoEn'];
+          final tsB = b.data()['fecha_solicitud'] ?? b.data()['creadoEn'];
+          final dtA = tsA is Timestamp
+              ? tsA.toDate()
+              : DateTime.fromMillisecondsSinceEpoch(0);
+          final dtB = tsB is Timestamp
+              ? tsB.toDate()
+              : DateTime.fromMillisecondsSinceEpoch(0);
+          return dtB.compareTo(dtA);
+        });
+
+        final doc = docs.first;
+        final data = doc.data();
+        final estado = SupportService.obtenerEstadoValidacion(data);
+        final nombreNegocio = (data['nombreEmprendimiento'] ??
+                data['emprendimiento'] ??
+                'Tu emprendimiento')
+            .toString()
+            .trim();
+        final motivo = data['motivo_rechazo']?.toString().trim() ?? '';
+
+        Color bg;
+        Color border;
+        Color accent;
+        IconData icono;
+        String titulo;
+        String descripcion;
+
+        if (estado == 'aprobado') {
+          bg = const Color(0xFFF1F9F2);
+          border = const Color(0xFFC8E6C9);
+          accent = const Color(0xFF2E7D32);
+          icono = Icons.verified_rounded;
+          titulo = '¡Tu emprendimiento fue aprobado! ($nombreNegocio)';
+          descripcion =
+              'Ya puedes usar todas las funciones de VendiX en tu panel de emprendedor.';
+        } else if (estado == 'requiere_actualizacion') {
+          bg = const Color(0xFFFFF8E1);
+          border = const Color(0xFFFFCC80);
+          accent = const Color(0xFFE65100);
+          icono = Icons.edit_document;
+          titulo = 'Actualiza tus datos para aprobar tu cuenta';
+          descripcion = motivo.isNotEmpty
+              ? 'Motivo: $motivo'
+              : 'Soporte Técnico solicitó corregir algunos datos o fotos de tu cédula.';
+        } else if (estado == 'rechazado') {
+          bg = const Color(0xFFFFF5F5);
+          border = const Color(0xFFFFCDD2);
+          accent = const Color(0xFFC62828);
+          icono = Icons.error_outline_rounded;
+          titulo = 'Tu solicitud fue rechazada ($nombreNegocio)';
+          descripcion = motivo.isNotEmpty
+              ? 'Motivo: $motivo'
+              : 'Tu solicitud no cumplió los criterios de validación.';
+        } else {
+          bg = const Color(0xFFF7F4FC);
+          border = const Color(0xFFD8CCF0);
+          accent = const Color(0xFF6C4AB6);
+          icono = Icons.hourglass_top_rounded;
+          titulo = 'Estamos revisando tus documentos ($nombreNegocio)';
+          descripcion =
+              'Soporte Técnico está validando tu emprendimiento. Te notificaremos en cuanto haya una respuesta.';
+        }
+
+        return Container(
+          padding: const EdgeInsets.all(15),
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: border),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(icono, color: accent, size: 22),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          titulo,
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.bold,
+                            color: accent,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          descripcion,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            color: Color(0xFF423A4F),
+                            height: 1.35,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              if (estado == 'aprobado') ...[
+                const SizedBox(height: 12),
+                FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFF2E7D32),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  onPressed: () {
+                    final admin = AdministradorModel.fromMap(doc.id, data);
+                    Navigator.of(context).pushAndRemoveUntil(
+                      MaterialPageRoute(
+                        builder: (_) => AdminHomeScreen(admin: admin),
+                      ),
+                      (route) => false,
+                    );
+                  },
+                  icon: const Icon(Icons.storefront_rounded, size: 18),
+                  label: const Text(
+                    'Ir a mi panel de Emprendedor',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ] else if (estado == 'requiere_actualizacion') ...[
+                const SizedBox(height: 12),
+                FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFFE65100),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => CreateEntrepreneurRequestScreen(
+                          adminDocIdExistente: doc.id,
+                          dataExistente: data,
+                        ),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.edit_rounded, size: 18),
+                  label: const Text(
+                    'Actualizar información',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ] else if (estado == 'rechazado') ...[
+                const SizedBox(height: 10),
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFF6C4AB6),
+                    side: const BorderSide(color: Color(0xFF6C4AB6)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  onPressed: onNuevaSolicitud,
+                  icon: const Icon(Icons.refresh_rounded, size: 18),
+                  label: const Text('Enviar nueva solicitud'),
+                ),
+              ],
+              const SizedBox(height: 8),
+              TextButton.icon(
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const EntrepreneurStatusScreen(),
+                    ),
+                  );
+                },
+                icon: const Icon(
+                  Icons.notifications_outlined,
+                  size: 16,
+                  color: Color(0xFF6C4AB6),
+                ),
+                label: const Text(
+                  'Ver seguimiento y notificaciones',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF6C4AB6),
+                  ),
+                ),
+              ),
+            ],
+          ),
         );
       },
     );

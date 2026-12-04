@@ -54,11 +54,24 @@ class HomeScreen extends StatelessWidget {
         return StreamBuilder<QuerySnapshot>(
           stream: db
               .collection('secretarios')
-              .where('clienteId', isEqualTo: usuarioId)
-              .where('aprobado', isEqualTo: true)
+              .where(
+                Filter.or(
+                  Filter('clienteId', isEqualTo: usuarioId),
+                  Filter('uid', isEqualTo: usuarioId),
+                ),
+              )
               .snapshots(),
           builder: (context, snapEmpleos) {
-            final empleosDocs = snapEmpleos.data?.docs ?? [];
+            final empleosDocs = (snapEmpleos.data?.docs ?? []).where((doc) {
+              final d = doc.data() as Map<String, dynamic>;
+              final estadoSol = d['estado_solicitud']?.toString().toLowerCase();
+              final estStr = d['estado']?.toString().toLowerCase();
+              return estadoSol != 'rechazado' &&
+                  (d['aprobado'] == true ||
+                      d['estado'] == true ||
+                      estStr == 'activo' ||
+                      estStr == 'aprobado');
+            }).toList();
 
             String nombreEmprendimiento =
                 ClientService.activeSecretaryNombreEmprendimiento ?? '';
@@ -96,7 +109,19 @@ class HomeScreen extends StatelessWidget {
                 adminId: adminId,
                 nombreEmprendimiento: nombreEmprendimiento,
                 adminNombre: adminNombre,
+                codigoLive: dataActiva['codigoLive']?.toString(),
               );
+            } else if (adminId.isEmpty) {
+              final admUser = dataUsuario['adminId']?.toString().trim() ?? '';
+              if (admUser.isNotEmpty) {
+                adminId = admUser;
+                ClientService.setActiveSecretarySession(
+                  adminId: adminId,
+                  nombreEmprendimiento: nombreEmprendimiento,
+                  adminNombre: adminNombre,
+                  codigoLive: dataUsuario['codigoLive']?.toString(),
+                );
+              }
             }
 
             return Scaffold(
@@ -180,16 +205,37 @@ class HomeScreen extends StatelessWidget {
                 ],
               ),
               body: SafeArea(
-                child: StreamBuilder<QuerySnapshot>(
+                child: ValueListenableBuilder<int>(
+                  valueListenable: ClientService.sessionVersion,
+                  builder: (context, _, _) => StreamBuilder<QuerySnapshot>(
                   stream: db.collection('clientes').snapshots(),
                   builder: (context, snapClientes) {
-                    final clientes = snapClientes.data?.docs ?? [];
+                    final adminIdActivo = ClientService.activeAdminId;
+                    final storeIds = ClientService.activeStoreIds;
+                    final clientes = (snapClientes.data?.docs ?? []).where((d) {
+                      final data = d.data() as Map<String, dynamic>;
+                      return ClientService.clientePerteneceATienda(
+                        data,
+                        adminIdActivo,
+                      );
+                    }).toList();
+                    final misClientesIds = clientes.map((d) => d.id).toSet();
                     final totalClientes = clientes.length;
 
                     return StreamBuilder<QuerySnapshot>(
                       stream: db.collection('compras').snapshots(),
                       builder: (context, snapCompras) {
-                        final compras = snapCompras.data?.docs ?? [];
+                        final compras = (snapCompras.data?.docs ?? []).where((doc) {
+                          if (storeIds.isEmpty && adminIdActivo.isEmpty) {
+                            return false;
+                          }
+                          final d = doc.data() as Map<String, dynamic>;
+                          final admId = d['adminId']?.toString().trim() ?? '';
+                          final cId = d['clienteId']?.toString() ?? '';
+                          return (admId.isNotEmpty && storeIds.contains(admId)) ||
+                              admId == adminIdActivo ||
+                              misClientesIds.contains(cId);
+                        }).toList();
 
                         double totalVentas = 0;
                         double dineroHoy = 0;
@@ -218,7 +264,21 @@ class HomeScreen extends StatelessWidget {
                           builder: (context, snapPagos) {
                             double totalCobrado = 0;
                             for (final doc in snapPagos.data?.docs ?? []) {
+                              if (storeIds.isEmpty && adminIdActivo.isEmpty) {
+                                continue;
+                              }
                               final d = doc.data() as Map<String, dynamic>;
+                              final admId =
+                                  d['adminId']?.toString().trim() ?? '';
+                              final cId = d['clienteId']?.toString() ?? '';
+                              final pertenece =
+                                  (admId.isNotEmpty &&
+                                      storeIds.contains(admId)) ||
+                                  admId == adminIdActivo ||
+                                  misClientesIds.contains(cId);
+                              if (!pertenece) {
+                                continue;
+                              }
                               totalCobrado += (d['monto'] ?? 0).toDouble();
                             }
                             final totalPendiente = (totalVentas - totalCobrado)
@@ -542,6 +602,7 @@ class HomeScreen extends StatelessWidget {
               },
             );
           },
+        ),
         ),
       ),
     );

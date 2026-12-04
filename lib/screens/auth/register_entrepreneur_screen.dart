@@ -101,6 +101,7 @@ class _RegisterEntrepreneurScreenState
       // Guardar en la colección 'secretarios' con estado "pendiente" para aprobación del Administrador
       lote.set(db.collection('secretarios').doc(uid), {
         'uid': uid,
+        'clienteId': uid,
         'nombre': nombreCompleto,
         'correo': email,
         'telefono': telefono,

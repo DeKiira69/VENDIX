@@ -54,7 +54,9 @@ class _JornadasScreenState extends State<JornadasScreen> {
         ],
       ),
     );
-    nombreController.dispose();
+    Future.delayed(const Duration(milliseconds: 350), () {
+      nombreController.dispose();
+    });
     if (nombre == null || !mounted) return;
 
     final uid = FirebaseAuth.instance.currentUser?.uid ?? '';

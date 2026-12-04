@@ -217,6 +217,7 @@ class GoogleAuthService {
         'id': idSec,
         'codigo': idSec,
         'uid': uid,
+        'clienteId': uid,
         'firebaseUid': uid,
         'nombre': finalNombre,
         'apellido': finalApellido,

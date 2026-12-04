@@ -95,7 +95,7 @@ class _RegisterAdminScreenState extends State<RegisterAdminScreen> {
       usuarioCreado = credencial.user;
       if (usuarioCreado == null) throw Exception('Firebase no devolvió la cuenta.');
 
-      await _guardarEnFirestore(
+      final idAdmin = await _guardarEnFirestore(
         uid: usuarioCreado.uid,
         nombre: _nombre.text.trim(),
         apellido: _apellido.text.trim(),
@@ -112,7 +112,7 @@ class _RegisterAdminScreenState extends State<RegisterAdminScreen> {
       if (!mounted) return;
 
       final admin = AdministradorModel(
-        id: usuarioCreado.uid,
+        id: idAdmin,
         nombre: _nombre.text.trim(),
         apellido: _apellido.text.trim(),
         nombreEmprendimiento: _emprendimiento.text.trim(),
@@ -313,7 +313,7 @@ class _RegisterAdminScreenState extends State<RegisterAdminScreen> {
                         Navigator.pop(bottomCtx);
                         setState(() => _cargando = true);
                         try {
-                          await _guardarEnFirestore(
+                          final idAdmin = await _guardarEnFirestore(
                             uid: usuario.uid,
                             nombre: nombreCtrl.text.trim(),
                             apellido: apellidoCtrl.text.trim(),
@@ -330,7 +330,7 @@ class _RegisterAdminScreenState extends State<RegisterAdminScreen> {
                           if (!mounted) return;
 
                           final admin = AdministradorModel(
-                            id: usuario.uid,
+                            id: idAdmin,
                             nombre: nombreCtrl.text.trim(),
                             apellido: apellidoCtrl.text.trim(),
                             nombreEmprendimiento: emprendimientoCtrl.text.trim(),
@@ -371,7 +371,7 @@ class _RegisterAdminScreenState extends State<RegisterAdminScreen> {
   }
 
   /// Guarda el emprendedor en Firestore: colecciones 'Administradores' y 'usuarios'.
-  Future<void> _guardarEnFirestore({
+  Future<String> _guardarEnFirestore({
     required String uid,
     required String nombre,
     required String apellido,
@@ -433,6 +433,7 @@ class _RegisterAdminScreenState extends State<RegisterAdminScreen> {
     });
 
     await lote.commit();
+    return idAdmin;
   }
 
   InputDecoration _decoracion(String texto, IconData icono) {

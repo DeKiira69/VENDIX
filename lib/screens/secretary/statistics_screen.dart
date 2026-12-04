@@ -19,6 +19,22 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
   DateTime? _fechaSeleccionada;
   bool _vistaLimpia = false; // Si true, no se muestran los datos en pantalla
 
+  void _onSesionTiendaCambiada() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    ClientService.sessionVersion.addListener(_onSesionTiendaCambiada);
+  }
+
+  @override
+  void dispose() {
+    ClientService.sessionVersion.removeListener(_onSesionTiendaCambiada);
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -83,43 +99,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
             ),
         ],
       ),
-      body: _vistaLimpia ? _buildVistaLimpia() : _buildContenidoFiltrado(),
-    );
-  }
-
-  Widget _buildVistaLimpia() {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.bar_chart_outlined, size: 64, color: AppTheme.muted.withValues(alpha: 0.4)),
-            const SizedBox(height: 20),
-            const Text(
-              'Vista limpiada',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppTheme.dark),
-            ),
-            const SizedBox(height: 10),
-            const Text(
-              'Los datos en Firestore no se eliminaron. Pulsa "Restaurar" para elegir una fecha o ver todas las estadísticas.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: AppTheme.muted, fontSize: 13),
-            ),
-            const SizedBox(height: 28),
-            FilledButton.icon(
-              onPressed: () => setState(() => _vistaLimpia = false),
-              icon: const Icon(Icons.bar_chart_outlined),
-              label: const Text('Ver estadísticas'),
-              style: FilledButton.styleFrom(
-                backgroundColor: AppTheme.violet,
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-              ),
-            ),
-          ],
-        ),
-      ),
+      body: _buildContenidoFiltrado(),
     );
   }
 
@@ -135,13 +115,15 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
             return StreamBuilder<QuerySnapshot>(
               stream: db.collection('pagos').snapshots(),
               builder: (context, snapPagos) {
-                final adminIdActivo = ClientService.activeSecretaryAdminId ?? '';
+                final adminIdActivo = ClientService.activeAdminId;
 
                 // Filtrar clientes pertenecientes al emprendimiento activo
                 final clientesTienda = (snapClientes.data?.docs ?? []).where((d) {
                   final data = d.data() as Map<String, dynamic>;
-                  final admId = data['adminId']?.toString() ?? '';
-                  return adminIdActivo.isEmpty || admId == adminIdActivo;
+                  return ClientService.clientePerteneceATienda(
+                    data,
+                    adminIdActivo,
+                  );
                 }).toList();
 
                 final misClientesIds = clientesTienda.map((d) => d.id).toSet();
@@ -149,28 +131,40 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                 final todasCompras = snapCompras.data?.docs ?? [];
                 final todosPagos = snapPagos.data?.docs ?? [];
 
+                final storeIds = ClientService.activeStoreIds;
+
                 // Filtrar compras: soporta compras nuevas (adminId directo) y compras históricas (por clienteId de la tienda)
                 final comprasTienda = todasCompras.where((doc) {
+                  if (storeIds.isEmpty && adminIdActivo.isEmpty) return false;
                   final d = doc.data() as Map<String, dynamic>;
-                  final admId = d['adminId']?.toString() ?? '';
+                  final admId = d['adminId']?.toString().trim() ?? '';
                   final cId = d['clienteId']?.toString() ?? '';
-                  if (adminIdActivo.isEmpty) return true;
-                  return admId == adminIdActivo || misClientesIds.contains(cId);
+                  return (admId.isNotEmpty && storeIds.contains(admId)) ||
+                      admId == adminIdActivo ||
+                      misClientesIds.contains(cId);
                 }).toList();
 
                 // Filtrar pagos: soporta pagos nuevos y pagos históricos
                 final pagosTienda = todosPagos.where((doc) {
+                  if (storeIds.isEmpty && adminIdActivo.isEmpty) return false;
                   final d = doc.data() as Map<String, dynamic>;
-                  final admId = d['adminId']?.toString() ?? '';
+                  final admId = d['adminId']?.toString().trim() ?? '';
                   final cId = d['clienteId']?.toString() ?? '';
-                  if (adminIdActivo.isEmpty) return true;
-                  return admId == adminIdActivo || misClientesIds.contains(cId);
+                  return (admId.isNotEmpty && storeIds.contains(admId)) ||
+                      admId == adminIdActivo ||
+                      misClientesIds.contains(cId);
                 }).toList();
 
-                // Filtrar por fecha si está seleccionada
-                final compras = _filtrarDocs(comprasTienda);
-                final pagos = _filtrarDocs(pagosTienda);
-                final clientes = clientesTienda;
+                // Filtrar por fecha si está seleccionada (o mostrar en cero si se limpió la vista)
+                final compras = _vistaLimpia
+                    ? const <QueryDocumentSnapshot>[]
+                    : _filtrarDocs(comprasTienda);
+                final pagos = _vistaLimpia
+                    ? const <QueryDocumentSnapshot>[]
+                    : _filtrarDocs(pagosTienda);
+                final clientes = _vistaLimpia
+                    ? const <QueryDocumentSnapshot>[]
+                    : clientesTienda;
 
                 double totalVentas = 0;
                 double totalCobrado = 0;

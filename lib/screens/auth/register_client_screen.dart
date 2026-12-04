@@ -16,12 +16,14 @@ class RegisterClientScreen extends StatefulWidget {
 class _RegisterClientScreenState extends State<RegisterClientScreen> {
   final _formKey = GlobalKey<FormState>();
   final _nombre = TextEditingController();
+  final _apellido = TextEditingController();
   final _telefono = TextEditingController();
   final _correo = TextEditingController();
   final _contrasena = TextEditingController();
   final _confirmacion = TextEditingController();
 
   bool _ocultar = true;
+  bool _ocultarConfirmacion = true;
   bool _cargando = false;
 
   static const violeta = Color(0xFF6C4AB6);
@@ -30,6 +32,7 @@ class _RegisterClientScreenState extends State<RegisterClientScreen> {
   @override
   void dispose() {
     _nombre.dispose();
+    _apellido.dispose();
     _telefono.dispose();
     _correo.dispose();
     _contrasena.dispose();
@@ -77,10 +80,16 @@ class _RegisterClientScreenState extends State<RegisterClientScreen> {
       }
 
       final uid = usuarioCreado.uid;
-      final nombreCompleto = _nombre.text.trim();
+      final nombre = _nombre.text.trim();
+      final apellido = _apellido.text.trim();
+      final nombreCompleto = '$nombre $apellido'.trim();
       final email = _correo.text.trim();
       final telefono = _telefono.text.trim();
       const direccion = '';
+
+      try {
+        await usuarioCreado.updateDisplayName(nombreCompleto);
+      } catch (_) {}
 
       final idCliente = await IdService.generarIdCliente(nombreCompleto);
 
@@ -92,6 +101,7 @@ class _RegisterClientScreenState extends State<RegisterClientScreen> {
         'uid': uid,
         'firebaseUid': uid,
         'nombre': nombreCompleto,
+        'apellido': apellido,
         'correo': email,
         'telefono': telefono,
         'direccion': direccion,
@@ -113,7 +123,8 @@ class _RegisterClientScreenState extends State<RegisterClientScreen> {
         'firebaseUid': uid,
         'clienteDocId': idCliente,
         'codigo': idCliente,
-        'nombre': nombreCompleto,
+        'nombre': nombre,
+        'apellido': apellido,
         'correo': email,
         'telefono': telefono,
         'direccion': direccion,
@@ -203,7 +214,9 @@ class _RegisterClientScreenState extends State<RegisterClientScreen> {
     final nombreDefecto = _nombre.text.trim().isNotEmpty
         ? _nombre.text.trim()
         : (partes.isNotEmpty ? partes.first : '');
-    final apellidoDefecto = partes.length > 1 ? partes.sublist(1).join(' ') : '';
+    final apellidoDefecto = _apellido.text.trim().isNotEmpty
+        ? _apellido.text.trim()
+        : (partes.length > 1 ? partes.sublist(1).join(' ') : '');
 
     final nombreCtrl = TextEditingController(text: nombreDefecto);
     final apellidoCtrl = TextEditingController(text: apellidoDefecto);
@@ -245,7 +258,7 @@ class _RegisterClientScreenState extends State<RegisterClientScreen> {
                   ),
                   const SizedBox(height: 18),
                   const Text(
-                    'Completa tus datos de Cliente',
+                    'Completa tus datos personales',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 18,
@@ -299,14 +312,14 @@ class _RegisterClientScreenState extends State<RegisterClientScreen> {
                   ),
                   const SizedBox(height: 14),
 
-                  // Teléfono (opcional)
-                  const Text('Número de teléfono (opcional)', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                  // Teléfono (obligatorio)
+                  const Text('Número de teléfono', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
                   const SizedBox(height: 6),
                   TextFormField(
                     controller: telefonoCtrl,
                     keyboardType: TextInputType.phone,
                     decoration: InputDecoration(
-                      hintText: 'Ej. 0991234567 (opcional)',
+                      hintText: 'Ej. 0991234567',
                       prefixIcon: const Icon(Icons.phone_outlined, color: violeta),
                       filled: true,
                       fillColor: const Color(0xFFFAF8FC),
@@ -315,6 +328,16 @@ class _RegisterClientScreenState extends State<RegisterClientScreen> {
                         borderSide: const BorderSide(color: Color(0xFFECE6F2)),
                       ),
                     ),
+                    validator: (v) {
+                      final tel = v?.trim() ?? '';
+                      if (tel.isEmpty) {
+                        return 'Ingresa tu número de teléfono';
+                      }
+                      if (tel.replaceAll(RegExp(r'\D'), '').length < 7) {
+                        return 'Ingresa un número de teléfono válido';
+                      }
+                      return null;
+                    },
                   ),
                   const SizedBox(height: 24),
 
@@ -384,7 +407,7 @@ class _RegisterClientScreenState extends State<RegisterClientScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFFAF8FC),
       appBar: AppBar(
-        title: const Text('Crear cuenta de cliente'),
+        title: const Text('Crear cuenta'),
         foregroundColor: violeta,
         backgroundColor: const Color(0xFFFAF8FC),
       ),
@@ -439,26 +462,26 @@ class _RegisterClientScreenState extends State<RegisterClientScreen> {
                       ),
                       const SizedBox(height: 7),
                       const Text(
-                        'Crea tu cuenta para consultar tus compras y pagos.',
+                        'Crea tu cuenta para comprar, postularte o emprender en Vendix.',
                         textAlign: TextAlign.center,
                         style: TextStyle(color: Color(0xFF81798D), height: 1.5),
                       ),
                       const SizedBox(height: 25),
 
-                      const Text('Nombre completo', style: TextStyle(fontWeight: FontWeight.w600)),
+                      const Text('Nombre', style: TextStyle(fontWeight: FontWeight.w600)),
                       const SizedBox(height: 7),
                       TextFormField(
                         controller: _nombre,
                         textCapitalization: TextCapitalization.words,
                         decoration: _decoracion(
-                          'Escribe tus nombres y apellidos',
+                          'Tu nombre',
                           Icons.person_outline,
                         ),
                         validator: (v) {
                           if (v == null || v.trim().isEmpty) {
-                            return 'Ingresa tu nombre completo.';
+                            return 'Ingresa tu nombre.';
                           }
-                          if (v.trim().length < 3) {
+                          if (v.trim().length < 2) {
                             return 'Escribe un nombre válido.';
                           }
                           return null;
@@ -466,15 +489,46 @@ class _RegisterClientScreenState extends State<RegisterClientScreen> {
                       ),
                       const SizedBox(height: 16),
 
-                      const Text('Número de teléfono (opcional)', style: TextStyle(fontWeight: FontWeight.w600)),
+                      const Text('Apellido', style: TextStyle(fontWeight: FontWeight.w600)),
+                      const SizedBox(height: 7),
+                      TextFormField(
+                        controller: _apellido,
+                        textCapitalization: TextCapitalization.words,
+                        decoration: _decoracion(
+                          'Tu apellido',
+                          Icons.badge_outlined,
+                        ),
+                        validator: (v) {
+                          if (v == null || v.trim().isEmpty) {
+                            return 'Ingresa tu apellido.';
+                          }
+                          if (v.trim().length < 2) {
+                            return 'Escribe un apellido válido.';
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 16),
+
+                      const Text('Número de teléfono', style: TextStyle(fontWeight: FontWeight.w600)),
                       const SizedBox(height: 7),
                       TextFormField(
                         controller: _telefono,
                         keyboardType: TextInputType.phone,
                         decoration: _decoracion(
-                          'Ej. 099 123 4567 (opcional)',
+                          'Ej. 099 123 4567',
                           Icons.phone_outlined,
                         ),
+                        validator: (v) {
+                          final tel = v?.trim() ?? '';
+                          if (tel.isEmpty) {
+                            return 'Ingresa tu número de teléfono.';
+                          }
+                          if (tel.replaceAll(RegExp(r'\D'), '').length < 7) {
+                            return 'Ingresa un número de teléfono válido.';
+                          }
+                          return null;
+                        },
                       ),
                       const SizedBox(height: 16),
 
@@ -533,12 +587,29 @@ class _RegisterClientScreenState extends State<RegisterClientScreen> {
                       const SizedBox(height: 7),
                       TextFormField(
                         controller: _confirmacion,
-                        obscureText: true,
+                        obscureText: _ocultarConfirmacion,
                         decoration: _decoracion(
                           'Repite tu contraseña',
                           Icons.lock_reset_outlined,
+                        ).copyWith(
+                          suffixIcon: IconButton(
+                            onPressed: () {
+                              setState(
+                                () => _ocultarConfirmacion =
+                                    !_ocultarConfirmacion,
+                              );
+                            },
+                            icon: Icon(
+                              _ocultarConfirmacion
+                                  ? Icons.visibility_outlined
+                                  : Icons.visibility_off_outlined,
+                            ),
+                          ),
                         ),
                         validator: (v) {
+                          if (v == null || v.isEmpty) {
+                            return 'Confirma tu contraseña.';
+                          }
                           if (v != _contrasena.text) {
                             return 'Las contraseñas no coinciden.';
                           }
@@ -568,7 +639,7 @@ class _RegisterClientScreenState extends State<RegisterClientScreen> {
                                   ),
                                 )
                               : const Text(
-                                  'Crear cuenta de cliente',
+                                  'Crear cuenta',
                                   style: TextStyle(
                                     fontWeight: FontWeight.bold,
                                     fontSize: 15,

@@ -51,6 +51,7 @@ android/build/
 
 # Backups locales (archivos pesados)
 backups/
+Respaldos/
 *.rar
 *.zip
 apk/

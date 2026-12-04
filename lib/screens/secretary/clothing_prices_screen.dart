@@ -128,8 +128,10 @@ class _ClothingPricesScreenState extends State<ClothingPricesScreen> {
       ),
     );
 
-    nombreController.dispose();
-    precioController.dispose();
+    Future.delayed(const Duration(milliseconds: 350), () {
+      nombreController.dispose();
+      precioController.dispose();
+    });
 
     if (resultado == true && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(

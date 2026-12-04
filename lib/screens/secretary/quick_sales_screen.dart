@@ -1,10 +1,14 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import '../../models/prenda_model.dart';
 import '../../services/client_service.dart';
 import '../../services/id_service.dart';
+import '../../services/sale_notification_service.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/sales/product_selector_modal.dart';
 
 class QuickSalesScreen extends StatefulWidget {
   final VoidCallback? onVolver;
@@ -27,9 +31,14 @@ class _QuickSalesScreenState extends State<QuickSalesScreen> {
 
   String _busqueda = '';
 
+  void _onSesionTiendaCambiada() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void initState() {
     super.initState();
+    ClientService.sessionVersion.addListener(_onSesionTiendaCambiada);
     _buscadorController.addListener(() {
       setState(() {
         _busqueda = _buscadorController.text.trim().toLowerCase();
@@ -39,6 +48,7 @@ class _QuickSalesScreenState extends State<QuickSalesScreen> {
 
   @override
   void dispose() {
+    ClientService.sessionVersion.removeListener(_onSesionTiendaCambiada);
     _buscadorController.dispose();
     super.dispose();
   }
@@ -136,6 +146,46 @@ class _QuickSalesScreenState extends State<QuickSalesScreen> {
     });
   }
 
+  Future<void> _abrirSelectorProductos(
+    List<PrendaModel> prendasActivas,
+    Map<String, String> imagenesPorId,
+  ) async {
+    final cId = _clienteSeleccionadoId;
+    if (cId == null) {
+      _mostrarMensaje('Selecciona una clienta primero.');
+      return;
+    }
+
+    final idsActuales = _pedidoActual.keys.map((p) => p.id).toSet();
+    final confirmados = await ProductSelectorModal.mostrar(
+      context,
+      productos: prendasActivas,
+      idsSeleccionadosIniciales: idsActuales,
+      imagenesPorId: imagenesPorId,
+    );
+
+    if (confirmados == null || !mounted) return;
+
+    setState(() {
+      final pedido = _pedidosPendientes.putIfAbsent(cId, () => {});
+      pedido.removeWhere((prenda, _) => !confirmados.contains(prenda.id));
+
+      for (final id in confirmados) {
+        final yaExiste = pedido.keys.any((p) => p.id == id);
+        if (!yaExiste) {
+          final prenda = prendasActivas.where((p) => p.id == id).firstOrNull;
+          if (prenda != null) {
+            pedido[prenda] = 1;
+          }
+        }
+      }
+
+      if (pedido.isEmpty) {
+        _pedidosPendientes.remove(cId);
+      }
+    });
+  }
+
   void _mostrarMensaje(String mensaje) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(mensaje), behavior: SnackBarBehavior.floating),
@@ -226,9 +276,11 @@ class _QuickSalesScreenState extends State<QuickSalesScreen> {
     final comprasRef = _db.collection('compras');
     final meta = await ClientService.obtenerMetadatosVenta(cId);
     final adminId = meta['adminId']?.toString() ?? '';
+    final ventaIds = <String>[];
 
     for (final entrada in pedido.entries) {
       final idVenta = await IdService.generarIdCompra(adminId: adminId);
+      ventaIds.add(idVenta);
       final docRef = comprasRef.doc(idVenta);
       final subtotal = entrada.key.precio * entrada.value;
 
@@ -250,6 +302,13 @@ class _QuickSalesScreenState extends State<QuickSalesScreen> {
     }
 
     await batch.commit();
+
+    unawaited(
+      SaleNotificationService.notificarVentaRegistrada(
+        clienteId: cId,
+        ventaIds: ventaIds,
+      ),
+    );
 
     if (mounted) {
       setState(() {
@@ -468,6 +527,8 @@ class _QuickSalesScreenState extends State<QuickSalesScreen> {
     final batch = _db.batch();
     final comprasRef = _db.collection('compras');
 
+    final ventasPorCliente = <String, List<String>>{};
+
     for (final entradaCliente in pedidosValidos) {
       final cId = entradaCliente.key;
       final nombreCliente = _nombresClientesCache[cId] ?? 'Clienta';
@@ -477,6 +538,7 @@ class _QuickSalesScreenState extends State<QuickSalesScreen> {
 
       for (final entrada in pedido.entries) {
         final idVenta = await IdService.generarIdCompra(adminId: adminId);
+        ventasPorCliente.putIfAbsent(cId, () => <String>[]).add(idVenta);
         final docRef = comprasRef.doc(idVenta);
         final subtotal = entrada.key.precio * entrada.value;
 
@@ -499,6 +561,15 @@ class _QuickSalesScreenState extends State<QuickSalesScreen> {
     }
 
     await batch.commit();
+
+    for (final entry in ventasPorCliente.entries) {
+      unawaited(
+        SaleNotificationService.notificarVentaRegistrada(
+          clienteId: entry.key,
+          ventaIds: entry.value,
+        ),
+      );
+    }
 
     if (mounted) {
       setState(() {
@@ -607,12 +678,10 @@ class _QuickSalesScreenState extends State<QuickSalesScreen> {
       body: StreamBuilder<QuerySnapshot>(
         stream: _db.collection('clientes').snapshots(),
         builder: (context, snapClientes) {
-          final adminIdActivo = ClientService.activeSecretaryAdminId ?? '';
+          final adminIdActivo = ClientService.activeAdminId;
           final docsClientes = (snapClientes.data?.docs ?? []).where((d) {
-            if (adminIdActivo.isEmpty) return true;
             final data = d.data() as Map<String, dynamic>;
-            final admId = data['adminId']?.toString() ?? '';
-            return admId.isEmpty || admId == adminIdActivo;
+            return ClientService.clientePerteneceATienda(data, adminIdActivo);
           }).toList();
           for (final doc in docsClientes) {
             final data = doc.data() as Map<String, dynamic>;
@@ -622,9 +691,20 @@ class _QuickSalesScreenState extends State<QuickSalesScreen> {
           return StreamBuilder<QuerySnapshot>(
             stream: _db.collection('prendas').where('activa', isEqualTo: true).snapshots(),
             builder: (context, snapPrendas) {
-              final prendasActivas = (snapPrendas.data?.docs ?? [])
+              final docsPrendas = snapPrendas.data?.docs ?? [];
+              final prendasActivas = docsPrendas
                   .map((d) => PrendaModel.fromFirestore(d))
                   .toList();
+              final imagenesPorId = <String, String>{};
+              for (final doc in docsPrendas) {
+                final data = doc.data() as Map<String, dynamic>;
+                final img = (data['imagenUrl'] ?? data['fotoUrl'] ?? data['imagen'] ?? '')
+                    .toString()
+                    .trim();
+                if (img.isNotEmpty) {
+                  imagenesPorId[doc.id] = img;
+                }
+              }
 
                   // Autoseleccionar primer cliente si no hay seleccionado
                   if (_clienteSeleccionadoId == null && docsClientes.isNotEmpty) {
@@ -684,10 +764,10 @@ class _QuickSalesScreenState extends State<QuickSalesScreen> {
                         ),
                       ),
 
-                      // Botones de prendas
+                      // Selector de productos (modal inferior) y detalle de cantidades
                       Container(
                         width: double.infinity,
-                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+                        padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
                         decoration: BoxDecoration(
                           color: Colors.white,
                           border: Border(bottom: BorderSide(color: AppTheme.border)),
@@ -695,80 +775,206 @@ class _QuickSalesScreenState extends State<QuickSalesScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              _clienteSeleccionadoNombre.isEmpty
-                                  ? 'Selecciona una clienta para comenzar'
-                                  : 'Toca para sumar a '
-                                        '${_clienteSeleccionadoNombre.split(' ').first}',
-                              style: const TextStyle(fontSize: 12, color: AppTheme.muted),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    _clienteSeleccionadoNombre.isEmpty
+                                        ? 'Selecciona una clienta para comenzar'
+                                        : 'Pedido de ${_clienteSeleccionadoNombre.split(' ').first}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppTheme.muted,
+                                    ),
+                                  ),
+                                ),
+                                if (cId != null && _pedidoActual.isNotEmpty)
+                                  Text(
+                                    '${_pedidoActual.length} prod. · $cantidadActual u.',
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                      color: AppTheme.violet,
+                                    ),
+                                  ),
+                              ],
                             ),
-                            const SizedBox(height: 10),
-                            if (prendasActivas.isEmpty)
-                              const Text('No hay prendas activas en el catálogo.')
-                            else
-                              SizedBox(
-                                height: 58,
+                            const SizedBox(height: 8),
+                            SizedBox(
+                              width: double.infinity,
+                              child: FilledButton.icon(
+                                onPressed: prendasActivas.isEmpty
+                                    ? null
+                                    : () => _abrirSelectorProductos(
+                                          prendasActivas,
+                                          imagenesPorId,
+                                        ),
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: const Color(0xFFF1EAFE),
+                                  foregroundColor: AppTheme.violet,
+                                  disabledBackgroundColor: const Color(0xFFF3F1F6),
+                                  disabledForegroundColor: AppTheme.muted,
+                                  elevation: 0,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 11,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(13),
+                                    side: const BorderSide(
+                                      color: Color(0xFFDCCBFA),
+                                    ),
+                                  ),
+                                ),
+                                icon: const Icon(
+                                  Icons.playlist_add_check_rounded,
+                                  size: 20,
+                                ),
+                                label: Text(
+                                  prendasActivas.isEmpty
+                                      ? 'No hay productos activos'
+                                      : 'Seleccionar productos',
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            if (cId != null && _pedidoActual.isNotEmpty) ...[
+                              const SizedBox(height: 10),
+                              ConstrainedBox(
+                                constraints: const BoxConstraints(maxHeight: 132),
                                 child: ListView.separated(
-                                  scrollDirection: Axis.horizontal,
-                                  itemCount: prendasActivas.length,
-                                  separatorBuilder: (_, _) => const SizedBox(width: 8),
+                                  shrinkWrap: true,
+                                  itemCount: _pedidoActual.length,
+                                  separatorBuilder: (_, _) =>
+                                      const SizedBox(height: 6),
                                   itemBuilder: (context, index) {
-                                    final prenda = prendasActivas[index];
-                                    final pedido = _pedidoActual;
-                                    final existente = pedido.keys
-                                        .where((p) => p.id == prenda.id)
-                                        .firstOrNull;
-                                    final cantidad = existente != null ? (pedido[existente] ?? 0) : 0;
+                                    final entrada =
+                                        _pedidoActual.entries.elementAt(index);
+                                    final prenda = entrada.key;
+                                    final cantidad = entrada.value;
+                                    final subtotal = prenda.precio * cantidad;
 
-                                    return Material(
-                                      color: const Color(0xFFF1EAFE),
-                                      borderRadius: BorderRadius.circular(13),
-                                      child: InkWell(
-                                        onTap: () => _agregarPrenda(prenda),
-                                        borderRadius: BorderRadius.circular(13),
-                                        child: Container(
-                                          constraints: const BoxConstraints(minWidth: 82),
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 12,
-                                            vertical: 9,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            borderRadius: BorderRadius.circular(13),
-                                            border: Border.all(
-                                              color: const Color(0xFFDCCBFA),
+                                    return Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 6,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: AppTheme.background,
+                                        borderRadius: BorderRadius.circular(11),
+                                        border: Border.all(color: AppTheme.border),
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  prenda.nombre,
+                                                  maxLines: 1,
+                                                  overflow: TextOverflow.ellipsis,
+                                                  style: const TextStyle(
+                                                    fontSize: 12,
+                                                    fontWeight: FontWeight.w600,
+                                                    color: AppTheme.dark,
+                                                  ),
+                                                ),
+                                                Text(
+                                                  '\$${prenda.precio.toStringAsFixed(2)} c/u',
+                                                  style: const TextStyle(
+                                                    fontSize: 10,
+                                                    color: AppTheme.muted,
+                                                  ),
+                                                ),
+                                              ],
                                             ),
                                           ),
-                                          child: Column(
-                                            crossAxisAlignment: CrossAxisAlignment.start,
-                                            mainAxisAlignment: MainAxisAlignment.center,
+                                          Row(
+                                            mainAxisSize: MainAxisSize.min,
                                             children: [
-                                              Text(
-                                                prenda.nombre.toUpperCase(),
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: const TextStyle(
-                                                  fontSize: 10,
-                                                  fontWeight: FontWeight.bold,
-                                                  color: AppTheme.violet,
+                                              InkWell(
+                                                onTap: () =>
+                                                    _quitarPrenda(prenda, cId),
+                                                borderRadius:
+                                                    BorderRadius.circular(8),
+                                                child: Container(
+                                                  padding:
+                                                      const EdgeInsets.all(5),
+                                                  decoration: BoxDecoration(
+                                                    color: Colors.white,
+                                                    borderRadius:
+                                                        BorderRadius.circular(8),
+                                                    border: Border.all(
+                                                      color: AppTheme.border,
+                                                    ),
+                                                  ),
+                                                  child: const Icon(
+                                                    Icons.remove,
+                                                    size: 14,
+                                                    color: AppTheme.violet,
+                                                  ),
                                                 ),
                                               ),
-                                              const SizedBox(height: 4),
-                                              Text(
-                                                '+\$${prenda.precio.toStringAsFixed(0)}'
-                                                '${cantidad > 0 ? ' · $cantidad' : ''}',
-                                                style: const TextStyle(
-                                                  fontSize: 10,
-                                                  color: AppTheme.violet,
+                                              Padding(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                  horizontal: 10,
+                                                ),
+                                                child: Text(
+                                                  '$cantidad',
+                                                  style: const TextStyle(
+                                                    fontSize: 13,
+                                                    fontWeight: FontWeight.bold,
+                                                    color: AppTheme.dark,
+                                                  ),
+                                                ),
+                                              ),
+                                              InkWell(
+                                                onTap: () =>
+                                                    _agregarPrenda(prenda),
+                                                borderRadius:
+                                                    BorderRadius.circular(8),
+                                                child: Container(
+                                                  padding:
+                                                      const EdgeInsets.all(5),
+                                                  decoration: BoxDecoration(
+                                                    color: const Color(0xFFF1EAFE),
+                                                    borderRadius:
+                                                        BorderRadius.circular(8),
+                                                  ),
+                                                  child: const Icon(
+                                                    Icons.add,
+                                                    size: 14,
+                                                    color: AppTheme.violet,
+                                                  ),
                                                 ),
                                               ),
                                             ],
                                           ),
-                                        ),
+                                          const SizedBox(width: 10),
+                                          Text(
+                                            '\$${subtotal.toStringAsFixed(2)}',
+                                            style: const TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.bold,
+                                              color: AppTheme.violet,
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     );
                                   },
                                 ),
                               ),
+                            ],
                           ],
                         ),
                       ),

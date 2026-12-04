@@ -10,15 +10,15 @@ class CloudinaryService {
   static Future<String> subirImagen(
     Uint8List bytes, {
     required String archivoNombre,
+    String folder = 'vendix/perfiles',
   }) async {
     final uri = Uri.parse(
       'https://api.cloudinary.com/v1_1/$cloudName/image/upload',
-      
     );
 
     final request = http.MultipartRequest('POST', uri)
       ..fields['upload_preset'] = uploadPreset
-      ..fields['folder'] = 'vendix/perfiles'
+      ..fields['folder'] = folder
       ..files.add(
         http.MultipartFile.fromBytes('file', bytes, filename: archivoNombre),
       );

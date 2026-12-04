@@ -1,7 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../secretary/secretary_shell.dart';
-import 'solicitud_empleo_screen.dart';
 import 'client_welcome_hub_screen.dart';
+import 'solicitud_empleo_screen.dart';
 import 'enter_code_screen.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -10,10 +10,146 @@ import '../../services/client_service.dart';
 import '../../services/perfil_foto_service.dart';
 import '../auth/login_screen.dart';
 
-class ClientProfileScreen extends StatelessWidget {
+class ClientProfileScreen extends StatefulWidget {
   const ClientProfileScreen({super.key});
 
   static const Color violeta = Color(0xFF7950C2);
+
+  @override
+  State<ClientProfileScreen> createState() => _ClientProfileScreenState();
+}
+
+class _ClientProfileScreenState extends State<ClientProfileScreen> {
+  static const Color violeta = ClientProfileScreen.violeta;
+  bool _empleosExpandidos = false;
+
+  Future<void> _cambiarTiendaActiva(
+    BuildContext context, {
+    required String usuarioId,
+    required Map<String, dynamic> tienda,
+  }) async {
+    final adminId = tienda['adminId']?.toString() ?? '';
+    final codigo = tienda['codigoLive']?.toString() ?? '';
+    final secretarioId = tienda['secretarioId']?.toString() ?? '';
+    final nombreTienda = tienda['nombreEmprendimiento']?.toString() ?? 'Tienda';
+
+    await ClientService.vincularUsuarioActualATienda(
+      adminId: adminId,
+      secretarioId: secretarioId,
+      codigoLive: codigo,
+      nombreEmprendimiento: nombreTienda,
+      adminNombre: tienda['adminNombre']?.toString(),
+      registrarEnMisTiendas: false,
+    );
+
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Cambiado a $nombreTienda'),
+        backgroundColor: violeta,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  void _mostrarSelectorTiendas(
+    BuildContext context, {
+    required String usuarioId,
+    required String adminIdActual,
+    required List<QueryDocumentSnapshot> tiendas,
+  }) {
+    showModalBottomSheet<void>(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetCtx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Mis emprendimientos',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Elige la tienda que deseas ver o vincula una nueva con QR o código:',
+                style: TextStyle(fontSize: 12, color: Color(0xFF81798D)),
+              ),
+              const SizedBox(height: 12),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 240),
+                child: ListView(
+                  shrinkWrap: true,
+                  children: tiendas.map((doc) {
+                    final data = doc.data() as Map<String, dynamic>;
+                    final emp = data['nombreEmprendimiento']?.toString() ?? 'Tienda';
+                    final cod = data['codigoLive']?.toString() ?? '';
+                    final aId = data['adminId']?.toString() ?? doc.id;
+                    final esActiva = aId == adminIdActual && adminIdActual.isNotEmpty;
+
+                    return ListTile(
+                      dense: true,
+                      leading: CircleAvatar(
+                        backgroundColor: esActiva ? violeta : const Color(0xFFF0E8FC),
+                        child: Icon(
+                          Icons.storefront_outlined,
+                          color: esActiva ? Colors.white : violeta,
+                          size: 18,
+                        ),
+                      ),
+                      title: Text(
+                        emp,
+                        style: TextStyle(
+                          fontWeight: esActiva ? FontWeight.bold : FontWeight.w500,
+                        ),
+                      ),
+                      subtitle: cod.isNotEmpty ? Text('Código: $cod') : null,
+                      trailing: esActiva
+                          ? const Icon(Icons.check_circle, color: violeta)
+                          : const Icon(Icons.chevron_right),
+                      onTap: () async {
+                        Navigator.pop(sheetCtx);
+                        await _cambiarTiendaActiva(
+                          context,
+                          usuarioId: usuarioId,
+                          tienda: data,
+                        );
+                      },
+                    );
+                  }).toList(),
+                ),
+              ),
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: () {
+                    Navigator.pop(sheetCtx);
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const EnterCodeScreen()),
+                    );
+                  },
+                  icon: const Icon(Icons.qr_code_scanner_rounded, size: 18),
+                  label: const Text('Vincular otro emprendimiento'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: violeta,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -62,158 +198,158 @@ class ClientProfileScreen extends StatelessWidget {
               .join()
               .toUpperCase();
 
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(18, 16, 18, 24),
-            children: [
-              const Text(
-                'CUENTA DE CLIENTE',
-                style: TextStyle(
-                  color: violeta,
-                  fontSize: 10,
-                  letterSpacing: 1.2,
-                  fontWeight: FontWeight.bold,
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text(
+                  'CUENTA DE CLIENTE',
+                  style: TextStyle(
+                    color: violeta,
+                    fontSize: 10,
+                    letterSpacing: 1.2,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 4),
-              const Text(
-                'Mi perfil',
-                style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 20),
+                const Text(
+                  'Mi perfil',
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 8),
 
-              // Tarjeta principal con avatar interactivo estilo WhatsApp
-              Container(
-                padding: const EdgeInsets.all(24),
-                decoration: _tarjeta(),
-                child: Column(
-                  children: [
-                    StreamBuilder<String?>(
-                      stream: PerfilFotoService.fotoStream(usuarioId),
-                      builder: (context, fotoSnap) {
-                        final foto = fotoSnap.data ?? cliente['fotoBase64']?.toString();
-
-                        return PerfilFotoService.avatarConInsignia(
-                          fotoData: foto,
-                          iniciales: iniciales.isEmpty ? 'C' : iniciales,
-                          radio: 38,
-                          onTap: () {
-                            PerfilFotoService.mostrarOpcionesFotoWhatsApp(
-                              context: context,
-                              usuarioId: usuarioId,
-                              fotoActual: foto,
-                              rol: 'cliente',
-                            );
-                          },
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      nombre,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 17,
+                // Tarjeta principal compacta con avatar interactivo
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                  decoration: _tarjeta(),
+                  child: Row(
+                    children: [
+                      StreamBuilder<String?>(
+                        stream: PerfilFotoService.fotoStream(usuarioId),
+                        builder: (context, fotoSnap) {
+                          final foto = fotoSnap.data ?? cliente['fotoBase64']?.toString();
+                          return PerfilFotoService.avatarConInsignia(
+                            fotoData: foto,
+                            iniciales: iniciales.isEmpty ? 'C' : iniciales,
+                            radio: 25,
+                            onTap: () {
+                              PerfilFotoService.mostrarOpcionesFotoWhatsApp(
+                                context: context,
+                                usuarioId: usuarioId,
+                                fotoActual: foto,
+                                rol: 'cliente',
+                              );
+                            },
+                          );
+                        },
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      telefono,
-                      style: const TextStyle(color: Colors.grey, fontSize: 12),
-                    ),
-                    if (direccion.isNotEmpty && direccion != 'Sin dirección') ...[
-                      const SizedBox(height: 4),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Icon(
-                            Icons.location_on_outlined,
-                            size: 13,
-                            color: Colors.grey,
-                          ),
-                          const SizedBox(width: 4),
-                          Flexible(
-                            child: Text(
-                              direccion,
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              nombre,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
-                                color: Colors.grey,
-                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 15,
                               ),
                             ),
-                          ),
-                        ],
+                            Text(
+                              telefono,
+                              style: const TextStyle(color: Colors.grey, fontSize: 12),
+                            ),
+                            if (direccion.isNotEmpty && direccion != 'Sin dirección')
+                              Text(
+                                direccion,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(color: Colors.grey, fontSize: 11),
+                              ),
+                          ],
+                        ),
                       ),
                     ],
-                  ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: 16),
+                const SizedBox(height: 8),
 
-              // Opciones del perfil
-              Container(
-                decoration: _tarjeta(),
-                child: Column(
-                  children: [
-                    _dato(
-                      icono: Icons.person_outline,
-                      titulo: 'Datos personales',
-                      subtitulo: '$nombre · $telefono',
-                      onTap: () => _abrirFormularioDatos(context, cliente),
-                    ),
-                    const Divider(height: 1),
-                    _dato(
-                      icono: Icons.email_outlined,
-                      titulo: 'Correo electrónico',
-                      subtitulo: usuario?.email ?? 'No disponible',
-                    ),
-                  ],
+                // Datos personales y correo (compacto)
+                Container(
+                  decoration: _tarjeta(),
+                  child: Column(
+                    children: [
+                      ListTile(
+                        dense: true,
+                        visualDensity: const VisualDensity(vertical: -2),
+                        leading: const Icon(Icons.person_outline, color: violeta, size: 20),
+                        title: const Text(
+                          'Datos personales',
+                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                        ),
+                        subtitle: Text(
+                          '$nombre · $telefono',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 11),
+                        ),
+                        trailing: const Icon(Icons.chevron_right, size: 18),
+                        onTap: () => _abrirFormularioDatos(context, cliente),
+                      ),
+                      const Divider(height: 1),
+                      ListTile(
+                        dense: true,
+                        visualDensity: const VisualDensity(vertical: -2),
+                        leading: const Icon(Icons.email_outlined, color: violeta, size: 20),
+                        title: const Text(
+                          'Correo electrónico',
+                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                        ),
+                        subtitle: Text(
+                          usuario?.email ?? 'No disponible',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 11),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: 22),
+                const SizedBox(height: 8),
 
-              // ── Gestión de Emprendimiento Vinculado ──
-              if (adminId.isNotEmpty || codigoLive.isNotEmpty) ...[
-                FutureBuilder<DocumentSnapshot>(
-                  future: adminId.isNotEmpty
-                      ? FirebaseFirestore.instance.collection('Administradores').doc(adminId).get()
-                      : (codigoLive.isNotEmpty
-                          ? FirebaseFirestore.instance
-                              .collection('secretarios')
-                              .where('codigoLive', isEqualTo: codigoLive)
-                              .limit(1)
-                              .get()
-                              .then((snap) {
-                                if (snap.docs.isNotEmpty) {
-                                  final aId = snap.docs.first.data()['adminId']?.toString() ?? '';
-                                  if (aId.isNotEmpty) {
-                                    return FirebaseFirestore.instance
-                                        .collection('Administradores')
-                                        .doc(aId)
-                                        .get();
-                                  }
-                                }
-                                return FirebaseFirestore.instance
-                                    .collection('Administradores')
-                                    .doc('inexistente')
-                                    .get();
-                              })
-                          : null),
-                  builder: (context, adminSnap) {
-                    final dataAdmin = adminSnap.data?.data() as Map<String, dynamic>?;
-                    final realAdminId = adminId.isNotEmpty ? adminId : (adminSnap.data?.id ?? '');
-                    final nombreTienda = dataAdmin?['nombreEmprendimiento']?.toString() ??
-                        dataAdmin?['nombre']?.toString() ??
-                        'Tienda Vinculada';
-                    final nombrePropietario = [
-                      dataAdmin?['nombre']?.toString() ?? '',
-                      dataAdmin?['apellido']?.toString() ?? '',
-                    ].where((s) => s.isNotEmpty).join(' ');
+                // Gestión multi-tienda (Mis emprendimientos + Vincular con QR/Código + Desvincular)
+                StreamBuilder<QuerySnapshot>(
+                  stream: usuarioId.isNotEmpty
+                      ? FirebaseFirestore.instance
+                          .collection('usuarios')
+                          .doc(usuarioId)
+                          .collection('mis_tiendas')
+                          .snapshots()
+                      : null,
+                  builder: (context, tiendasSnap) {
+                    final misTiendas = tiendasSnap.data?.docs ?? [];
+                    final tieneTiendaActiva = adminId.isNotEmpty || codigoLive.isNotEmpty;
+
+                    String nombreTienda = 'Sin tienda vinculada';
+                    if (tieneTiendaActiva) {
+                      final match = misTiendas.where((d) {
+                        final data = d.data() as Map<String, dynamic>;
+                        return (adminId.isNotEmpty && data['adminId'] == adminId) ||
+                            (codigoLive.isNotEmpty && data['codigoLive'] == codigoLive);
+                      }).firstOrNull;
+                      if (match != null) {
+                        nombreTienda = (match.data() as Map<String, dynamic>)['nombreEmprendimiento']
+                                ?.toString() ??
+                            'Tienda Vinculada';
+                      } else {
+                        nombreTienda = 'Tienda Vinculada';
+                      }
+                    }
 
                     return Container(
-                      margin: const EdgeInsets.only(bottom: 16),
-                      padding: const EdgeInsets.all(16),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                       decoration: _tarjeta(),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -221,117 +357,129 @@ class ClientProfileScreen extends StatelessWidget {
                           Row(
                             children: [
                               Container(
-                                padding: const EdgeInsets.all(8),
+                                padding: const EdgeInsets.all(7),
                                 decoration: BoxDecoration(
                                   color: const Color(0xFFF3E5F5),
-                                  borderRadius: BorderRadius.circular(10),
+                                  borderRadius: BorderRadius.circular(9),
                                 ),
-                                child: const Icon(Icons.storefront, color: violeta, size: 20),
+                                child: const Icon(Icons.storefront, color: violeta, size: 18),
                               ),
                               const SizedBox(width: 10),
                               Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    const Text(
-                                      'EMPRENDIMIENTO ASOCIADO',
-                                      style: TextStyle(
+                                    Text(
+                                      tieneTiendaActiva
+                                          ? 'EMPRENDIMIENTO ACTIVO'
+                                          : 'TIENDA EN VIVO',
+                                      style: const TextStyle(
                                         color: Color(0xFF81798D),
-                                        fontSize: 10,
+                                        fontSize: 9,
                                         fontWeight: FontWeight.bold,
                                         letterSpacing: 0.8,
                                       ),
                                     ),
                                     Text(
                                       nombreTienda,
-                                      style: const TextStyle(
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.bold,
-                                      ),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.bold,
+                                      ),
                                     ),
                                   ],
                                 ),
                               ),
-                            ],
-                          ),
-                          const SizedBox(height: 10),
-                          Row(
-                            children: [
-                              if (codigoLive.isNotEmpty) ...[
+                              if (codigoLive.isNotEmpty)
                                 Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                                   decoration: BoxDecoration(
                                     color: const Color(0xFFF0E8FC),
                                     borderRadius: BorderRadius.circular(8),
                                   ),
                                   child: Text(
-                                    'Código: $codigoLive',
+                                    codigoLive,
                                     style: const TextStyle(
                                       color: violeta,
-                                      fontSize: 11,
+                                      fontSize: 10.5,
                                       fontWeight: FontWeight.bold,
                                     ),
                                   ),
                                 ),
-                                const SizedBox(width: 8),
-                              ],
-                              if (nombrePropietario.isNotEmpty)
-                                Expanded(
-                                  child: Text(
-                                    'Dueño: $nombrePropietario',
-                                    style: const TextStyle(fontSize: 11, color: Colors.grey),
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
                             ],
                           ),
-                          const SizedBox(height: 14),
+                          const SizedBox(height: 8),
                           Row(
                             children: [
                               Expanded(
-                                child: OutlinedButton.icon(
+                                child: FilledButton.icon(
                                   onPressed: () {
                                     Navigator.push(
                                       context,
                                       MaterialPageRoute(builder: (_) => const EnterCodeScreen()),
                                     );
                                   },
-                                  icon: const Icon(Icons.sync_alt, size: 16),
-                                  label: const Text('Cambiar Tienda', style: TextStyle(fontSize: 12)),
-                                  style: OutlinedButton.styleFrom(
-                                    foregroundColor: violeta,
-                                    side: const BorderSide(color: Color(0xFFD6C4F4)),
-                                    padding: const EdgeInsets.symmetric(vertical: 10),
+                                  icon: const Icon(Icons.qr_code_scanner_rounded, size: 15),
+                                  label: Text(
+                                    tieneTiendaActiva ? '+ Vincular' : 'Vincular con QR / Código',
+                                    style: const TextStyle(fontSize: 11.5),
+                                  ),
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: violeta,
+                                    padding: const EdgeInsets.symmetric(vertical: 8),
                                     shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(12),
+                                      borderRadius: BorderRadius.circular(10),
                                     ),
                                   ),
                                 ),
                               ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: OutlinedButton.icon(
+                              if (misTiendas.isNotEmpty) ...[
+                                const SizedBox(width: 6),
+                                OutlinedButton.icon(
+                                  onPressed: () => _mostrarSelectorTiendas(
+                                    context,
+                                    usuarioId: usuarioId,
+                                    adminIdActual: adminId,
+                                    tiendas: misTiendas,
+                                  ),
+                                  icon: const Icon(Icons.swap_horiz_rounded, size: 15),
+                                  label: Text(
+                                    'Tiendas (${misTiendas.length})',
+                                    style: const TextStyle(fontSize: 11.5),
+                                  ),
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: violeta,
+                                    side: const BorderSide(color: Color(0xFFD6C4F4)),
+                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                              if (tieneTiendaActiva) ...[
+                                const SizedBox(width: 6),
+                                IconButton.outlined(
                                   onPressed: () => _desvincularDeEmprendimiento(
                                     context,
                                     usuarioId: usuarioId,
                                     clienteDocId: clienteDocId,
                                     nombreTienda: nombreTienda,
-                                    adminId: realAdminId,
+                                    adminId: adminId,
                                   ),
-                                  icon: const Icon(Icons.link_off, size: 16),
-                                  label: const Text('Desvincularme', style: TextStyle(fontSize: 12)),
-                                  style: OutlinedButton.styleFrom(
-                                    foregroundColor: Colors.red.shade700,
+                                  icon: Icon(Icons.link_off, size: 16, color: Colors.red.shade700),
+                                  tooltip: 'Desvincularme de esta tienda',
+                                  visualDensity: VisualDensity.compact,
+                                  style: IconButton.styleFrom(
                                     side: BorderSide(color: Colors.red.shade200),
-                                    padding: const EdgeInsets.symmetric(vertical: 10),
                                     shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(12),
+                                      borderRadius: BorderRadius.circular(10),
                                     ),
                                   ),
                                 ),
-                              ),
+                              ],
                             ],
                           ),
                         ],
@@ -339,254 +487,306 @@ class ClientProfileScreen extends StatelessWidget {
                     );
                   },
                 ),
-              ] else ...[
-                Container(
-                  margin: const EdgeInsets.only(bottom: 16),
-                  padding: const EdgeInsets.all(16),
-                  decoration: _tarjeta(),
-                  child: Column(
-                    children: [
-                      Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(8),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFF3E5F5),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: const Icon(Icons.storefront_outlined, color: violeta, size: 20),
-                          ),
-                          const SizedBox(width: 10),
-                          const Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'TIENDA EN VIVO',
-                                  style: TextStyle(
-                                    color: Color(0xFF81798D),
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.bold,
-                                    letterSpacing: 0.8,
-                                  ),
-                                ),
-                                Text(
-                                  'Sin tienda vinculada',
-                                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      SizedBox(
-                        width: double.infinity,
-                        child: FilledButton.icon(
-                          onPressed: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(builder: (_) => const EnterCodeScreen()),
-                            );
-                          },
-                          icon: const Icon(Icons.vpn_key_outlined, size: 16),
-                          label: const Text('Vincularme con un código'),
-                          style: FilledButton.styleFrom(
-                            backgroundColor: violeta,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+                const SizedBox(height: 8),
 
-              // ── Gestión Laboral: Trabajar como Secretario ──
-              StreamBuilder<QuerySnapshot>(
-                stream: FirebaseFirestore.instance
-                    .collection('secretarios')
-                    .where('clienteId', isEqualTo: usuarioId)
-                    .where('aprobado', isEqualTo: true)
-                    .snapshots(),
-                builder: (context, snapEmpleos) {
-                  final empleos = snapEmpleos.data?.docs ?? [];
-
-                  if (empleos.isNotEmpty) {
-                    return Container(
-                      margin: const EdgeInsets.only(bottom: 12),
-                      width: double.infinity,
-                      child: FilledButton.icon(
-                        style: FilledButton.styleFrom(
-                          backgroundColor: violeta,
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
+                // Lista desplegable de Modo Secretario / Empleos (contraída inicialmente)
+                Flexible(
+                  fit: FlexFit.loose,
+                  child: StreamBuilder<QuerySnapshot>(
+                    stream: FirebaseFirestore.instance
+                        .collection('secretarios')
+                        .where(
+                          Filter.or(
+                            Filter('clienteId', isEqualTo: usuarioId),
+                            Filter('uid', isEqualTo: usuarioId),
                           ),
-                        ),
-                        icon: const Icon(Icons.badge_outlined, color: Colors.white),
-                        label: Text(
-                          empleos.length > 1
-                              ? 'Cambiar a modo Secretario ( empleos)'
-                              : 'Cambiar a modo Secretario',
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                        ),
-                        onPressed: () {
-                          if (empleos.length == 1) {
-                            final data = empleos.first.data() as Map<String, dynamic>;
-                            Navigator.of(context).pushReplacement(
-                              MaterialPageRoute(
-                                builder: (_) => SecretaryShell(
-                                  adminIdInicial: data['adminId']?.toString(),
-                                  nombreEmprendimientoInicial: data['nombreEmprendimiento']?.toString(),
-                                  adminNombreInicial: data['adminNombre']?.toString(),
+                        )
+                        .snapshots(),
+                    builder: (context, snapEmpleos) {
+                      final empleos = (snapEmpleos.data?.docs ?? []).where((doc) {
+                        final d = doc.data() as Map<String, dynamic>;
+                        final estadoSol = d['estado_solicitud']?.toString().toLowerCase();
+                        return estadoSol != 'rechazado' &&
+                            (d['aprobado'] == true || d['estado'] == true);
+                      }).toList();
+
+                      return Container(
+                        decoration: _tarjeta(),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            InkWell(
+                              borderRadius: BorderRadius.circular(16),
+                              onTap: () {
+                                setState(() {
+                                  _empleosExpandidos = !_empleosExpandidos;
+                                });
+                              },
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                                child: Row(
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.all(7),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFF0E8FC),
+                                        borderRadius: BorderRadius.circular(9),
+                                      ),
+                                      child: const Icon(
+                                        Icons.badge_outlined,
+                                        size: 18,
+                                        color: violeta,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          const Text(
+                                            'Modo Secretario y empleos',
+                                            style: TextStyle(
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                          Text(
+                                            empleos.isNotEmpty
+                                                ? '${empleos.length} empleo(s) activo(s) y postulación'
+                                                : 'Postularse para trabajar como secretario',
+                                            style: const TextStyle(
+                                              fontSize: 11,
+                                              color: Color(0xFF81798D),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    Icon(
+                                      _empleosExpandidos
+                                          ? Icons.keyboard_arrow_up_rounded
+                                          : Icons.keyboard_arrow_down_rounded,
+                                      color: violeta,
+                                    ),
+                                  ],
                                 ),
                               ),
-                            );
-                          } else {
-                            showModalBottomSheet(
-                              context: context,
-                              shape: const RoundedRectangleBorder(
-                                borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-                              ),
-                              builder: (sheetCtx) => SafeArea(
-                                child: Padding(
-                                  padding: const EdgeInsets.all(18),
+                            ),
+                            if (_empleosExpandidos) ...[
+                              const Divider(height: 1),
+                              Flexible(
+                                child: SingleChildScrollView(
                                   child: Column(
                                     mainAxisSize: MainAxisSize.min,
-                                    crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      const Text(
-                                        'Selecciona el Emprendimiento',
-                                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                                      ),
-                                      const SizedBox(height: 6),
-                                      const Text(
-                                        '¿Para cuál de tus emprendedores trabajarás en esta sesión?',
-                                        style: TextStyle(fontSize: 12, color: Color(0xFF81798D)),
-                                      ),
-                                      const SizedBox(height: 14),
-                                      ...empleos.map((doc) {
-                                        final data = doc.data() as Map<String, dynamic>;
-                                        final emp = data['nombreEmprendimiento']?.toString() ??
-                                            data['adminNombre']?.toString() ??
-                                            'Emprendedor';
-                                        final adminNom = data['adminNombre']?.toString() ?? '';
-                                        final codigo = data['codigoLive']?.toString() ?? '';
-                                        return ListTile(
-                                          leading: const CircleAvatar(
-                                            backgroundColor: Color(0xFFF0E8FC),
-                                            child: Icon(Icons.storefront_outlined, color: violeta),
+                                      if (empleos.isNotEmpty)
+                                        ListTile(
+                                          dense: true,
+                                          visualDensity: VisualDensity.compact,
+                                          leading: const Icon(
+                                            Icons.badge_outlined,
+                                            color: violeta,
+                                            size: 20,
                                           ),
-                                          title: Text(emp, style: const TextStyle(fontWeight: FontWeight.bold)),
-                                          subtitle: Text(
-                                            adminNom.isNotEmpty
-                                                ? 'Emprendedor: $adminNom'
-                                                : (codigo.isNotEmpty ? 'Código: $codigo' : 'Operador de ventas'),
+                                          title: Text(
+                                            empleos.length > 1
+                                                ? 'Cambiar a modo Secretario (${empleos.length} empleos)'
+                                                : 'Cambiar a modo Secretario',
+                                            style: const TextStyle(
+                                              fontSize: 12.5,
+                                              fontWeight: FontWeight.w600,
+                                            ),
                                           ),
-                                          trailing: const Icon(Icons.arrow_forward_ios, size: 14),
+                                          trailing: const Icon(Icons.chevron_right, size: 18),
                                           onTap: () {
-                                            Navigator.pop(sheetCtx);
-                                            Navigator.of(context).pushReplacement(
-                                              MaterialPageRoute(
-                                                builder: (_) => SecretaryShell(
-                                                  adminIdInicial: data['adminId']?.toString(),
-                                                  nombreEmprendimientoInicial: emp,
-                                                  adminNombreInicial: adminNom,
+                                            if (empleos.length == 1) {
+                                              final data =
+                                                  empleos.first.data() as Map<String, dynamic>;
+                                              Navigator.of(context).pushReplacement(
+                                                MaterialPageRoute(
+                                                  builder: (_) => SecretaryShell(
+                                                    adminIdInicial: data['adminId']?.toString(),
+                                                    nombreEmprendimientoInicial:
+                                                        data['nombreEmprendimiento']?.toString(),
+                                                    adminNombreInicial:
+                                                        data['adminNombre']?.toString(),
+                                                  ),
                                                 ),
-                                              ),
-                                            );
+                                              );
+                                            } else {
+                                              showModalBottomSheet(
+                                                context: context,
+                                                shape: const RoundedRectangleBorder(
+                                                  borderRadius: BorderRadius.vertical(
+                                                    top: Radius.circular(20),
+                                                  ),
+                                                ),
+                                                builder: (sheetCtx) => SafeArea(
+                                                  child: Padding(
+                                                    padding: const EdgeInsets.all(18),
+                                                    child: Column(
+                                                      mainAxisSize: MainAxisSize.min,
+                                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                                      children: [
+                                                        const Text(
+                                                          'Selecciona el Emprendimiento',
+                                                          style: TextStyle(
+                                                            fontWeight: FontWeight.bold,
+                                                            fontSize: 16,
+                                                          ),
+                                                        ),
+                                                        const SizedBox(height: 12),
+                                                        ...empleos.map((doc) {
+                                                          final data =
+                                                              doc.data() as Map<String, dynamic>;
+                                                          final emp =
+                                                              data['nombreEmprendimiento']
+                                                                      ?.toString() ??
+                                                                  data['adminNombre']?.toString() ??
+                                                                  'Emprendedor';
+                                                          final adminNom =
+                                                              data['adminNombre']?.toString() ?? '';
+                                                          return ListTile(
+                                                            leading: const CircleAvatar(
+                                                              backgroundColor: Color(0xFFF0E8FC),
+                                                              child: Icon(
+                                                                Icons.storefront_outlined,
+                                                                color: violeta,
+                                                              ),
+                                                            ),
+                                                            title: Text(
+                                                              emp,
+                                                              style: const TextStyle(
+                                                                fontWeight: FontWeight.bold,
+                                                              ),
+                                                            ),
+                                                            subtitle: Text(
+                                                              adminNom.isNotEmpty
+                                                                  ? 'Emprendedor: $adminNom'
+                                                                  : 'Operador de ventas',
+                                                            ),
+                                                            trailing: const Icon(
+                                                              Icons.arrow_forward_ios,
+                                                              size: 14,
+                                                            ),
+                                                            onTap: () {
+                                                              Navigator.pop(sheetCtx);
+                                                              Navigator.of(context).pushReplacement(
+                                                                MaterialPageRoute(
+                                                                  builder: (_) => SecretaryShell(
+                                                                    adminIdInicial:
+                                                                        data['adminId']?.toString(),
+                                                                    nombreEmprendimientoInicial:
+                                                                        emp,
+                                                                    adminNombreInicial: adminNom,
+                                                                  ),
+                                                                ),
+                                                              );
+                                                            },
+                                                          );
+                                                        }),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                ),
+                                              );
+                                            }
                                           },
-                                        );
-                                      }),
+                                        ),
+                                      if (empleos.isNotEmpty) const Divider(height: 1),
+                                      ListTile(
+                                        dense: true,
+                                        visualDensity: VisualDensity.compact,
+                                        leading: const Icon(
+                                          Icons.work_outline,
+                                          color: violeta,
+                                          size: 20,
+                                        ),
+                                        title: const Text(
+                                          'Trabajar como Secretario (Postularse)',
+                                          style: TextStyle(
+                                            fontSize: 12.5,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                        trailing: const Icon(Icons.chevron_right, size: 18),
+                                        onTap: () {
+                                          Navigator.push(
+                                            context,
+                                            MaterialPageRoute(
+                                              builder: (_) => const SolicitudEmpleoScreen(),
+                                            ),
+                                          );
+                                        },
+                                      ),
                                     ],
                                   ),
                                 ),
                               ),
-                            );
-                          }
-                        },
+                            ],
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ),
+
+                const SizedBox(height: 8),
+                if (!_empleosExpandidos) const Spacer(),
+
+                // Botón de Cerrar Sesión siempre visible
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    final confirmar = await showDialog<bool>(
+                      context: context,
+                      builder: (dialogCtx) => AlertDialog(
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        title: const Text('Cerrar sesión'),
+                        content: const Text(
+                          '¿Estás seguro de que deseas salir de tu cuenta?',
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(dialogCtx, false),
+                            child: const Text('Cancelar'),
+                          ),
+                          FilledButton(
+                            style: FilledButton.styleFrom(
+                              backgroundColor: Colors.red.shade600,
+                            ),
+                            onPressed: () => Navigator.pop(dialogCtx, true),
+                            child: const Text('Cerrar sesión'),
+                          ),
+                        ],
                       ),
                     );
-                  }
-                  return const SizedBox.shrink();
-                },
-              ),
 
-              // Botón para Solicitar Empleo / Postularse con Emprendedores
-              Container(
-                margin: const EdgeInsets.only(bottom: 14),
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const SolicitudEmpleoScreen()),
+                    if (confirmar != true) return;
+
+                    await FirebaseAuth.instance.signOut();
+                    ClientService.limpiarCache();
+                    if (!context.mounted) return;
+
+                    Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
+                      MaterialPageRoute(builder: (_) => const LoginScreen()),
+                      (route) => false,
                     );
                   },
-                  icon: const Icon(Icons.work_outline, color: violeta),
-                  label: const Text(
-                    'Trabajar como Secretario (Postularse)',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: violeta),
-                  ),
+                  icon: const Icon(Icons.logout, size: 18),
+                  label: const Text('Cerrar sesión'),
                   style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    side: const BorderSide(color: Color(0xFFD6C4F4)),
-                    backgroundColor: const Color(0xFFFAF7FD),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    foregroundColor: Colors.red.shade700,
+                    padding: const EdgeInsets.symmetric(vertical: 11),
+                    side: BorderSide(color: Colors.red.shade300),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
                   ),
                 ),
-              ),
-
-              // Botón de Cerrar Sesión funcionando al 100%
-              OutlinedButton.icon(
-                onPressed: () async {
-                  final confirmar = await showDialog<bool>(
-                    context: context,
-                    builder: (dialogCtx) => AlertDialog(
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      title: const Text('Cerrar sesión'),
-                      content: const Text(
-                        '¿Estás seguro de que deseas salir de tu cuenta?',
-                      ),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.pop(dialogCtx, false),
-                          child: const Text('Cancelar'),
-                        ),
-                        FilledButton(
-                          style: FilledButton.styleFrom(
-                            backgroundColor: Colors.red.shade600,
-                          ),
-                          onPressed: () => Navigator.pop(dialogCtx, true),
-                          child: const Text('Cerrar sesión'),
-                        ),
-                      ],
-                    ),
-                  );
-
-                  if (confirmar != true) return;
-
-                  await FirebaseAuth.instance.signOut();
-                  ClientService.limpiarCache();
-                  if (!context.mounted) return;
-
-                  Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
-                    MaterialPageRoute(builder: (_) => const LoginScreen()),
-                    (route) => false,
-                  );
-                },
-                icon: const Icon(Icons.logout),
-                label: const Text('Cerrar sesión'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: Colors.red.shade700,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  side: BorderSide(color: Colors.red.shade300),
-                ),
-              ),
-            ],
+              ],
+            ),
           );
         },
       ),
@@ -675,12 +875,15 @@ class ClientProfileScreen extends StatelessWidget {
       }
 
       // 2. Limpiar completamente los campos de tienda activa en usuarios y clientes
-      final actualizacionLimpieza = {
+      final actualizacionLimpieza = <String, dynamic>{
         'codigoLive': '',
         'adminId': '',
         'secretarioId': '',
         'fecha_desvinculacion': FieldValue.serverTimestamp(),
       };
+      if (adminId.isNotEmpty) {
+        actualizacionLimpieza['adminIds'] = FieldValue.arrayRemove([adminId]);
+      }
 
       if (usuarioId.isNotEmpty) {
         batch.set(
@@ -724,7 +927,7 @@ class ClientProfileScreen extends StatelessWidget {
       }
 
       await batch.commit();
-      ClientService.limpiarCache();
+      ClientService.limpiarEstadoTienda();
 
       if (!context.mounted) return;
 
@@ -750,32 +953,6 @@ class ClientProfileScreen extends StatelessWidget {
         ),
       );
     }
-  }
-
-  static Widget _dato({
-    required IconData icono,
-    required String titulo,
-    required String subtitulo,
-    VoidCallback? onTap,
-  }) {
-    return ListTile(
-      leading: CircleAvatar(
-        backgroundColor: const Color(0xFFF0E8FC),
-        child: Icon(icono, color: violeta),
-      ),
-      title: Text(
-        titulo,
-        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-      ),
-      subtitle: Text(
-        subtitulo,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: const TextStyle(fontSize: 11),
-      ),
-      trailing: onTap == null ? null : const Icon(Icons.chevron_right),
-      onTap: onTap,
-    );
   }
 
   static BoxDecoration _tarjeta() => BoxDecoration(

@@ -3,12 +3,14 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../../models/administrador_model.dart';
+import '../../services/support_service.dart';
 import '../../widgets/vendix_logo.dart';
 import '../admin/admin_home_screen.dart';
 import '../auth/login_screen.dart';
 import '../client/client_shell.dart';
 import '../client/client_welcome_hub_screen.dart';
 import '../secretary/secretary_shell.dart';
+import '../support/support_dashboard_screen.dart';
 
 /// Pantalla Splash inicial de VENDIX.
 ///
@@ -90,6 +92,11 @@ class _SplashScreenState extends State<SplashScreen> {
     final uid = usuario.uid;
     final email = usuario.email?.trim().toLowerCase();
 
+    // Persistencia directa para cuentas autorizadas de Soporte Técnico
+    if (SupportService.esCorreoSoporte(email)) {
+      return const SupportDashboardScreen();
+    }
+
     // 1. INTENTO EN CACHÉ LOCAL
     try {
       final cacheDoc = await FirebaseFirestore.instance
@@ -161,6 +168,13 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 
   Widget? _crearPantallaSegunRol(Map<String, dynamic> datos, User usuario) {
+    if (SupportService.tieneAccesoSoporte(
+      datosUsuario: datos,
+      usuario: usuario,
+    )) {
+      return const SupportDashboardScreen();
+    }
+
     final rol = datos['rol']?.toString().trim().toLowerCase();
     final estado = datos['estado']?.toString().trim().toLowerCase();
     final aprobado = datos['aprobado'] == true;
@@ -177,6 +191,10 @@ class _SplashScreenState extends State<SplashScreen> {
       }
       return const SecretaryShell();
     } else if (rol == 'administrador' || rol == 'admin') {
+      final estadoValidacion = SupportService.obtenerEstadoValidacion(datos);
+      if (estadoValidacion != 'aprobado') {
+        return const ClientWelcomeHubScreen();
+      }
       final nombre = datos['nombre'] ?? usuario.displayName ?? 'Administrador';
       final adminId = datos['adminId']?.toString().trim();
       final admin = AdministradorModel(

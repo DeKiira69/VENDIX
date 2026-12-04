@@ -11,8 +11,8 @@ import '../../services/client_service.dart';
 import '../../services/google_auth_service.dart';
 import '../client/client_welcome_hub_screen.dart';
 import 'register_client_screen.dart';
-import 'register_entrepreneur_screen.dart';
-import 'register_admin_screen.dart';
+import '../../services/support_service.dart';
+import '../support/support_dashboard_screen.dart';
 import '../../widgets/vendix_logo.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -77,6 +77,13 @@ class _LoginScreenState extends State<LoginScreen> {
 
   /// Construye la pantalla correspondiente a partir del rol y datos del usuario.
   Widget? _crearPantallaSegunRol(Map<String, dynamic> datos, User usuario) {
+    if (SupportService.tieneAccesoSoporte(
+      datosUsuario: datos,
+      usuario: usuario,
+    )) {
+      return const SupportDashboardScreen();
+    }
+
     final rol = datos['rol']?.toString().trim().toLowerCase();
     final estado = datos['estado']?.toString().trim().toLowerCase();
     final aprobado = datos['aprobado'] == true;
@@ -95,6 +102,10 @@ class _LoginScreenState extends State<LoginScreen> {
       }
       return const SecretaryShell();
     } else if (rol == 'administrador' || rol == 'admin') {
+      final estadoValidacion = SupportService.obtenerEstadoValidacion(datos);
+      if (estadoValidacion != 'aprobado') {
+        return const ClientWelcomeHubScreen();
+      }
       final nombre = datos['nombre'] ?? usuario.displayName ?? 'Administrador';
       final adminId = datos['adminId']?.toString().trim();
       final admin = AdministradorModel(
@@ -115,6 +126,14 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<Widget?> _resolverPantalla(User usuario) async {
     final uid = usuario.uid;
     final email = usuario.email?.trim().toLowerCase();
+
+    // Acceso directo y automático para las 4 cuentas oficiales de Soporte Técnico
+    if (SupportService.esCorreoSoporte(email)) {
+      try {
+        await SupportService.asegurarPerfilSoporte(usuario);
+      } catch (_) {}
+      return const SupportDashboardScreen();
+    }
 
     // 1. INTENTO ULTRARRÁPIDO EN CACHÉ LOCAL (< 10 ms)
     try {
@@ -179,6 +198,10 @@ class _LoginScreenState extends State<LoginScreen> {
 
       if (adminQuery.docs.isNotEmpty) {
         final doc = adminQuery.docs.first;
+        final estadoVal = SupportService.obtenerEstadoValidacion(doc.data());
+        if (estadoVal != 'aprobado') {
+          return const ClientWelcomeHubScreen();
+        }
         final admin = AdministradorModel.fromMap(doc.id, doc.data());
         return AdminHomeScreen(admin: admin);
       }
@@ -207,9 +230,40 @@ class _LoginScreenState extends State<LoginScreen> {
           }
         }
       }
+      if (await _tieneSecretarioAprobado(usuario)) {
+        return const SecretaryShell();
+      }
     } catch (_) {}
 
     return null;
+  }
+
+  Future<bool> _tieneSecretarioAprobado(User usuario) async {
+    final db = FirebaseFirestore.instance;
+    final uid = usuario.uid;
+    final email = usuario.email?.trim().toLowerCase() ?? '';
+
+    final queries = <Future<QuerySnapshot<Map<String, dynamic>>>>[
+      db.collection('secretarios').where('uid', isEqualTo: uid).get(),
+      db.collection('secretarios').where('clienteId', isEqualTo: uid).get(),
+      if (email.isNotEmpty)
+        db.collection('secretarios').where('correo', isEqualTo: email).get(),
+    ];
+
+    final snapshots = await Future.wait(queries);
+    for (final snap in snapshots) {
+      for (final doc in snap.docs) {
+        final d = doc.data();
+        final estado = d['estado'];
+        final aprobado = d['aprobado'] == true;
+        final estadoSol = d['estado_solicitud']?.toString().toLowerCase();
+        if (estadoSol != 'rechazado' &&
+            (estado == true || (aprobado && estadoSol != 'pendiente'))) {
+          return true;
+        }
+      }
+    }
+    return false;
   }
 
   // Comprueba el rol guardado en Firestore y abre la interfaz correcta.
@@ -217,7 +271,7 @@ class _LoginScreenState extends State<LoginScreen> {
     Widget? pantalla;
     String? mensajeBloqueo;
 
-    // Verificar si está en estado pendiente en 'secretarios' o 'usuarios'
+    // Verificar si está en estado pendiente en 'usuarios', contrastando siempre con 'secretarios'
     try {
       final userDoc = await FirebaseFirestore.instance
           .collection('usuarios')
@@ -232,13 +286,27 @@ class _LoginScreenState extends State<LoginScreen> {
 
         if (rol == 'secretaria' || rol == 'secretario' || rol == 'operador') {
           if (estado == 'pendiente' || !aprobado) {
-            mensajeBloqueo = 'Tu cuenta de secretario está en revisión pendiente. El administrador debe verificarla y aprobarla antes de ingresar.';
+            final aprobadoEnSecretarios = await _tieneSecretarioAprobado(usuario);
+            if (aprobadoEnSecretarios) {
+              // Auto-reparar estado obsoleto en usuarios/{uid}
+              await FirebaseFirestore.instance
+                  .collection('usuarios')
+                  .doc(usuario.uid)
+                  .set({
+                'aprobado': true,
+                'estado': 'aprobado',
+              }, SetOptions(merge: true));
+              pantalla = const SecretaryShell();
+            } else {
+              mensajeBloqueo =
+                  'Tu cuenta de secretario está en revisión pendiente. El administrador debe verificarla y aprobarla antes de ingresar.';
+            }
           }
         }
       }
     } catch (_) {}
 
-    if (mensajeBloqueo == null) {
+    if (mensajeBloqueo == null && pantalla == null) {
       pantalla = await _resolverPantalla(usuario);
     }
 
@@ -436,9 +504,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   const SizedBox(height: 14),
 
-                  // Teléfono (opcional)
+                  // Teléfono (obligatorio)
                   const Text(
-                    'Número de teléfono (opcional)',
+                    'Número de teléfono',
                     style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
                   ),
                   const SizedBox(height: 6),
@@ -446,7 +514,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     controller: telefonoCtrl,
                     keyboardType: TextInputType.phone,
                     decoration: InputDecoration(
-                      hintText: 'Ej. 0991234567 (opcional)',
+                      hintText: 'Ej. 0991234567',
                       prefixIcon: const Icon(
                         Icons.phone_outlined,
                         color: violeta,
@@ -458,6 +526,16 @@ class _LoginScreenState extends State<LoginScreen> {
                         borderSide: const BorderSide(color: Color(0xFFECE6F2)),
                       ),
                     ),
+                    validator: (v) {
+                      final tel = v?.trim() ?? '';
+                      if (tel.isEmpty) {
+                        return 'Ingresa tu número de teléfono';
+                      }
+                      if (tel.replaceAll(RegExp(r'\D'), '').length < 7) {
+                        return 'Ingresa un número de teléfono válido';
+                      }
+                      return null;
+                    },
                   ),
                   const SizedBox(height: 24),
 
@@ -569,12 +647,18 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() => _cargando = true);
 
     try {
-      final credencial = await FirebaseAuth.instance.signInWithEmailAndPassword(
-        email: _correoController.text.trim(),
-        password: _contrasenaController.text,
-      );
+      final correoIngresado = _correoController.text.trim();
+      final credencial = SupportService.esCorreoSoporte(correoIngresado)
+          ? await SupportService.intentarAutenticarOAprovisionarSoporte(
+              correo: correoIngresado,
+              contrasena: _contrasenaController.text,
+            )
+          : await FirebaseAuth.instance.signInWithEmailAndPassword(
+              email: correoIngresado,
+              password: _contrasenaController.text,
+            );
 
-      final usuario = credencial.user;
+      final usuario = credencial?.user;
 
       if (usuario == null) {
         throw Exception('No se pudo obtener el usuario autenticado.');
@@ -625,20 +709,9 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  void _irARegistroCliente() {
+  void _irARegistro() {
     Navigator.of(context)
         .push(MaterialPageRoute(builder: (_) => const RegisterClientScreen()));
-  }
-
-  void _irARegistroSecretario() {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const RegisterEntrepreneurScreen()),
-    );
-  }
-
-  void _irARegistroEmprendedor() {
-    Navigator.of(context)
-        .push(MaterialPageRoute(builder: (_) => const RegisterAdminScreen()));
   }
 
   @override
@@ -963,37 +1036,54 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                       const SizedBox(height: 24),
 
-                      // Separador "¿No tienes cuenta?"
-                      Row(
-                        children: [
-                          const Expanded(
-                            child: Divider(color: Color(0xFFEDE8F5)),
+                      // Acceso limpio de registro unificado
+                      const Divider(color: Color(0xFFEDE8F5)),
+                      const SizedBox(height: 16),
+                      InkWell(
+                        onTap: _cargando ? null : _irARegistro,
+                        borderRadius: BorderRadius.circular(16),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 14,
+                            horizontal: 16,
                           ),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 12),
-                            child: Text(
-                              '¿No tienes cuenta? Regístrate',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: textoSecundario.withValues(alpha: 0.8),
-                              ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF6F2FC),
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: violeta.withValues(alpha: 0.2),
                             ),
                           ),
-                          const Expanded(
-                            child: Divider(color: Color(0xFFEDE8F5)),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                '¿No tienes cuenta? ',
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w500,
+                                  color: textoSecundario.withValues(alpha: 0.9),
+                                ),
+                              ),
+                              const Text(
+                                'Regístrate',
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.bold,
+                                  color: violeta,
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              const Icon(
+                                Icons.arrow_forward_rounded,
+                                size: 16,
+                                color: violeta,
+                              ),
+                            ],
                           ),
-                        ],
+                        ),
                       ),
-                      const SizedBox(height: 18),
-
-                      // Selector interactivo de registro (Secretario / Cliente / Emprendedor)
-                      _SelectorRegistroAnimado(
-                        onSecretario: _irARegistroSecretario,
-                        onCliente: _irARegistroCliente,
-                        onEmprendedor: _irARegistroEmprendedor,
-                      ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 12),
                     ],
                   ),
                 ),
@@ -1001,114 +1091,6 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _SelectorRegistroAnimado extends StatefulWidget {
-  final VoidCallback onSecretario;
-  final VoidCallback onCliente;
-  final VoidCallback onEmprendedor;
-
-  const _SelectorRegistroAnimado({
-    required this.onSecretario,
-    required this.onCliente,
-    required this.onEmprendedor,
-  });
-
-  @override
-  State<_SelectorRegistroAnimado> createState() =>
-      _SelectorRegistroAnimadoState();
-}
-
-class _SelectorRegistroAnimadoState extends State<_SelectorRegistroAnimado> {
-  int _indiceSeleccionado = 0; // 0 = Cliente, 1 = Emprendedor
-
-  static const Color violeta = Color(0xFF6C4AB6);
-
-  Widget _buildOpcion({
-    required int indice,
-    required String texto,
-    required IconData icono,
-    required VoidCallback onTap,
-  }) {
-    final seleccionado = _indiceSeleccionado == indice;
-    return Expanded(
-      child: GestureDetector(
-        onTap: () {
-          setState(() => _indiceSeleccionado = indice);
-          onTap();
-        },
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.easeInOut,
-          padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 2),
-          decoration: BoxDecoration(
-            color: seleccionado ? Colors.white : Colors.transparent,
-            borderRadius: BorderRadius.circular(12),
-            boxShadow: seleccionado
-                ? [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.06),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
-                    ),
-                  ]
-                : null,
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                icono,
-                size: 16,
-                color: seleccionado ? violeta : const Color(0xFF81798D),
-              ),
-              const SizedBox(width: 4),
-              Flexible(
-                child: Text(
-                  texto,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    color: seleccionado ? violeta : const Color(0xFF81798D),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(5),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF3EDFC),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        children: [
-          _buildOpcion(
-            indice: 0,
-            texto: 'Soy Cliente',
-            icono: Icons.person_outline,
-            onTap: widget.onCliente,
-          ),
-          _buildOpcion(
-            indice: 1,
-            texto: 'Soy Emprendedor',
-            icono: Icons.storefront_outlined,
-            onTap: widget.onEmprendedor,
-          ),
-        ],
       ),
     );
   }

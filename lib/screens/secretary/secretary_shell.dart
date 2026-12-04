@@ -53,34 +53,101 @@ class _SecretaryShellState extends State<SecretaryShell> {
       return;
     }
 
-    // Resolver el primer empleo activo de secretarios en Firestore
-    final uid = FirebaseAuth.instance.currentUser?.uid;
+    // Resolver el primer empleo activo de secretarios en Firestore sin requerir índice compuesto
+    final currentUser = FirebaseAuth.instance.currentUser;
+    final uid = currentUser?.uid;
     if (uid == null) return;
 
+    final db = FirebaseFirestore.instance;
+    Map<String, dynamic>? dataActiva;
+
+    bool esEmpleoAprobado(Map<String, dynamic> d) {
+      final estadoSol = d['estado_solicitud']?.toString().toLowerCase();
+      if (estadoSol == 'rechazado') return false;
+      final estStr = d['estado']?.toString().toLowerCase();
+      return d['aprobado'] == true ||
+          d['estado'] == true ||
+          estStr == 'activo' ||
+          estStr == 'aprobado';
+    }
+
     try {
-      final snap = await FirebaseFirestore.instance
+      final snap = await db
           .collection('secretarios')
-          .where('clienteId', isEqualTo: uid)
-          .where('aprobado', isEqualTo: true)
-          .limit(1)
+          .where(
+            Filter.or(
+              Filter('clienteId', isEqualTo: uid),
+              Filter('uid', isEqualTo: uid),
+            ),
+          )
           .get();
 
-      if (snap.docs.isNotEmpty) {
-        final data = snap.docs.first.data();
-        final adminId = data['adminId']?.toString() ?? '';
-        final emp = data['nombreEmprendimiento']?.toString();
-        final adminNom = data['adminNombre']?.toString();
-
-        if (adminId.isNotEmpty) {
-          ClientService.setActiveSecretarySession(
-            adminId: adminId,
-            nombreEmprendimiento: emp,
-            adminNombre: adminNom,
-          );
-          if (mounted) setState(() {});
+      for (final doc in snap.docs) {
+        final d = doc.data();
+        if (esEmpleoAprobado(d) &&
+            (d['adminId']?.toString().trim() ?? '').isNotEmpty) {
+          dataActiva = d;
+          break;
         }
       }
     } catch (_) {}
+
+    if (dataActiva == null) {
+      try {
+        final docDir = await db.collection('secretarios').doc(uid).get();
+        if (docDir.exists && docDir.data() != null) {
+          final d = docDir.data()!;
+          if (esEmpleoAprobado(d)) dataActiva = d;
+        }
+      } catch (_) {}
+    }
+
+    if (dataActiva == null &&
+        currentUser?.email != null &&
+        currentUser!.email!.trim().isNotEmpty) {
+      try {
+        final porCorreo = await db
+            .collection('secretarios')
+            .where('correo', isEqualTo: currentUser.email!.trim().toLowerCase())
+            .get();
+        for (final doc in porCorreo.docs) {
+          final d = doc.data();
+          if (esEmpleoAprobado(d) &&
+              (d['adminId']?.toString().trim() ?? '').isNotEmpty) {
+            dataActiva = d;
+            break;
+          }
+        }
+      } catch (_) {}
+    }
+
+    if (dataActiva == null) {
+      try {
+        final uDoc = await db.collection('usuarios').doc(uid).get();
+        final uData = uDoc.data();
+        if (uData != null &&
+            (uData['adminId']?.toString().trim() ?? '').isNotEmpty) {
+          dataActiva = uData;
+        }
+      } catch (_) {}
+    }
+
+    if (dataActiva != null) {
+      final adminId = dataActiva['adminId']?.toString().trim() ?? '';
+      final emp = dataActiva['nombreEmprendimiento']?.toString();
+      final adminNom = dataActiva['adminNombre']?.toString();
+      final cod = dataActiva['codigoLive']?.toString();
+
+      if (adminId.isNotEmpty) {
+        ClientService.setActiveSecretarySession(
+          adminId: adminId,
+          nombreEmprendimiento: emp,
+          adminNombre: adminNom,
+          codigoLive: cod,
+        );
+        if (mounted) setState(() {});
+      }
+    }
   }
 
   void cambiarPantalla(int indice) {

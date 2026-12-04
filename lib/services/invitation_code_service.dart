@@ -31,45 +31,108 @@ class InvitationCodeService {
     final limpio = raw.trim();
     if (limpio.isEmpty) return '';
 
+    String candidato = limpio;
     final uri = Uri.tryParse(limpio);
     if (uri != null && uri.queryParameters.containsKey('codigo')) {
-      final param = uri.queryParameters['codigo']?.trim().toUpperCase() ?? '';
-      if (param.isNotEmpty) return param;
+      final param = uri.queryParameters['codigo']?.trim() ?? '';
+      if (param.isNotEmpty) candidato = param;
     }
 
-    return limpio.toUpperCase();
+    final upper = candidato.toUpperCase();
+    final soloAlfanum = upper.replaceAll(RegExp(r'[^A-Z0-9]'), '');
+    if (!upper.contains('-') && soloAlfanum.length == 6) {
+      return '${soloAlfanum.substring(0, 3)}-${soloAlfanum.substring(3)}';
+    }
+
+    return upper;
   }
 
   /// Consulta el código de invitación existente de un administrador sin crear uno nuevo.
   ///
-  /// Busca primero en `Administradores/{adminId}` y, si aún no está allí,
-  /// revisa si ya existía un código previo en algún documento de `secretarios`
-  /// vinculado al mismo `adminId` para no duplicar ni reemplazar códigos activos.
+  /// Busca primero en `Administradores/{adminId}`, luego en documentos equivalentes
+  /// por `uid` y en `secretarios` vinculados al mismo `adminId` para mantener
+  /// un único código consistente por emprendimiento.
   static Future<String> obtenerCodigoAdmin(String adminId) async {
     if (adminId.isEmpty) return '';
     final db = FirebaseFirestore.instance;
 
     final adminDoc = await db.collection('Administradores').doc(adminId).get();
+    final adminData = adminDoc.data();
     final codigoAdmin =
-        adminDoc.data()?['codigoLive']?.toString().trim().toUpperCase() ?? '';
+        adminData?['codigoLive']?.toString().trim().toUpperCase() ?? '';
     if (codigoAdmin.isNotEmpty) {
       return codigoAdmin;
     }
 
-    // Compatibilidad con códigos creados previamente en la colección secretarios
-    final secQuery = await db
-        .collection('secretarios')
-        .where('adminId', isEqualTo: adminId)
-        .get();
+    final adminUid = adminData?['uid']?.toString().trim() ?? '';
 
-    for (final doc in secQuery.docs) {
-      final codigoSec =
-          doc.data()['codigoLive']?.toString().trim().toUpperCase() ?? '';
-      if (codigoSec.isNotEmpty) {
+    // Verificar si el código quedó guardado previamente bajo el UID de Auth
+    if (adminUid.isNotEmpty && adminUid != adminId) {
+      final altAdminDoc =
+          await db.collection('Administradores').doc(adminUid).get();
+      final codigoAlt =
+          altAdminDoc.data()?['codigoLive']?.toString().trim().toUpperCase() ??
+              '';
+      if (codigoAlt.isNotEmpty) {
         await db.collection('Administradores').doc(adminId).set({
-          'codigoLive': codigoSec,
+          'codigoLive': codigoAlt,
         }, SetOptions(merge: true));
-        return codigoSec;
+        return codigoAlt;
+      }
+
+      final userDoc = await db.collection('usuarios').doc(adminUid).get();
+      final codigoUser =
+          userDoc.data()?['codigoLive']?.toString().trim().toUpperCase() ?? '';
+      if (codigoUser.isNotEmpty) {
+        await db.collection('Administradores').doc(adminId).set({
+          'codigoLive': codigoUser,
+        }, SetOptions(merge: true));
+        return codigoUser;
+      }
+    }
+
+    // Si adminId era un UID de Auth, revisar si existe Administradores con uid == adminId
+    final porUidSnap = await db
+        .collection('Administradores')
+        .where('uid', isEqualTo: adminId)
+        .limit(1)
+        .get();
+    if (porUidSnap.docs.isNotEmpty) {
+      final codUid = porUidSnap.docs.first
+              .data()['codigoLive']
+              ?.toString()
+              .trim()
+              .toUpperCase() ??
+          '';
+      if (codUid.isNotEmpty) {
+        await db.collection('Administradores').doc(adminId).set({
+          'codigoLive': codUid,
+        }, SetOptions(merge: true));
+        return codUid;
+      }
+    }
+
+    // Compatibilidad con códigos creados previamente en la colección secretarios
+    final idsBusqueda = <String>{
+      adminId,
+      if (adminUid.isNotEmpty) adminUid,
+    }.toList();
+
+    for (final idBusq in idsBusqueda) {
+      final secQuery = await db
+          .collection('secretarios')
+          .where('adminId', isEqualTo: idBusq)
+          .get();
+
+      for (final doc in secQuery.docs) {
+        final codigoSec =
+            doc.data()['codigoLive']?.toString().trim().toUpperCase() ?? '';
+        if (codigoSec.isNotEmpty) {
+          await db.collection('Administradores').doc(adminId).set({
+            'codigoLive': codigoSec,
+          }, SetOptions(merge: true));
+          return codigoSec;
+        }
       }
     }
 
@@ -136,8 +199,9 @@ class InvitationCodeService {
 
   /// Construye la URL de la API REST gratuita de QuickChart QR (`https://quickchart.io/qr`).
   ///
-  /// Utiliza nivel de corrección de errores alto (`ecLevel=H`, ~30%) para
-  /// permitir la superposición del logo central de VendiX sin afectar la lectura.
+  /// Utiliza color morado profundo (`dark=5936A8`) sobre fondo blanco sólido (`light=FFFFFF`)
+  /// con nivel de corrección de errores alto (`ecLevel=H`, ~30%) y margen amplio (`margin=4`)
+  /// para permitir la superposición del logo central de VendiX sin afectar la lectura.
   static String construirUrlQrQuickChart(
     String contenido, {
     int size = 500,
@@ -146,8 +210,8 @@ class InvitationCodeService {
       'text': contenido,
       'size': size.toString(),
       'ecLevel': 'H',
-      'margin': '2',
-      'dark': '241B35',
+      'margin': '4',
+      'dark': '5936A8',
       'light': 'FFFFFF',
       'format': 'png',
     });

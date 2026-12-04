@@ -200,13 +200,25 @@ class _MoreScreenState extends State<MoreScreen> {
       child: StreamBuilder<QuerySnapshot>(
         stream: FirebaseFirestore.instance
             .collection('secretarios')
-            .where('clienteId', isEqualTo: usuarioId)
-            .where('aprobado', isEqualTo: true)
+            .where(
+              Filter.or(
+                Filter('clienteId', isEqualTo: usuarioId),
+                Filter('uid', isEqualTo: usuarioId),
+              ),
+            )
             .snapshots(),
         builder: (context, snapEmpleos) {
-          final empleosDocs = snapEmpleos.data?.docs ?? [];
+          final empleosDocs = (snapEmpleos.data?.docs ?? []).where((doc) {
+            final d = doc.data() as Map<String, dynamic>;
+            final estadoSol = d['estado_solicitud']?.toString().toLowerCase();
+            return estadoSol != 'rechazado' &&
+                (d['aprobado'] == true || d['estado'] == true);
+          }).toList();
 
           String adminIdActivo = ClientService.activeSecretaryAdminId ?? '';
+          if (adminIdActivo.isEmpty) {
+            adminIdActivo = datos?['adminId']?.toString().trim() ?? '';
+          }
           String nombreEmprendimientoActivo =
               ClientService.activeSecretaryNombreEmprendimiento ?? '';
           String adminNombreActivo =
@@ -224,7 +236,8 @@ class _MoreScreenState extends State<MoreScreen> {
             docActivo ??= empleosDocs.first;
 
             final dataActiva = docActivo.data() as Map<String, dynamic>;
-            adminIdActivo = dataActiva['adminId']?.toString() ?? adminIdActivo;
+            final admDoc = dataActiva['adminId']?.toString().trim() ?? '';
+            if (admDoc.isNotEmpty) adminIdActivo = admDoc;
             nombreEmprendimientoActivo =
                 dataActiva['nombreEmprendimiento']?.toString() ??
                     (nombreEmprendimientoActivo.isNotEmpty

@@ -11,6 +11,7 @@ import '../secretary/clothing_prices_screen.dart';
 import '../secretary/statistics_screen.dart';
 import 'admin_more_screen.dart';
 import 'admin_profile_screen.dart';
+import '../../services/client_service.dart';
 import '../../services/perfil_foto_service.dart';
 import '../../widgets/store_location_map.dart';
 
@@ -26,6 +27,26 @@ class AdminHomeScreen extends StatefulWidget {
 class _AdminHomeScreenState extends State<AdminHomeScreen> {
   int _footerIndex = 0; // 0 = Inicio, 1 = Ventas, 2 = Secretarios, 3 = Más
   DateTime? _ultimoToqueAtras;
+
+  @override
+  void initState() {
+    super.initState();
+    ClientService.setActiveAdminSession(
+      adminId: widget.admin.id,
+      adminUid: FirebaseAuth.instance.currentUser?.uid,
+    );
+  }
+
+  @override
+  void didUpdateWidget(covariant AdminHomeScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.admin.id != widget.admin.id) {
+      ClientService.setActiveAdminSession(
+        adminId: widget.admin.id,
+        adminUid: FirebaseAuth.instance.currentUser?.uid,
+      );
+    }
+  }
 
   String _saludo() {
     final hora = DateTime.now().hour;
@@ -285,42 +306,52 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
         const SizedBox(height: 18),
 
         // KPIs en Grid 2x2 calculados 100% en tiempo real desde Firestore
-        StreamBuilder<QuerySnapshot>(
-          stream: db.collection('clientes').snapshots(),
-          builder: (context, snapClientes) {
-            final misClientesIds = (snapClientes.data?.docs ?? [])
-                .where((d) {
-                  final data = d.data() as Map<String, dynamic>;
-                  return data['adminId'] == widget.admin.id;
-                })
-                .map((d) => d.id)
-                .toSet();
-
+        ValueListenableBuilder<int>(
+          valueListenable: ClientService.sessionVersion,
+          builder: (context, _, _) {
             return StreamBuilder<QuerySnapshot>(
-              stream: db.collection('compras').snapshots(),
-              builder: (context, snapCompras) {
-                final docsCompras = snapCompras.data?.docs ?? [];
+              stream: db.collection('clientes').snapshots(),
+              builder: (context, snapClientes) {
+                final storeIds = <String>{
+                  widget.admin.id,
+                  ...ClientService.activeStoreIds,
+                };
+                final misClientesIds = (snapClientes.data?.docs ?? [])
+                    .where((d) {
+                      final data = d.data() as Map<String, dynamic>;
+                      return ClientService.clientePerteneceATienda(
+                        data,
+                        widget.admin.id,
+                      );
+                    })
+                    .map((d) => d.id)
+                    .toSet();
 
                 return StreamBuilder<QuerySnapshot>(
-                  stream: db.collection('pagos').snapshots(),
-                  builder: (context, snapPagos) {
-                    final docsPagos = snapPagos.data?.docs ?? [];
+                  stream: db.collection('compras').snapshots(),
+                  builder: (context, snapCompras) {
+                    final docsCompras = snapCompras.data?.docs ?? [];
 
-                    double totalVendidoHoy = 0;
-                    int prendasVendidasHoy = 0;
-                    double totalVendidoHistorico = 0;
+                    return StreamBuilder<QuerySnapshot>(
+                      stream: db.collection('pagos').snapshots(),
+                      builder: (context, snapPagos) {
+                        final docsPagos = snapPagos.data?.docs ?? [];
 
-                    for (final doc in docsCompras) {
-                      final d = doc.data() as Map<String, dynamic>;
-                      final cId = d['clienteId']?.toString() ?? '';
-                      final admId = d['adminId']?.toString() ?? '';
+                        double totalVendidoHoy = 0;
+                        int prendasVendidasHoy = 0;
+                        double totalVendidoHistorico = 0;
 
-                      // Pertenece a este admin si coincide adminId o si es de una de sus clientas
-                      final pertenece =
-                          admId == widget.admin.id ||
-                          misClientesIds.contains(cId);
+                        for (final doc in docsCompras) {
+                          final d = doc.data() as Map<String, dynamic>;
+                          final cId = d['clienteId']?.toString() ?? '';
+                          final admId = d['adminId']?.toString() ?? '';
 
-                      if (!pertenece) continue;
+                          // Pertenece a este admin si coincide cualquiera de sus IDs o si es de una de sus clientas
+                          final pertenece =
+                              (admId.isNotEmpty && storeIds.contains(admId)) ||
+                              misClientesIds.contains(cId);
+
+                          if (!pertenece) continue;
 
                       final monto = (d['total'] ?? d['subtotal'] ?? 0)
                           .toDouble();
@@ -350,7 +381,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                       final admId = d['adminId']?.toString() ?? '';
 
                       final pertenece =
-                          admId == widget.admin.id ||
+                          (admId.isNotEmpty && storeIds.contains(admId)) ||
                           misClientesIds.contains(cId);
 
                       if (!pertenece) continue;
@@ -420,6 +451,8 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                     );
                   },
                 );
+              },
+            );
               },
             );
           },

@@ -1,14 +1,41 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
+
 import '../../services/client_service.dart';
 import '../../services/invitation_code_service.dart';
 import 'client_shell.dart';
 
-/// Pantalla que se muestra cuando el cliente ya se registró pero aún
-/// no tiene un código de Live vinculado. Es OBLIGATORIA — no se puede
-/// saltar. El usuario debe ingresar un código válido de un secretario
-/// o cerrar sesión y usar otra cuenta.
+/// Formatea automáticamente códigos de 6 caracteres con guion (`XXX-999`).
+class _CodigoLiveFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final limpio = newValue.text
+        .toUpperCase()
+        .replaceAll(RegExp(r'[^A-Z0-9]'), '');
+    final truncado = limpio.length > 6 ? limpio.substring(0, 6) : limpio;
+
+    final buffer = StringBuffer();
+    for (int i = 0; i < truncado.length; i++) {
+      if (i == 3) buffer.write('-');
+      buffer.write(truncado[i]);
+    }
+
+    final formateado = buffer.toString();
+    return TextEditingValue(
+      text: formateado,
+      selection: TextSelection.collapsed(offset: formateado.length),
+    );
+  }
+}
+
+/// Pantalla de asociación a un emprendimiento mediante escaneo QR en vivo
+/// o ingreso manual del Código Único (`XXX-999`).
 class EnterCodeScreen extends StatefulWidget {
   final String? codigoInicial;
 
@@ -20,35 +47,51 @@ class EnterCodeScreen extends StatefulWidget {
 
 class _EnterCodeScreenState extends State<EnterCodeScreen> {
   final _codigoCtrl = TextEditingController();
+  late final MobileScannerController _scannerController;
+
   bool _cargando = false;
+  bool _procesandoQr = false;
+  bool _linternaActiva = false;
 
   static const violeta = Color(0xFF6C4AB6);
-  static const rosa = Color(0xFFE9A6C8);
+  static const textoOscuro = Color(0xFF241B35);
+  static const textoGris = Color(0xFF81798D);
 
   @override
   void initState() {
     super.initState();
+    _scannerController = MobileScannerController(
+      detectionSpeed: DetectionSpeed.noDuplicates,
+      facing: CameraFacing.back,
+    );
+
     final inicial = widget.codigoInicial;
     if (inicial != null && inicial.trim().isNotEmpty) {
       _codigoCtrl.text = InvitationCodeService.extraerCodigoDeEntrada(inicial);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _mostrarModalCodigoUnico();
+      });
     }
   }
 
   @override
   void dispose() {
+    _scannerController.dispose();
     _codigoCtrl.dispose();
     super.dispose();
   }
 
-  Future<void> _vincularCodigo() async {
+  Future<void> _vincularCodigo({String? codigoOverride}) async {
     FocusScope.of(context).unfocus();
-    final codigo = _codigoCtrl.text.trim().toUpperCase();
+    final bruto = (codigoOverride ?? _codigoCtrl.text).trim().toUpperCase();
+    final codigo = InvitationCodeService.extraerCodigoDeEntrada(bruto);
 
     if (codigo.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Ingresa el código del Live para continuar.'),
+          content: Text('Ingresa o escanea un código válido para continuar.'),
           backgroundColor: Colors.red,
+          behavior: SnackBarBehavior.floating,
         ),
       );
       return;
@@ -70,6 +113,7 @@ class _EnterCodeScreenState extends State<EnterCodeScreen> {
           .get();
 
       String adminId = '';
+      String adminAuthUid = '';
       String secretarioId = '';
       String nombreEmprendimiento = '';
       String adminNombre = '';
@@ -78,13 +122,12 @@ class _EnterCodeScreenState extends State<EnterCodeScreen> {
         final dataSec = querySec.docs.first.data();
         secretarioId = querySec.docs.first.id;
 
-        // Resolver adminId de forma ultra-robusta para evitar errores de ruta vacía
         adminId = dataSec['adminId']?.toString().trim() ?? '';
         if (adminId.isEmpty && dataSec['administradorId'] != null) {
           adminId = dataSec['administradorId'].toString().trim();
         }
         if (adminId.isEmpty && secretarioId.contains('_')) {
-          adminId = secretarioId.split('_').last.trim();
+          adminId = secretarioId.substring(secretarioId.indexOf('_') + 1).trim();
         }
         if (adminId.isEmpty) {
           final secUid =
@@ -108,40 +151,72 @@ class _EnterCodeScreenState extends State<EnterCodeScreen> {
             .get();
 
         if (queryAdmin.docs.isEmpty) {
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text(
-                  'Código no válido o no activo. Pídelo al emprendedor o al operador durante el Live.',
-                ),
-                backgroundColor: Colors.red,
-                duration: Duration(seconds: 4),
-              ),
-            );
-            setState(() => _cargando = false);
-          }
-          return;
-        }
+          // Respaldo adicional: buscar en usuarios administradores por codigoLive
+          final queryAdminUser = await db
+              .collection('usuarios')
+              .where('codigoLive', isEqualTo: codigo)
+              .limit(1)
+              .get();
 
-        final adminDocFound = queryAdmin.docs.first;
-        final adminData = adminDocFound.data();
-        adminId = adminDocFound.id;
-        nombreEmprendimiento =
-            adminData['nombreEmprendimiento']?.toString().trim() ??
-            adminData['negocio']?.toString().trim() ??
-            '';
-        final nom = adminData['nombre']?.toString().trim() ?? '';
-        final ape = adminData['apellido']?.toString().trim() ?? '';
-        adminNombre = [nom, ape].where((s) => s.isNotEmpty).join(' ');
+          if (queryAdminUser.docs.isEmpty) {
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text(
+                    'Código no válido o no activo. Verifica el QR o código único.',
+                  ),
+                  backgroundColor: Colors.red,
+                  behavior: SnackBarBehavior.floating,
+                  duration: Duration(seconds: 3),
+                ),
+              );
+              setState(() => _cargando = false);
+              Future.delayed(const Duration(seconds: 2), () {
+                if (mounted) _procesandoQr = false;
+              });
+            }
+            return;
+          }
+
+          final uAdminDoc = queryAdminUser.docs.first;
+          final uAdminData = uAdminDoc.data();
+          adminAuthUid = uAdminDoc.id;
+          adminId = uAdminData['adminId']?.toString().trim() ?? adminAuthUid;
+          nombreEmprendimiento =
+              uAdminData['nombreEmprendimiento']?.toString().trim() ?? '';
+          final nom = uAdminData['nombre']?.toString().trim() ?? '';
+          final ape = uAdminData['apellido']?.toString().trim() ?? '';
+          adminNombre = [nom, ape].where((s) => s.isNotEmpty).join(' ');
+        } else {
+          final adminDocFound = queryAdmin.docs.first;
+          final adminData = adminDocFound.data();
+          adminId = adminDocFound.id;
+          adminAuthUid = adminData['uid']?.toString().trim() ??
+              adminData['firebaseUid']?.toString().trim() ??
+              '';
+          nombreEmprendimiento =
+              adminData['nombreEmprendimiento']?.toString().trim() ??
+              adminData['negocio']?.toString().trim() ??
+              '';
+          final nom = adminData['nombre']?.toString().trim() ?? '';
+          final ape = adminData['apellido']?.toString().trim() ?? '';
+          adminNombre = [nom, ape].where((s) => s.isNotEmpty).join(' ');
+        }
       }
 
-      // Completar datos del emprendimiento desde Administradores si hace falta
       if (adminId.isNotEmpty &&
-          (nombreEmprendimiento.isEmpty || adminNombre.isEmpty)) {
+          (nombreEmprendimiento.isEmpty ||
+              adminNombre.isEmpty ||
+              adminAuthUid.isEmpty)) {
         try {
           final adminDoc = await db.collection('Administradores').doc(adminId).get();
           if (adminDoc.exists) {
             final adminData = adminDoc.data() ?? {};
+            if (adminAuthUid.isEmpty) {
+              adminAuthUid = adminData['uid']?.toString().trim() ??
+                  adminData['firebaseUid']?.toString().trim() ??
+                  '';
+            }
             final nombreTienda = adminData['nombreEmprendimiento']?.toString().trim() ??
                 adminData['negocio']?.toString().trim() ?? '';
             if (nombreEmprendimiento.isEmpty && nombreTienda.isNotEmpty) {
@@ -161,43 +236,15 @@ class _EnterCodeScreenState extends State<EnterCodeScreen> {
         nombreEmprendimiento = 'Tienda en Vivo';
       }
 
-      final actualizacion = {
-        'adminId': adminId,
-        'secretarioId': secretarioId,
-        'codigoLive': codigo,
-      };
-
-      // Guardar vínculo en usuarios, clientes Y mis_tiendas con merge seguro
-      final lote = db.batch();
-      lote.set(
-        db.collection('usuarios').doc(uid),
-        actualizacion,
-        SetOptions(merge: true),
+      await ClientService.vincularUsuarioActualATienda(
+        adminId: adminId,
+        adminAuthUid: adminAuthUid,
+        secretarioId: secretarioId,
+        codigoLive: codigo,
+        nombreEmprendimiento: nombreEmprendimiento,
+        adminNombre: adminNombre,
+        registrarEnMisTiendas: true,
       );
-      lote.set(
-        db.collection('clientes').doc(uid),
-        actualizacion,
-        SetOptions(merge: true),
-      );
-
-      // Usar adminId si existe, o secretarioId como clave para la subcolección
-      final claveTienda = adminId.isNotEmpty ? adminId : secretarioId;
-      if (claveTienda.isNotEmpty) {
-        lote.set(
-          db.collection('usuarios').doc(uid).collection('mis_tiendas').doc(claveTienda),
-          {
-            'adminId': adminId.isNotEmpty ? adminId : claveTienda,
-            'nombreEmprendimiento': nombreEmprendimiento,
-            'adminNombre': adminNombre,
-            'codigoLive': codigo,
-            'secretarioId': secretarioId,
-            'fecha_asociacion': FieldValue.serverTimestamp(),
-          },
-          SetOptions(merge: true),
-        );
-      }
-      await lote.commit();
-      ClientService.limpiarCache();
 
       if (!mounted) return;
 
@@ -208,11 +255,163 @@ class _EnterCodeScreenState extends State<EnterCodeScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e')),
+          SnackBar(content: Text('Error: $e'), behavior: SnackBarBehavior.floating),
         );
         setState(() => _cargando = false);
+        Future.delayed(const Duration(seconds: 2), () {
+          if (mounted) _procesandoQr = false;
+        });
       }
     }
+  }
+
+  void _onDetectQr(BarcodeCapture capture) {
+    if (_cargando || _procesandoQr) return;
+    for (final barcode in capture.barcodes) {
+      final raw = barcode.rawValue?.trim() ?? '';
+      if (raw.isEmpty) continue;
+      final codigo = InvitationCodeService.extraerCodigoDeEntrada(raw);
+      if (codigo.isEmpty) continue;
+
+      _procesandoQr = true;
+      _codigoCtrl.text = codigo;
+      _vincularCodigo(codigoOverride: codigo);
+      break;
+    }
+  }
+
+  void _mostrarModalCodigoUnico() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetCtx) {
+        return Padding(
+          padding: EdgeInsets.fromLTRB(
+            22,
+            18,
+            22,
+            MediaQuery.of(sheetCtx).viewInsets.bottom + 22,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 42,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFDCD6E6),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              const Row(
+                children: [
+                  Icon(Icons.vpn_key_outlined, color: violeta, size: 20),
+                  SizedBox(width: 8),
+                  Text(
+                    'Ingresar Código Único',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: textoOscuro,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'Ingresa los 6 dígitos separados por un guion (ej. ABC-234).',
+                style: TextStyle(fontSize: 12.5, color: textoGris),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: _codigoCtrl,
+                autofocus: true,
+                textCapitalization: TextCapitalization.characters,
+                inputFormatters: [_CodigoLiveFormatter()],
+                maxLength: 7,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 3.5,
+                  fontSize: 24,
+                  color: violeta,
+                ),
+                decoration: InputDecoration(
+                  counterText: '',
+                  hintText: 'ABC-234',
+                  hintStyle: const TextStyle(
+                    letterSpacing: 2.5,
+                    fontSize: 20,
+                    color: Color(0xFFCDC6DA),
+                  ),
+                  filled: true,
+                  fillColor: const Color(0xFFF3EEFC),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 16,
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: const BorderSide(color: Color(0xFFDCCBFA)),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: const BorderSide(color: Color(0xFFDCCBFA)),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: const BorderSide(color: violeta, width: 2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                height: 50,
+                child: FilledButton(
+                  onPressed: _cargando
+                      ? null
+                      : () {
+                          final texto = _codigoCtrl.text.trim().toUpperCase();
+                          if (texto.length < 7 || !texto.contains('-')) {
+                            ScaffoldMessenger.of(sheetCtx).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Ingresa el código completo de 6 caracteres (ej. ABC-234).',
+                                ),
+                                backgroundColor: Colors.red,
+                                behavior: SnackBarBehavior.floating,
+                              ),
+                            );
+                            return;
+                          }
+                          Navigator.pop(sheetCtx);
+                          _vincularCodigo(codigoOverride: texto);
+                        },
+                  style: FilledButton.styleFrom(
+                    backgroundColor: violeta,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  child: const Text(
+                    'Vincular tienda',
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
   }
 
   Future<void> _cerrarSesion() async {
@@ -225,8 +424,7 @@ class _EnterCodeScreenState extends State<EnterCodeScreen> {
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
         content: const Text(
-          'Se cerrará tu sesión y volverás a la pantalla de inicio. '
-          'Cuando vuelvas a entrar, deberás ingresar el código del Live.',
+          'Se cerrará tu sesión y volverás a la pantalla de inicio.',
         ),
         actions: [
           TextButton(
@@ -245,218 +443,270 @@ class _EnterCodeScreenState extends State<EnterCodeScreen> {
     if (confirmar != true) return;
     await FirebaseAuth.instance.signOut();
     if (!mounted) return;
-
-    // Reiniciar la app volviendo a la pantalla de inicio
     Navigator.of(context).pushNamedAndRemoveUntil('/', (route) => false);
   }
 
   @override
   Widget build(BuildContext context) {
     final puedeVolver = Navigator.canPop(context);
+    final size = MediaQuery.of(context).size;
+    final boxSize = (size.width * 0.68).clamp(210.0, 265.0);
 
     return PopScope(
       canPop: puedeVolver,
       child: Scaffold(
-        backgroundColor: const Color(0xFFFAF8FC),
-        appBar: puedeVolver
-            ? AppBar(
-                backgroundColor: Colors.transparent,
-                elevation: 0,
-                leading: IconButton(
-                  icon: const Icon(Icons.arrow_back_ios_new, color: Color(0xFF241B35)),
-                  onPressed: () => Navigator.maybePop(context),
-                  tooltip: 'Volver al menú principal',
-                ),
-                title: const Text(
-                  'Asociarse a tienda',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF241B35),
-                  ),
-                ),
-              )
-            : null,
+        backgroundColor: Colors.white,
         body: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(28),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 420),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+            child: Column(
+              children: [
+                // Top bar limpio estilo Deuna / VendiX
+                Row(
                   children: [
-                    // Icono con degradado
-                    Container(
-                      width: 84,
-                      height: 84,
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [violeta, rosa],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
+                    if (puedeVolver)
+                      IconButton(
+                        icon: const Icon(
+                          Icons.arrow_back_ios_new,
+                          color: textoOscuro,
+                          size: 20,
                         ),
-                        borderRadius: BorderRadius.circular(28),
-                        boxShadow: [
-                          BoxShadow(
-                            color: violeta.withValues(alpha: 0.28),
-                            blurRadius: 22,
-                            offset: const Offset(0, 10),
-                          ),
-                        ],
-                      ),
-                      child: const Icon(
-                        Icons.vpn_key_rounded,
-                        color: Colors.white,
-                        size: 40,
-                      ),
-                    ),
-                    const SizedBox(height: 28),
-
-                    const Text(
-                      '¡Un paso más! 🛍️',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 26,
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFF241B35),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    const Text(
-                      'Para ver las ventas en vivo necesitas vincularte con tu operador. '
-                      'Pídele el código durante la transmisión en vivo.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: Color(0xFF81798D),
-                        height: 1.5,
-                      ),
-                    ),
-                    const SizedBox(height: 32),
-
-                    // Tarjeta del campo de código
-                    Container(
-                      padding: const EdgeInsets.all(22),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(22),
-                        border: Border.all(color: const Color(0xFFECE6F2)),
-                        boxShadow: [
-                          BoxShadow(
-                            color: violeta.withValues(alpha: 0.08),
-                            blurRadius: 22,
-                            offset: const Offset(0, 6),
-                          ),
-                        ],
-                      ),
+                        onPressed: () => Navigator.maybePop(context),
+                      )
+                    else
+                      const SizedBox(width: 48),
+                    const Expanded(
                       child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          const Row(
-                            children: [
-                              Icon(Icons.vpn_key_outlined, size: 16, color: violeta),
-                              SizedBox(width: 6),
-                              Text(
-                                'CÓDIGO DEL LIVE',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
-                                  color: violeta,
-                                  letterSpacing: 1,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 10),
-                          TextField(
-                            controller: _codigoCtrl,
-                            textCapitalization: TextCapitalization.characters,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: 3,
+                          Text(
+                            'VendiX',
+                            style: TextStyle(
                               fontSize: 22,
+                              fontWeight: FontWeight.w900,
                               color: violeta,
-                            ),
-                            textAlign: TextAlign.center,
-                            decoration: InputDecoration(
-                              hintText: 'VX-849',
-                              hintStyle: const TextStyle(
-                                letterSpacing: 2,
-                                fontSize: 18,
-                                color: Color(0xFFCDC6DA),
-                              ),
-                              filled: true,
-                              fillColor: const Color(0xFFF1EAFE),
-                              contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 20,
-                                vertical: 16,
-                              ),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(14),
-                                borderSide: const BorderSide(color: Color(0xFFDCCBFA)),
-                              ),
-                              enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(14),
-                                borderSide: const BorderSide(color: Color(0xFFDCCBFA)),
-                              ),
-                              focusedBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(14),
-                                borderSide: const BorderSide(color: violeta, width: 2),
-                              ),
+                              letterSpacing: -0.5,
                             ),
                           ),
-                          const SizedBox(height: 20),
-                          SizedBox(
-                            height: 52,
-                            child: FilledButton(
-                              onPressed: _cargando ? null : _vincularCodigo,
-                              style: FilledButton.styleFrom(
-                                backgroundColor: violeta,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                              ),
-                              child: _cargando
-                                  ? const SizedBox(
-                                      width: 22,
-                                      height: 22,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2.5,
-                                        color: Colors.white,
-                                      ),
-                                    )
-                                  : const Text(
-                                      'Vincularme y Entrar',
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 15,
-                                      ),
-                                    ),
-                            ),
+                          Text(
+                            'Vincular emprendimiento',
+                            style: TextStyle(fontSize: 12, color: textoGris),
                           ),
                         ],
                       ),
                     ),
-
-                    const SizedBox(height: 20),
-                    TextButton(
-                      onPressed: _cargando ? null : _cerrarSesion,
-                      child: const Text(
-                        'Cerrar sesión e iniciar con otra cuenta',
-                        style: TextStyle(
-                          color: Color(0xFF81798D),
-                          fontSize: 13,
-                        ),
+                    IconButton(
+                      icon: Icon(
+                        _linternaActiva
+                            ? Icons.flash_on_rounded
+                            : Icons.flash_off_rounded,
+                        color: _linternaActiva ? violeta : textoGris,
                       ),
+                      tooltip: 'Linterna',
+                      onPressed: () async {
+                        await _scannerController.toggleTorch();
+                        if (mounted) {
+                          setState(() => _linternaActiva = !_linternaActiva);
+                        }
+                      },
                     ),
                   ],
                 ),
-              ),
+
+                const Spacer(),
+
+                // Marco del escáner QR con esquinas moradas estilo Deuna
+                SizedBox(
+                  width: boxSize + 24,
+                  height: boxSize + 24,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(18),
+                        child: SizedBox(
+                          width: boxSize,
+                          height: boxSize,
+                          child: MobileScanner(
+                            controller: _scannerController,
+                            onDetect: _onDetectQr,
+                            errorBuilder: (ctx, error) {
+                              return Container(
+                                color: const Color(0xFFF5F1FC),
+                                padding: const EdgeInsets.all(16),
+                                child: const Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(
+                                      Icons.videocam_off_outlined,
+                                      size: 40,
+                                      color: violeta,
+                                    ),
+                                    SizedBox(height: 10),
+                                    Text(
+                                      'Activa el permiso de cámara o usa el botón Código Único.',
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: textoGris,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      ),
+                      IgnorePointer(
+                        child: CustomPaint(
+                          size: Size(boxSize + 24, boxSize + 24),
+                          painter: _QrCornersPainter(color: violeta),
+                        ),
+                      ),
+                      if (_cargando)
+                        Container(
+                          width: boxSize,
+                          height: boxSize,
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.55),
+                            borderRadius: BorderRadius.circular(18),
+                          ),
+                          child: const Center(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                CircularProgressIndicator(color: Colors.white),
+                                SizedBox(height: 10),
+                                Text(
+                                  'Validando código...',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: 18),
+                const Text(
+                  'Escanea el código QR de la tienda 📷',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: textoOscuro,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'Apunta la cámara al QR que muestra el emprendedor.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 12, color: textoGris),
+                ),
+
+                const Spacer(),
+
+                // Botón inferior "Código Único" estilo Deuna
+                SizedBox(
+                  width: double.infinity,
+                  height: 52,
+                  child: FilledButton.icon(
+                    onPressed: _cargando ? null : _mostrarModalCodigoUnico,
+                    icon: const Icon(Icons.pin_outlined, size: 20),
+                    label: const Text(
+                      'Código Único',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: violeta,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                  ),
+                ),
+
+                if (!puedeVolver) ...[
+                  const SizedBox(height: 8),
+                  TextButton(
+                    onPressed: _cerrarSesion,
+                    child: const Text(
+                      'Cerrar sesión',
+                      style: TextStyle(
+                        color: Colors.redAccent,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
         ),
       ),
     );
   }
+}
+
+class _QrCornersPainter extends CustomPainter {
+  final Color color;
+  _QrCornersPainter({required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 3.5
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+
+    const len = 26.0;
+    final w = size.width;
+    final h = size.height;
+
+    // Arriba izquierda
+    canvas.drawPath(
+      Path()
+        ..moveTo(0, len)
+        ..lineTo(0, 0)
+        ..lineTo(len, 0),
+      paint,
+    );
+    // Arriba derecha
+    canvas.drawPath(
+      Path()
+        ..moveTo(w - len, 0)
+        ..lineTo(w, 0)
+        ..lineTo(w, len),
+      paint,
+    );
+    // Abajo izquierda
+    canvas.drawPath(
+      Path()
+        ..moveTo(0, h - len)
+        ..lineTo(0, h)
+        ..lineTo(len, h),
+      paint,
+    );
+    // Abajo derecha
+    canvas.drawPath(
+      Path()
+        ..moveTo(w - len, h)
+        ..lineTo(w, h)
+        ..lineTo(w, h - len),
+      paint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _QrCornersPainter oldDelegate) =>
+      oldDelegate.color != color;
 }
