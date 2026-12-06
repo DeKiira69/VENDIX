@@ -236,6 +236,35 @@ class _EnterCodeScreenState extends State<EnterCodeScreen> {
         nombreEmprendimiento = 'Tienda en Vivo';
       }
 
+      if (adminId.isNotEmpty) {
+        final motivoBloqueo = await ClientService.verificarBloqueoDesasociacion(
+          uid: uid,
+          adminId: adminId,
+        );
+        if (motivoBloqueo != null) {
+          if (mounted) {
+            final detalle = motivoBloqueo.isNotEmpty
+                ? ' Motivo: $motivoBloqueo'
+                : '';
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  'Tu acceso a $nombreEmprendimiento fue restringido por el administrador o equipo.$detalle',
+                ),
+                backgroundColor: Colors.red,
+                behavior: SnackBarBehavior.floating,
+                duration: const Duration(seconds: 5),
+              ),
+            );
+            setState(() => _cargando = false);
+            Future.delayed(const Duration(seconds: 2), () {
+              if (mounted) _procesandoQr = false;
+            });
+          }
+          return;
+        }
+      }
+
       await ClientService.vincularUsuarioActualATienda(
         adminId: adminId,
         adminAuthUid: adminAuthUid,

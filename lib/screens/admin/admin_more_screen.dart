@@ -6,6 +6,8 @@ import 'package:firebase_core/firebase_core.dart';
 import '../../theme/app_theme.dart';
 import '../../models/administrador_model.dart';
 import '../../services/client_service.dart';
+import '../../services/comprobante_service.dart';
+import '../../services/push_notification_service.dart';
 import '../secretary/clothing_prices_screen.dart';
 import '../secretary/payments_screen.dart';
 import '../auth/login_screen.dart';
@@ -15,6 +17,7 @@ import '../../widgets/qr/store_qr_dialog.dart';
 import '../../widgets/reports/export_report_dialog.dart';
 import '../../widgets/reports/send_weekly_report_dialog.dart';
 import '../../services/weekly_report_service.dart';
+import 'revisar_comprobantes_screen.dart';
 
 /// Pantalla "Más opciones" del admin – Figma fiel.
 ///
@@ -223,6 +226,26 @@ class AdminMoreScreen extends StatelessWidget {
               title: 'Gestión de pagos',
               subtitle: 'Revisar abonos, verificar transferencias y saldos',
               destination: const PaymentsScreen(),
+            ),
+            const SizedBox(height: 8),
+
+            StreamBuilder<int>(
+              stream: ComprobanteService.streamPendientesCountTienda(admin.id),
+              initialData: 0,
+              builder: (context, snapPendientes) {
+                final pendientes = snapPendientes.data ?? 0;
+                return _buildActionCard(
+                  context,
+                  icon: Icons.receipt_long_rounded,
+                  iconBg: const Color(0xFFF0E9FC),
+                  iconColor: AppTheme.violet,
+                  title: pendientes > 0
+                      ? 'Comprobantes de pago ($pendientes pendientes)'
+                      : 'Comprobantes de pago',
+                  subtitle: 'Verificar transferencias y respaldos de clientes',
+                  destination: RevisarComprobantesScreen(adminId: admin.id),
+                );
+              },
             ),
             const SizedBox(height: 8),
 
@@ -625,6 +648,10 @@ class _SecretariosSectionState extends State<_SecretariosSection> {
                     ?.toString()
                     .toLowerCase();
                 final aprobado = d['aprobado'];
+                final esInactivoDefinitivo = estadoSol == 'finalizado' ||
+                    estadoSol == 'rechazado' ||
+                    estadoSol == 'renunciado';
+                if (esInactivoDefinitivo) continue;
 
                 if (estadoSol == 'pendiente' ||
                     (d['estado'] == false && aprobado != true)) {
@@ -773,6 +800,11 @@ class _SecretariosSectionState extends State<_SecretariosSection> {
               final d = doc.data() as Map<String, dynamic>;
               final estadoSol = d['estado_solicitud']?.toString().toLowerCase();
               final aprobado = d['aprobado'];
+              final esInactivoDefinitivo = estadoSol == 'finalizado' ||
+                  estadoSol == 'rechazado' ||
+                  estadoSol == 'renunciado';
+              if (esInactivoDefinitivo) return false;
+
               final esPendiente =
                   estadoSol == 'pendiente' ||
                   (d['estado'] == false && aprobado != true);
@@ -1027,63 +1059,97 @@ class _SecretariosSectionState extends State<_SecretariosSection> {
                     border: Border.all(color: AppTheme.border),
                     borderRadius: BorderRadius.circular(14),
                   ),
-                  child: ListTile(
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 2,
-                    ),
-                    leading: CircleAvatar(
-                      radius: 19,
-                      backgroundColor: const Color(0xFFF0E9FC),
-                      child: Text(
-                        iniciales,
-                        style: const TextStyle(
-                          color: AppTheme.violet,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12,
+                  child: Column(
+                    children: [
+                      ListTile(
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 2,
                         ),
-                      ),
-                    ),
-                    title: Text(
-                      nombre,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.bold,
-                        color: AppTheme.dark,
-                      ),
-                    ),
-                    subtitle: Text(
-                      telefono.isNotEmpty ? telefono : correo,
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: AppTheme.muted,
-                      ),
-                    ),
-                    trailing: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFE8F5E9),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.circle, size: 6, color: Color(0xFF27AE60)),
-                          SizedBox(width: 4),
-                          Text(
-                            'Activo',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: Color(0xFF27AE60),
+                        leading: CircleAvatar(
+                          radius: 19,
+                          backgroundColor: const Color(0xFFF0E9FC),
+                          child: Text(
+                            iniciales,
+                            style: const TextStyle(
+                              color: AppTheme.violet,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 12,
                             ),
                           ),
-                        ],
+                        ),
+                        title: Text(
+                          nombre,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                            color: AppTheme.dark,
+                          ),
+                        ),
+                        subtitle: Text(
+                          telefono.isNotEmpty ? telefono : correo,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: AppTheme.muted,
+                          ),
+                        ),
+                        trailing: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFE8F5E9),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.circle, size: 6, color: Color(0xFF27AE60)),
+                              SizedBox(width: 4),
+                              Text(
+                                'Activo',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFF27AE60),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
-                    ),
+                      const Divider(height: 1, color: AppTheme.border),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton.icon(
+                          onPressed: () => _finalizarVinculacionSecretario(
+                            context,
+                            docId,
+                            data,
+                          ),
+                          style: TextButton.styleFrom(
+                            foregroundColor: Colors.redAccent,
+                            visualDensity: VisualDensity.compact,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 4,
+                            ),
+                          ),
+                          icon: const Icon(
+                            Icons.person_remove_outlined,
+                            size: 15,
+                          ),
+                          label: const Text(
+                            'Finalizar vinculación',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 );
               }).toList(),
@@ -1164,6 +1230,20 @@ class _SecretariosSectionState extends State<_SecretariosSection> {
       }
 
       await lote.commit();
+
+      if (targetUid != null && targetUid.isNotEmpty) {
+        try {
+          await PushNotificationService.notificarSecretarioAprobado(
+            secretarioUid: targetUid,
+            adminId: adminId,
+            nombreEmprendimiento:
+                data['nombreEmprendimiento']?.toString().trim().isNotEmpty ==
+                        true
+                    ? data['nombreEmprendimiento'].toString().trim()
+                    : widget.admin.nombreEmprendimiento,
+          );
+        } catch (_) {}
+      }
 
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -1246,6 +1326,195 @@ class _SecretariosSectionState extends State<_SecretariosSection> {
       if (context.mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text('Error: $e')));
+      }
+    }
+  }
+
+  Future<void> _finalizarVinculacionSecretario(
+    BuildContext context,
+    String docId,
+    Map<String, dynamic> data,
+  ) async {
+    final nombreSecretario = data['nombre']?.toString().trim() ?? 'Secretario';
+    final nombreEmprendimiento =
+        (data['nombreEmprendimiento']?.toString().trim().isNotEmpty == true)
+            ? data['nombreEmprendimiento'].toString().trim()
+            : widget.admin.nombreEmprendimiento;
+    final motivoCtrl = TextEditingController();
+
+    final confirmar = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text(
+          'Finalizar vinculación laboral',
+          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              '$nombreSecretario perderá acceso operativo a $nombreEmprendimiento de inmediato, pero se conservará su historial de ventas y cobros registrados.',
+              style: const TextStyle(fontSize: 13, height: 1.4),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: motivoCtrl,
+              maxLines: 2,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: InputDecoration(
+                labelText: 'Motivo (opcional)',
+                hintText: 'Ej. Fin de temporada o cambio de equipo',
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.redAccent),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Finalizar vinculación'),
+          ),
+        ],
+      ),
+    );
+
+    final motivo = motivoCtrl.text.trim();
+    Future.delayed(const Duration(milliseconds: 300), motivoCtrl.dispose);
+
+    if (confirmar != true) return;
+
+    try {
+      final db = FirebaseFirestore.instance;
+      final adminId = widget.admin.id;
+      final lote = db.batch();
+
+      lote.set(
+        db.collection('secretarios').doc(docId),
+        {
+          'estado': false,
+          'aprobado': false,
+          'estado_solicitud': 'finalizado',
+          'motivo_baja': motivo,
+          'fecha_baja': FieldValue.serverTimestamp(),
+        },
+        SetOptions(merge: true),
+      );
+
+      final targetUid =
+          (data['uid'] ?? data['clienteId'] ?? data['firebaseUid'] ?? '')
+              .toString()
+              .trim();
+
+      if (targetUid.isNotEmpty) {
+        lote.set(
+          db
+              .collection('usuarios')
+              .doc(targetUid)
+              .collection('mis_empleos')
+              .doc(adminId),
+          {
+            'estado': false,
+            'aprobado': false,
+            'estado_solicitud': 'finalizado',
+            'motivo_baja': motivo,
+            'fecha_baja': FieldValue.serverTimestamp(),
+          },
+          SetOptions(merge: true),
+        );
+
+        final otrosEmpleosSnap = await db
+            .collection('secretarios')
+            .where('clienteId', isEqualTo: targetUid)
+            .get();
+        final tieneOtrosActivos = otrosEmpleosSnap.docs.any((d) {
+          if (d.id == docId) return false;
+          final ed = d.data();
+          final estSol = ed['estado_solicitud']?.toString().toLowerCase() ?? '';
+          return (ed['estado'] == true || ed['aprobado'] == true) &&
+              estSol != 'finalizado' &&
+              estSol != 'renunciado' &&
+              estSol != 'rechazado';
+        });
+
+        final userDoc = await db.collection('usuarios').doc(targetUid).get();
+        if (userDoc.exists && !tieneOtrosActivos) {
+          final uData = userDoc.data() ?? {};
+          final rolActual = uData['rol']?.toString().toLowerCase() ?? '';
+          final uAdminId = uData['adminId']?.toString().trim() ?? '';
+          if ((rolActual == 'secretaria' || rolActual == 'secretario') &&
+              (uAdminId == adminId || uAdminId.isEmpty)) {
+            lote.set(
+              userDoc.reference,
+              {
+                'rol': 'cliente',
+                'adminId': '',
+                'secretarioId': '',
+              },
+              SetOptions(merge: true),
+            );
+          }
+        }
+      }
+
+      await lote.commit();
+
+      if (targetUid.isNotEmpty) {
+        try {
+          await db
+              .collection('usuarios')
+              .doc(targetUid)
+              .collection('notificaciones')
+              .add({
+            'tipo': 'vinculacion_finalizada',
+            'estado': 'finalizado',
+            'adminId': adminId,
+            'titulo': 'Actualización de vinculación',
+            'mensaje': motivo.isNotEmpty
+                ? 'Tu participación como secretario(a) en $nombreEmprendimiento ha finalizado. Motivo: $motivo'
+                : 'Tu participación como secretario(a) en $nombreEmprendimiento ha finalizado.',
+            'motivo': motivo,
+            'leida': false,
+            'creadoEn': FieldValue.serverTimestamp(),
+          });
+        } catch (_) {}
+
+        try {
+          await PushNotificationService.notificarVinculacionFinalizada(
+            secretarioUid: targetUid,
+            adminId: adminId,
+            nombreEmprendimiento: nombreEmprendimiento,
+          );
+        } catch (_) {}
+      }
+
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Vinculación de $nombreSecretario finalizada correctamente.',
+            ),
+            backgroundColor: AppTheme.violet,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error al finalizar vinculación: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
       }
     }
   }

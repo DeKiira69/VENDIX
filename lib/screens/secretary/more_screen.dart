@@ -4,8 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../services/client_service.dart';
+import '../../services/comprobante_service.dart';
 import '../../services/perfil_foto_service.dart';
 import '../../theme/app_theme.dart';
+import '../admin/revisar_comprobantes_screen.dart';
 import '../auth/login_screen.dart';
 import '../client/client_shell.dart';
 import '../client/client_welcome_hub_screen.dart';
@@ -581,6 +583,25 @@ class _MoreScreenState extends State<MoreScreen> {
                         'Pagos',
                         'Registra abonos pendientes',
                         const PaymentsScreen(),
+                      ),
+                      const Divider(height: 1, color: AppTheme.border),
+                      StreamBuilder<int>(
+                        stream: ComprobanteService.streamPendientesCountTienda(
+                          adminIdActivo,
+                        ),
+                        initialData: 0,
+                        builder: (context, snapPendientes) {
+                          final pendientes = snapPendientes.data ?? 0;
+                          return _option(
+                            context,
+                            Icons.receipt_long_rounded,
+                            pendientes > 0
+                                ? 'Comprobantes de pago ($pendientes)'
+                                : 'Comprobantes de pago',
+                            'Verifica transferencias y respaldos',
+                            RevisarComprobantesScreen(adminId: adminIdActivo),
+                          );
+                        },
                       ),
                     ],
                   ),

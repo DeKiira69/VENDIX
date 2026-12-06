@@ -329,7 +329,10 @@ class _ClientProfileScreenState extends State<ClientProfileScreen> {
                           .snapshots()
                       : null,
                   builder: (context, tiendasSnap) {
-                    final misTiendas = tiendasSnap.data?.docs ?? [];
+                    final misTiendas = (tiendasSnap.data?.docs ?? []).where((d) {
+                      final data = d.data() as Map<String, dynamic>;
+                      return ClientService.clienteEstaActivo(data);
+                    }).toList();
                     final tieneTiendaActiva = adminId.isNotEmpty || codigoLive.isNotEmpty;
 
                     String nombreTienda = 'Sin tienda vinculada';

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
+import 'comprobante_service.dart';
 import 'id_service.dart';
 import 'onesignal_service.dart';
 import 'sale_notification_service.dart';
@@ -178,11 +179,24 @@ class ClientService {
     return ids;
   }
 
+  /// Indica si un cliente está activo (retrocompatible: sin campo `activo` se trata como activo).
+  static bool clienteEstaActivo(Map<String, dynamic> data) {
+    if (data['activo'] == false) return false;
+    final estadoAsoc =
+        data['estadoAsociacion']?.toString().trim().toLowerCase() ?? '';
+    if (estadoAsoc == 'desasociado') return false;
+    return true;
+  }
+
   /// Determina si un documento de cliente pertenece al emprendimiento indicado.
   static bool clientePerteneceATienda(
     Map<String, dynamic> data,
-    String targetAdminId,
-  ) {
+    String targetAdminId, {
+    bool incluirDesasociados = false,
+  }) {
+    if (!incluirDesasociados && !clienteEstaActivo(data)) {
+      return false;
+    }
     final targetLimpio = targetAdminId.trim();
     final idsValidos = <String>{
       if (targetLimpio.isNotEmpty) targetLimpio,
@@ -750,12 +764,14 @@ class ClientService {
     return _db
         .collection('clientes')
         .where('uid', isEqualTo: usuarioId)
-        .limit(1)
         .snapshots()
         .map((resultado) {
-          if (resultado.docs.isEmpty) return null;
+          final activos = resultado.docs
+              .where((d) => clienteEstaActivo(d.data()))
+              .toList();
+          if (activos.isEmpty) return null;
 
-          final documento = resultado.docs.first;
+          final documento = activos.first;
           return {...documento.data(), 'id': documento.id};
         });
   }
@@ -981,11 +997,10 @@ class ClientService {
     final meta = await obtenerMetadatosPago(clienteId);
     final adminId = meta['adminId']?.toString() ?? '';
     final idPago = await IdService.generarIdPago(adminId: adminId);
-    final referencia = _db.collection('pagos').doc(idPago);
 
     final jornadaFinal = jornadaId ?? meta['jornadaId'];
 
-    await referencia.set({
+    await _db.collection('pagos').doc(idPago).set({
       'id': idPago,
       'codigo': idPago,
       'clienteId': clienteId,
@@ -998,7 +1013,208 @@ class ClientService {
       ...meta,
     });
 
+    try {
+      await ComprobanteService.notificarPagoRegistradoFlujoA(
+        clienteId: clienteId,
+        pagoId: idPago,
+        monto: monto,
+        adminId: adminId,
+      );
+    } catch (_) {}
+
     return idPago;
+  }
+
+  /// Verifica si un usuario (`uid`) fue desasociado previamente de una tienda (`adminId`).
+  /// Retorna el motivo si está restringido, o `null` si puede vincularse.
+  static Future<String?> verificarBloqueoDesasociacion({
+    required String uid,
+    required String adminId,
+  }) async {
+    final uidLimpio = uid.trim();
+    final adminLimpio = adminId.trim();
+    if (uidLimpio.isEmpty || adminLimpio.isEmpty) return null;
+
+    try {
+      final qClientes = await _db
+          .collection('clientes')
+          .where('uid', isEqualTo: uidLimpio)
+          .get();
+      for (final doc in qClientes.docs) {
+        final d = doc.data();
+        final pertenece = d['adminId']?.toString().trim() == adminLimpio ||
+            (d['adminIds'] is List &&
+                (d['adminIds'] as List)
+                    .map((e) => e.toString().trim())
+                    .contains(adminLimpio));
+        if (pertenece && !clienteEstaActivo(d)) {
+          return d['motivoDesasociacion']?.toString().trim() ?? '';
+        }
+      }
+
+      final tiendaDoc = await _db
+          .collection('usuarios')
+          .doc(uidLimpio)
+          .collection('mis_tiendas')
+          .doc(adminLimpio)
+          .get();
+      if (tiendaDoc.exists && tiendaDoc.data() != null) {
+        final d = tiendaDoc.data()!;
+        if (!clienteEstaActivo(d)) {
+          return d['motivoDesasociacion']?.toString().trim() ?? '';
+        }
+      }
+    } catch (_) {}
+
+    return null;
+  }
+
+  /// Desasocia un cliente de un emprendimiento preservando íntegramente su
+  /// historial comercial (`clientes`, `compras`, `pagos`, `comprobantes_pago`).
+  static Future<void> desasociarClienteDelEmprendimiento({
+    required String clienteId,
+    required String motivo,
+    String? adminIdOpcional,
+  }) async {
+    final motivoLimpio = motivo.trim();
+    if (motivoLimpio.length < 5) {
+      throw ArgumentError(
+        'El motivo de desasociación debe tener al menos 5 caracteres.',
+      );
+    }
+
+    final user = FirebaseAuth.instance.currentUser;
+    final respUid = user?.uid ?? '';
+    String respNombre = user?.displayName?.trim() ?? '';
+    String respRol = 'secretaria';
+    String targetAdminId =
+        (adminIdOpcional != null && adminIdOpcional.trim().isNotEmpty)
+            ? adminIdOpcional.trim()
+            : activeAdminId;
+
+    if (respUid.isNotEmpty) {
+      try {
+        final uDoc = await _db.collection('usuarios').doc(respUid).get();
+        final uData = uDoc.data() ?? {};
+        final nom = uData['nombre']?.toString().trim() ?? '';
+        final ape = uData['apellido']?.toString().trim() ?? '';
+        final full = [nom, ape].where((s) => s.isNotEmpty).join(' ');
+        if (full.isNotEmpty) respNombre = full;
+
+        final rawRol = uData['rol']?.toString().trim().toLowerCase() ?? '';
+        if (rawRol == 'administrador' || rawRol == 'admin') {
+          respRol = 'administrador';
+          if (targetAdminId.isEmpty) {
+            targetAdminId = uData['adminId']?.toString().trim() ?? respUid;
+          }
+        } else {
+          if (targetAdminId.isEmpty) {
+            targetAdminId = uData['adminId']?.toString().trim() ?? '';
+          }
+        }
+      } catch (_) {}
+    }
+
+    if (respNombre.isEmpty) {
+      respNombre =
+          respRol == 'administrador' ? 'Administrador' : 'Secretario';
+    }
+
+    final clienteRef = _db.collection('clientes').doc(clienteId.trim());
+    final clienteSnap = await clienteRef.get();
+    final clienteData = clienteSnap.data() ?? {};
+    final clienteUid =
+        (clienteData['uid'] ?? clienteData['firebaseUid'] ?? '')
+            .toString()
+            .trim();
+    if (targetAdminId.isEmpty) {
+      targetAdminId = clienteData['adminId']?.toString().trim() ?? '';
+    }
+
+    await clienteRef.set({
+      'activo': false,
+      'estadoAsociacion': 'desasociado',
+      'motivoDesasociacion': motivoLimpio,
+      'desasociadoPorUid': respUid,
+      'desasociadoPorNombre': respNombre,
+      'desasociadoPorRol': respRol,
+      'desasociadoEn': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+
+    if (clienteUid.isNotEmpty && targetAdminId.isNotEmpty) {
+      try {
+        final misTiendasRef = _db
+            .collection('usuarios')
+            .doc(clienteUid)
+            .collection('mis_tiendas');
+        final snapTiendas = await misTiendasRef.get();
+        bool actualizado = false;
+        for (final doc in snapTiendas.docs) {
+          final dAdmin = doc.data()['adminId']?.toString().trim() ?? '';
+          if (doc.id == targetAdminId || dAdmin == targetAdminId) {
+            await doc.reference.set({
+              'activo': false,
+              'estadoAsociacion': 'desasociado',
+              'motivoDesasociacion': motivoLimpio,
+              'desasociadoEn': FieldValue.serverTimestamp(),
+            }, SetOptions(merge: true));
+            actualizado = true;
+          }
+        }
+        if (!actualizado) {
+          await misTiendasRef.doc(targetAdminId).set({
+            'adminId': targetAdminId,
+            'activo': false,
+            'estadoAsociacion': 'desasociado',
+            'motivoDesasociacion': motivoLimpio,
+            'desasociadoEn': FieldValue.serverTimestamp(),
+          }, SetOptions(merge: true));
+        }
+      } catch (_) {}
+
+      try {
+        final uClienteDoc =
+            await _db.collection('usuarios').doc(clienteUid).get();
+        final uClienteData = uClienteDoc.data() ?? {};
+        if (uClienteData['adminId']?.toString().trim() == targetAdminId) {
+          await uClienteDoc.reference.set({
+            'adminId': '',
+            'codigoLive': '',
+            'secretarioId': '',
+          }, SetOptions(merge: true));
+        }
+      } catch (_) {}
+
+      String nombreEmp = 'el emprendimiento';
+      try {
+        final empDoc =
+            await _db.collection('Administradores').doc(targetAdminId).get();
+        final nom = (empDoc.data()?['nombreEmprendimiento'] ??
+                empDoc.data()?['emprendimiento'] ??
+                '')
+            .toString()
+            .trim();
+        if (nom.isNotEmpty) nombreEmp = nom;
+      } catch (_) {}
+
+      try {
+        await _db
+            .collection('usuarios')
+            .doc(clienteUid)
+            .collection('notificaciones')
+            .add({
+          'tipo': 'cliente_desasociado',
+          'estado': 'desasociado',
+          'adminId': targetAdminId,
+          'titulo': 'Acceso restringido en $nombreEmp',
+          'mensaje':
+              'Fuiste desasociado de $nombreEmp. Motivo: $motivoLimpio',
+          'motivo': motivoLimpio,
+          'leida': false,
+          'creadoEn': FieldValue.serverTimestamp(),
+        });
+      } catch (_) {}
+    }
   }
 
   // ============================================================

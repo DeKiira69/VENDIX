@@ -1,6 +1,10 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../../services/client_service.dart';
+import '../../services/comprobante_service.dart';
+import '../../widgets/comprobantes/adjuntar_comprobante_sheet.dart';
+import 'mis_comprobantes_screen.dart';
 
 class ClientBalanceScreen extends StatelessWidget {
   const ClientBalanceScreen({super.key});
@@ -172,6 +176,36 @@ class ClientBalanceScreen extends StatelessWidget {
                           ],
                         ),
                       ),
+                      const SizedBox(height: 12),
+
+                      SizedBox(
+                        width: double.infinity,
+                        height: 46,
+                        child: FilledButton.icon(
+                          onPressed: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => const MisComprobantesScreen(),
+                              ),
+                            );
+                          },
+                          style: FilledButton.styleFrom(
+                            backgroundColor: violeta,
+                            foregroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                          icon: const Icon(Icons.receipt_long_rounded, size: 19),
+                          label: const Text(
+                            'Mis comprobantes',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14,
+                            ),
+                          ),
+                        ),
+                      ),
                       const SizedBox(height: 24),
 
                       const Text(
@@ -194,56 +228,161 @@ class ClientBalanceScreen extends StatelessWidget {
                       else
                         ...pagos.map((pago) {
                           final fecha = ClientService.fecha(pago['fecha']);
+                          final pagoId = pago['id']?.toString() ?? '';
+                          final montoPago = ClientService.numero(pago['monto']);
+                          final tieneComprobante =
+                              pago['tieneComprobante'] == true ||
+                              (pago['comprobanteUrl'] ?? '')
+                                  .toString()
+                                  .trim()
+                                  .isNotEmpty;
+                          final compUrl =
+                              pago['comprobanteUrl']?.toString().trim() ?? '';
+                          final adminIdCliente =
+                              (pago['adminId'] ?? cliente['adminId'] ?? '')
+                                  .toString()
+                                  .trim();
+                          final clienteUid =
+                              (cliente['uid'] ??
+                                      FirebaseAuth.instance.currentUser?.uid ??
+                                      '')
+                                  .toString();
+                          final clienteNombre =
+                              cliente['nombre']?.toString() ?? 'Cliente';
+
                           return Container(
                             margin: const EdgeInsets.only(bottom: 8),
                             padding: const EdgeInsets.all(14),
                             decoration: _tarjeta(),
-                            child: Row(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                const CircleAvatar(
-                                  backgroundColor: Color(0xFFE6F6EE),
-                                  child: Icon(
-                                    Icons.check,
-                                    color: verde,
-                                    size: 19,
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      const Text(
-                                        'Pago registrado',
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 12,
-                                        ),
+                                Row(
+                                  children: [
+                                    const CircleAvatar(
+                                      backgroundColor: Color(0xFFE6F6EE),
+                                      child: Icon(
+                                        Icons.check,
+                                        color: verde,
+                                        size: 19,
                                       ),
-                                      Text(
-                                        '${fecha.day}/${fecha.month}/${fecha.year}',
-                                        style: const TextStyle(
-                                          color: Colors.grey,
-                                          fontSize: 10,
-                                        ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          const Text(
+                                            'Pago registrado',
+                                            style: TextStyle(
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: 12,
+                                            ),
+                                          ),
+                                          Text(
+                                            '${fecha.day}/${fecha.month}/${fecha.year}',
+                                            style: const TextStyle(
+                                              color: Colors.grey,
+                                              fontSize: 10,
+                                            ),
+                                          ),
+                                          if ((pago['observacion'] ?? '')
+                                              .toString()
+                                              .isNotEmpty)
+                                            Text(
+                                              pago['observacion'].toString(),
+                                              style: const TextStyle(
+                                                fontSize: 11,
+                                              ),
+                                            ),
+                                        ],
                                       ),
-                                      if ((pago['observacion'] ?? '')
-                                          .toString()
-                                          .isNotEmpty)
-                                        Text(
-                                          pago['observacion'].toString(),
-                                          style: const TextStyle(fontSize: 11),
-                                        ),
-                                    ],
-                                  ),
+                                    ),
+                                    Text(
+                                      '+${ClientService.dinero(pago['monto'])}',
+                                      style: const TextStyle(
+                                        color: verde,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                                Text(
-                                  '+${ClientService.dinero(pago['monto'])}',
-                                  style: const TextStyle(
-                                    color: verde,
-                                    fontWeight: FontWeight.bold,
-                                  ),
+                                const SizedBox(height: 8),
+                                Align(
+                                  alignment: Alignment.centerRight,
+                                  child: tieneComprobante
+                                      ? OutlinedButton.icon(
+                                          onPressed: () {
+                                            if (compUrl.isNotEmpty) {
+                                              _mostrarComprobanteZoom(
+                                                context,
+                                                url: compUrl,
+                                                titulo:
+                                                    'Comprobante · $pagoId',
+                                              );
+                                            } else {
+                                              Navigator.of(context).push(
+                                                MaterialPageRoute(
+                                                  builder: (_) =>
+                                                      const MisComprobantesScreen(),
+                                                ),
+                                              );
+                                            }
+                                          },
+                                          style: OutlinedButton.styleFrom(
+                                            foregroundColor: verde,
+                                            side: const BorderSide(color: verde),
+                                            visualDensity: VisualDensity.compact,
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(10),
+                                            ),
+                                          ),
+                                          icon: const Icon(
+                                            Icons.visibility_outlined,
+                                            size: 15,
+                                          ),
+                                          label: const Text(
+                                            'Ver comprobante',
+                                            style: TextStyle(fontSize: 11.5),
+                                          ),
+                                        )
+                                      : TextButton.icon(
+                                          onPressed: () async {
+                                            final nombreEmp =
+                                                await ComprobanteService
+                                                    .resolverNombreEmprendimiento(
+                                              adminIdCliente,
+                                            );
+                                            if (!context.mounted) return;
+                                            AdjuntarComprobanteSheet.mostrar(
+                                              context,
+                                              adminId: adminIdCliente,
+                                              nombreEmprendimiento: nombreEmp,
+                                              clienteId: id,
+                                              clienteUid: clienteUid,
+                                              clienteNombre: clienteNombre,
+                                              pagoIdPreseleccionado: pagoId,
+                                              montoPreseleccionado: montoPago,
+                                            );
+                                          },
+                                          style: TextButton.styleFrom(
+                                            foregroundColor: violeta,
+                                            visualDensity: VisualDensity.compact,
+                                          ),
+                                          icon: const Icon(
+                                            Icons.attach_file_rounded,
+                                            size: 15,
+                                          ),
+                                          label: const Text(
+                                            'Adjuntar comprobante',
+                                            style: TextStyle(
+                                              fontSize: 11.5,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ),
                                 ),
                               ],
                             ),
@@ -272,6 +411,57 @@ class ClientBalanceScreen extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+
+  static void _mostrarComprobanteZoom(
+    BuildContext context, {
+    required String url,
+    required String titulo,
+  }) {
+    showDialog<void>(
+      context: context,
+      barrierColor: Colors.black.withValues(alpha: 0.92),
+      builder: (ctx) => Dialog.fullscreen(
+        backgroundColor: Colors.black,
+        child: SafeArea(
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                child: Row(
+                  children: [
+                    IconButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      icon: const Icon(Icons.close_rounded, color: Colors.white),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        titulo,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 15,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: InteractiveViewer(
+                  minScale: 0.8,
+                  maxScale: 5.0,
+                  child: Center(
+                    child: Image.network(url, fit: BoxFit.contain),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 

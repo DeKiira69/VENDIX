@@ -798,6 +798,26 @@ class _ClientsScreenState extends State<ClientsScreen> {
                     icon: const Icon(Icons.history),
                     label: const Text('Ver historial'),
                   ),
+                  const SizedBox(height: 4),
+                  OutlinedButton.icon(
+                    onPressed: () {
+                      Navigator.pop(sheetContext);
+                      _mostrarDialogoDesasociar(cliente);
+                    },
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.red,
+                      side: const BorderSide(color: Color(0xFFFFCDD2)),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    icon: const Icon(Icons.person_remove_outlined, size: 18),
+                    label: const Text(
+                      'Desasociar del emprendimiento',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ),
                 ],
               ),
             );
@@ -805,6 +825,209 @@ class _ClientsScreenState extends State<ClientsScreen> {
         );
       },
     );
+  }
+
+  Future<void> _mostrarDialogoDesasociar(_ClienteData cliente) async {
+    const motivosRapidos = [
+      'Conducta inapropiada en transmisión en vivo',
+      'Falta de respeto / acoso',
+      'Cuenta falsa o spam',
+      'Solicitud del cliente',
+    ];
+    final motivoCtrl = TextEditingController();
+    String? errorLocal;
+
+    final confirmar = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModal) => Container(
+          padding: EdgeInsets.only(
+            left: 20,
+            right: 20,
+            top: 16,
+            bottom: MediaQuery.of(ctx).viewInsets.bottom + 22,
+          ),
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'Desasociar del emprendimiento',
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.red,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      icon: const Icon(Icons.close_rounded),
+                    ),
+                  ],
+                ),
+                Text(
+                  'Cliente: ${cliente.nombre}',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 14,
+                    color: AppTheme.dark,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'El cliente dejará de aparecer en tus listas activas y no podrá volver a unirse por código o QR. Su historial comercial se conservará intacto.',
+                  style: TextStyle(fontSize: 12.5, color: AppTheme.muted),
+                ),
+                if (cliente.deuda > 0) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFF8E1),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: const Color(0xFFFFCC80)),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.warning_amber_rounded,
+                          color: Color(0xFFE65100),
+                          size: 20,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Este cliente aún tiene un saldo pendiente de \$${cliente.deuda.toStringAsFixed(2)} que permanecerá en el historial.',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFFE65100),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 14),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: motivosRapidos.map((m) {
+                    return ActionChip(
+                      label: Text(m, style: const TextStyle(fontSize: 11.5)),
+                      backgroundColor: const Color(0xFFF7F4FC),
+                      onPressed: () {
+                        setModal(() {
+                          motivoCtrl.text = m;
+                          errorLocal = null;
+                        });
+                      },
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  'Motivo de desasociación *',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.dark,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                TextField(
+                  controller: motivoCtrl,
+                  maxLines: 3,
+                  minLines: 2,
+                  textCapitalization: TextCapitalization.sentences,
+                  onChanged: (_) {
+                    if (errorLocal != null) setModal(() => errorLocal = null);
+                  },
+                  decoration: InputDecoration(
+                    hintText: 'Explica la razón (mínimo 5 caracteres)...',
+                    errorText: errorLocal,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => Navigator.pop(ctx),
+                        child: const Text('Cancelar'),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: FilledButton(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: Colors.red,
+                        ),
+                        onPressed: () {
+                          final txt = motivoCtrl.text.trim();
+                          if (txt.length < 5) {
+                            setModal(() {
+                              errorLocal =
+                                  'Ingresa un motivo de al menos 5 caracteres.';
+                            });
+                            return;
+                          }
+                          Navigator.pop(ctx, txt);
+                        },
+                        child: const Text('Desasociar cliente'),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    Future.delayed(const Duration(milliseconds: 300), motivoCtrl.dispose);
+
+    if (confirmar == null || confirmar.trim().isEmpty || !mounted) return;
+
+    try {
+      await ClientService.desasociarClienteDelEmprendimiento(
+        clienteId: cliente.id,
+        motivo: confirmar,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('${cliente.nombre} fue desasociado del emprendimiento.'),
+          backgroundColor: AppTheme.violet,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('No se pudo desasociar: $e'),
+          backgroundColor: Colors.red,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
   }
 
   Widget _filaTotal(String titulo, double monto) {

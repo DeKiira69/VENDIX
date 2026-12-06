@@ -22,7 +22,11 @@ class ReportDataService {
     // 1. Clientes asociados al emprendimiento
     final clientesSnap = await _db.collection('clientes').get();
     final clientesFiltrados = clientesSnap.docs.where((d) {
-      return ClientService.clientePerteneceATienda(d.data(), targetAdminId);
+      return ClientService.clientePerteneceATienda(
+        d.data(),
+        targetAdminId,
+        incluirDesasociados: true,
+      );
     }).map((d) => ClienteItem.fromFirestore(d)).toList();
 
     // Set de IDs para soporte de clientes vinculados

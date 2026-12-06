@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../../services/id_service.dart';
+import '../../services/push_notification_service.dart';
 import '../../theme/app_theme.dart';
 
 class SolicitudEmpleoScreen extends StatefulWidget {
@@ -95,6 +96,14 @@ class _SolicitudEmpleoScreenState extends State<SolicitudEmpleoScreen> {
       'aprobado': false,
       'fecha_solicitud': FieldValue.serverTimestamp(),
     }, SetOptions(merge: true));
+
+    try {
+      await PushNotificationService.notificarNuevaSolicitudSecretario(
+        adminId: adminId,
+        nombreUsuario: '$nombreCliente $apellidoCliente'.trim(),
+        nombreEmprendimiento: nombreEmprendimiento,
+      );
+    } catch (_) {}
 
     if (!context.mounted) return;
 

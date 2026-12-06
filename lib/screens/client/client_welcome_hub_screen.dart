@@ -73,10 +73,16 @@ class _ClientWelcomeHubScreenState extends State<ClientWelcomeHubScreen> {
       final tiendasSnap = resultados[0] as QuerySnapshot;
       final empleosSnap = resultados[1] as QuerySnapshot;
 
-      final tiendas = tiendasSnap.docs.map((d) {
-        final data = d.data() as Map<String, dynamic>;
-        return {...data, 'docId': d.id};
-      }).toList();
+      final tiendas = tiendasSnap.docs
+          .where((d) {
+            final data = d.data() as Map<String, dynamic>;
+            return ClientService.clienteEstaActivo(data);
+          })
+          .map((d) {
+            final data = d.data() as Map<String, dynamic>;
+            return {...data, 'docId': d.id};
+          })
+          .toList();
 
       final empleos = empleosSnap.docs.where((d) {
         final data = d.data() as Map<String, dynamic>;

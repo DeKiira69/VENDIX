@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import '../../services/client_service.dart';
+import '../../services/comprobante_service.dart';
 import '../../services/id_service.dart';
 import '../../theme/app_theme.dart';
 
@@ -86,9 +87,20 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
     try {
       await _db.collection('clientes').doc(_clienteSeleccionadoId).set({
         'saldo': nuevoSaldo,
+        'saldoPendiente': nuevoSaldo,
         'ultimoPago': monto,
         'fechaUltimoPago': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
+    } catch (_) {}
+
+    // Flujo A: notificar al cliente de forma no bloqueante para adjuntar respaldo
+    try {
+      await ComprobanteService.notificarPagoRegistradoFlujoA(
+        clienteId: _clienteSeleccionadoId!,
+        pagoId: idPago,
+        monto: monto,
+        adminId: adminId,
+      );
     } catch (_) {}
 
     _montoController.clear();
