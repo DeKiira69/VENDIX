@@ -252,7 +252,7 @@ class _ClientWelcomeHubScreenState extends State<ClientWelcomeHubScreen> {
                   _HubCard(
                     titulo: 'Asociarse a un emprendimiento',
                     subtitulo:
-                        'Ingresa el código proporcionado por el vendedor o secretario durante el live para comprar y consultar tus prendas.',
+                        'Ingresa el código proporcionado por el vendedor o secretario durante el live para comprar y consultar tus productos.',
                     etiqueta: 'MODO COMPRADOR',
                     etiquetaColor: const Color(0xFFE91E63),
                     icono: Icons.shopping_bag_outlined,
@@ -288,7 +288,7 @@ class _ClientWelcomeHubScreenState extends State<ClientWelcomeHubScreen> {
                   _HubCard(
                     titulo: 'Trabajar como emprendedor',
                     subtitulo:
-                        'Crea tu propia tienda en VendiX, registra prendas, gestiona ventas en vivo y haz crecer tu negocio.',
+                        'Crea tu propia tienda en VendiX, registra productos, gestiona ventas en vivo y haz crecer tu negocio.',
                     etiqueta: 'EMPRENDIMIENTO',
                     etiquetaColor: const Color(0xFF2E7D32),
                     icono: Icons.storefront_outlined,
@@ -575,7 +575,7 @@ class _ClientWelcomeHubScreenState extends State<ClientWelcomeHubScreen> {
           ],
         ),
         content: Text(
-          '¿Deseas desvincularte de "$nombre"?\n\nYa no verás sus prendas ni pedidos en vivo.',
+          '¿Deseas desvincularte de "$nombre"?\n\nYa no verás sus productos ni pedidos en vivo.',
           style: const TextStyle(fontSize: 13, height: 1.4),
         ),
         actions: [

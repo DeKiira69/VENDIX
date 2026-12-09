@@ -280,7 +280,7 @@ class PdfReportService {
               ),
               pw.SizedBox(width: 8),
               _buildKpiBox(
-                'Prendas vendidas',
+                'Productos vendidos',
                 '${data.totalPrendasVendidas}',
                 _dark,
               ),
@@ -310,7 +310,7 @@ class PdfReportService {
             ),
             pw.SizedBox(width: 8),
             _buildKpiBox(
-              'Prendas asignadas',
+              'Productos asignados',
               '${data.totalPrendasVendidas}',
               _dark,
             ),
@@ -420,7 +420,7 @@ class PdfReportService {
       return _buildEmptyNotice('No hay ventas registradas.');
     }
     return _buildStyledTable(
-      headers: ['Código', 'Fecha', 'Cliente', 'Prenda', 'Cant.', 'Subtotal', 'Responsable'],
+      headers: ['Código', 'Fecha', 'Cliente', 'Producto', 'Cant.', 'Subtotal', 'Responsable'],
       rows: ventas.map((v) {
         return [
           v.codigo,
@@ -510,7 +510,7 @@ class PdfReportService {
 
   static pw.Widget _buildPrendasTable(List<PrendaItem> prendas) {
     if (prendas.isEmpty) {
-      return _buildEmptyNotice('No hay prendas registradas en el catálogo.');
+      return _buildEmptyNotice('No hay productos registrados en el catálogo.');
     }
     return _buildStyledTable(
       headers: ['Código', 'Producto', 'Precio', 'Stock', 'Estado'],

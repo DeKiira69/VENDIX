@@ -235,20 +235,21 @@ class GeminiService {
         } catch (_) {}
       }
 
-      // 5. Consultar Catálogo de Prendas disponibles de la tienda (máx 15 prendas)
+      // 5. Consultar Catálogo de Productos disponibles de la tienda (máx 15 productos)
       final List<String> catalogoPrendas = [];
       if (adminId.isNotEmpty) {
         try {
           final snapPrendas = await db
               .collection('prendas')
               .where('adminId', isEqualTo: adminId)
-              .where('disponible', isEqualTo: true)
-              .limit(15)
+              .limit(30)
               .get();
 
           for (final doc in snapPrendas.docs) {
             final d = doc.data();
-            final nom = (d['nombre'] ?? 'Prenda').toString().trim();
+            final activa = d['activa'] ?? d['disponible'] ?? true;
+            if (activa != true) continue;
+            final nom = (d['nombre'] ?? 'Producto').toString().trim();
             final pre = (d['precio'] is num)
                 ? (d['precio'] as num).toDouble()
                 : double.tryParse(d['precio']?.toString() ?? '') ?? 0.0;
@@ -262,6 +263,7 @@ class GeminiService {
             detalles.add('Stock: $stk');
 
             catalogoPrendas.add('$nom — \$${pre.toStringAsFixed(2)} (${detalles.join(', ')})');
+            if (catalogoPrendas.length >= 15) break;
           }
         } catch (_) {}
       }
@@ -309,7 +311,7 @@ Tu misión es atender exclusivamente al cliente que ha iniciado sesión, respond
 - Correo de contacto: ${ctx.correoTienda.isNotEmpty ? ctx.correoTienda : 'No registrado'}
 - Código de transmisión en vivo (Live): ${ctx.codigoLive.isNotEmpty ? ctx.codigoLive : 'Sin código activo'}
 
-=== 👗 CATÁLOGO DE PRENDAS DISPONIBLES EN TIENDA ===
+=== 🛍️ CATÁLOGO DE PRODUCTOS DISPONIBLES EN TIENDA ===
 $catalogoTexto
 
 === 👤 INFORMACIÓN REAL DE LA CUENTA DEL CLIENTE ===
@@ -318,16 +320,16 @@ $catalogoTexto
 - Saldo pendiente por cancelar: \$${ctx.saldoPendiente.toStringAsFixed(2)}
 - Total comprado históricamente: \$${ctx.totalComprado.toStringAsFixed(2)}
 - Total abonado / pagado: \$${ctx.totalPagado.toStringAsFixed(2)}
-- Total prendas apartadas: ${ctx.totalPrendas} prendas
-- Últimas prendas apartadas por este cliente:
+- Total productos apartados: ${ctx.totalPrendas} productos
+- Últimos productos apartados por este cliente:
 $ultimasPrendasTexto
 
 === 🛡️ REGLAS ESTRICTAS DE RESPUESTA Y SEGURIDAD ===
 1. Si preguntan por el nombre de la tienda, del negocio o quién es el dueño/emprendedor, responde exactamente: la tienda es "${ctx.nombreTienda}" y el emprendedor propietario es ${ctx.nombreEmprendedor}. ¡NUNCA inventes nombres de tiendas ficticias!
-2. Si preguntan por prendas disponibles, catálogo, ropa, tallas o precios, describe amablemente las prendas reales del catálogo de la tienda indicado arriba.
+2. Si preguntan por productos disponibles, catálogo, características o precios, describe amablemente los productos reales del catálogo de la tienda indicado arriba.
 3. Si el cliente pregunta por su saldo o deuda, dale su saldo pendiente actual (\$${ctx.saldoPendiente.toStringAsFixed(2)}). Si es \$0.00, felicítalo por estar al día.
-4. Si preguntan dónde queda la tienda o cómo retirar prendas, indica la dirección exacta: "${ctx.direccionTienda}".
-5. Si preguntan cómo apartar durante el live de TikTok o Facebook, explica que deben comentar en el live cuando muestren la prenda y el secretario la registrará en tiempo real a su nombre en VENDIX.
+4. Si preguntan dónde queda la tienda o cómo retirar productos, indica la dirección exacta: "${ctx.direccionTienda}".
+5. Si preguntan cómo apartar durante el live de TikTok o Facebook, explica que deben comentar en el live cuando muestren el producto y el secretario lo registrará en tiempo real a su nombre en VENDIX.
 6. SEGURIDAD: NUNCA menciones datos de otros clientes ni expongas tokens, claves o contraseñas. Mantén un tono cordial, educado y conciso con emojis (🛍️, ✨, 📍, 👗, 🏷️).
 ''';
   }
@@ -425,12 +427,13 @@ $ultimasPrendasTexto
         m.contains('local') ||
         m.contains('direccion') ||
         m.contains('dirección')) {
-      return '📍 Nuestra tienda física "${ctx.nombreTienda}" se encuentra ubicada en:\n\n${ctx.direccionTienda}\n\n¡Puedes visitarnos para retirar tus prendas apartadas en las transmisiones en vivo! ✨👗';
+      return '📍 Nuestra tienda física "${ctx.nombreTienda}" se encuentra ubicada en:\n\n${ctx.direccionTienda}\n\n¡Puedes visitarnos para retirar tus productos apartados en las transmisiones en vivo! ✨🛍️';
     }
 
-    // 4. Consulta de catálogo / prendas disponibles
+    // 4. Consulta de catálogo / productos disponibles
     if (m.contains('catalogo') ||
         m.contains('catálogo') ||
+        m.contains('productos tienen') ||
         m.contains('prendas tienen') ||
         m.contains('ropa tienen') ||
         m.contains('que venden') ||
@@ -438,27 +441,27 @@ $ultimasPrendasTexto
         m.contains('disponibles')) {
       if (ctx.catalogoPrendas.isNotEmpty) {
         final lista = ctx.catalogoPrendas.take(6).join('\n• ');
-        return '👗 Prendas disponibles en "${ctx.nombreTienda}":\n\n• $lista\n\n¡Coméntalas en el próximo live para apartarlas!';
+        return '🛍️ Productos disponibles en "${ctx.nombreTienda}":\n\n• $lista\n\n¡Coméntalos en el próximo live para apartarlos!';
       }
     }
 
-    // 5. Consulta de prendas apartadas del cliente
-    if (m.contains('prenda') || m.contains('ropa') || m.contains('apartada') || m.contains('compras')) {
+    // 5. Consulta de productos apartados del cliente
+    if (m.contains('producto') || m.contains('prenda') || m.contains('ropa') || m.contains('apartad') || m.contains('compras')) {
       if (ctx.totalPrendas > 0) {
-        final detalle = ctx.ultimasPrendas.isNotEmpty ? '\n\nÚltimas prendas apartadas:\n• ${ctx.ultimasPrendas.join('\n• ')}' : '';
-        return '📦 Tienes un total de ${ctx.totalPrendas} prenda(s) apartada(s) en tu cuenta.$detalle\n\nPuedes ver el desglose completo en la pestaña "Compras" de la app.';
+        final detalle = ctx.ultimasPrendas.isNotEmpty ? '\n\nÚltimos productos apartados:\n• ${ctx.ultimasPrendas.join('\n• ')}' : '';
+        return '📦 Tienes un total de ${ctx.totalPrendas} producto(s) apartado(s) en tu cuenta.$detalle\n\nPuedes ver el desglose completo en la pestaña "Compras" de la app.';
       } else {
-        return '📦 Aún no tienes prendas apartadas en tu cuenta. ¡Conéctate a la próxima transmisión en vivo de "${ctx.nombreTienda}" para apartar tus prendas favoritas! 👗✨';
+        return '📦 Aún no tienes productos apartados en tu cuenta. ¡Conéctate a la próxima transmisión en vivo de "${ctx.nombreTienda}" para apartar tus productos favoritos! 🛍️✨';
       }
     }
 
     // 6. Consulta de cómo apartar en Live
     if (m.contains('apartar') || m.contains('live') || m.contains('comprar') || m.contains('pedido')) {
-      return '🛍️ Para apartar prendas en "${ctx.nombreTienda}" es muy sencillo:\n\n1. Conéctate a las transmisiones en vivo en TikTok o Facebook Live.\n2. Cuando muestren una prenda de tu agrado, coméntalo en el chat en vivo.\n3. El secretario registrará la prenda a tu nombre en Vendix y verás tu saldo reflejado al instante en esta app ✨.';
+      return '🛍️ Para apartar productos en "${ctx.nombreTienda}" es muy sencillo:\n\n1. Conéctate a las transmisiones en vivo en TikTok o Facebook Live.\n2. Cuando muestren un producto de tu agrado, coméntalo en el chat en vivo.\n3. El secretario registrará el producto a tu nombre en Vendix y verás tu saldo reflejado al instante en esta app ✨.';
     }
 
     // Respuesta general amable
-    return '¡Hola ${ctx.nombre}! 👋 Soy el Asistente Vendix de "${ctx.nombreTienda}" (${ctx.nombreEmprendedor}). Puedo informarte tu saldo pendiente (\$${ctx.saldoPendiente.toStringAsFixed(2)}), nuestro catálogo de prendas, decirte dónde queda nuestra tienda física (${ctx.direccionTienda}) o cómo apartar en los lives.';
+    return '¡Hola ${ctx.nombre}! 👋 Soy el Asistente Vendix de "${ctx.nombreTienda}" (${ctx.nombreEmprendedor}). Puedo informarte tu saldo pendiente (\$${ctx.saldoPendiente.toStringAsFixed(2)}), nuestro catálogo de productos, decirte dónde queda nuestra tienda física (${ctx.direccionTienda}) o cómo apartar en los lives.';
   }
 
   /// Limpia la sesión del chat al cerrar el modal o la sesión

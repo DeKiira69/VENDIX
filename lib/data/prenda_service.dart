@@ -1,5 +1,4 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import '../models/prenda_model.dart';
 import '../services/client_service.dart';
 import '../services/id_service.dart';
@@ -8,35 +7,43 @@ class PrendaService {
   final CollectionReference _prendasRef =
       FirebaseFirestore.instance.collection('prendas');
 
-  // Stream en tiempo real de todas las prendas filtrables por negocio
+  String _resolverAdminId(String? adminId) {
+    final directo = adminId?.trim() ?? '';
+    if (directo.isNotEmpty) return directo;
+    return ClientService.activeAdminId.trim();
+  }
+
+  // Stream en tiempo real del catálogo aislado estrictamente por emprendimiento (adminId)
   Stream<List<PrendaModel>> getPrendasStream({String? adminId}) {
-    Query query = _prendasRef;
-    if (adminId != null && adminId.isNotEmpty) {
-      query = query.where('adminId', isEqualTo: adminId);
+    final targetAdminId = _resolverAdminId(adminId);
+    if (targetAdminId.isEmpty) {
+      return Stream.value(const []);
     }
-    return query.snapshots().map((snapshot) {
+    return _prendasRef
+        .where('adminId', isEqualTo: targetAdminId)
+        .snapshots()
+        .map((snapshot) {
       return snapshot.docs
           .map((doc) => PrendaModel.fromFirestore(doc))
           .toList();
     });
   }
 
-  // Agregar nueva prenda a Firestore con ID consecutivo legible: PrendNNN_NombrePrenda
+  // Agregar nuevo producto a Firestore con ID consecutivo legible: PrendNNN_NombreProducto
   Future<String> agregarPrenda({
     required String nombre,
     required double precio,
     int stock = 0,
     String? adminId,
   }) async {
-    final idPrenda = await IdService.generarIdPrenda(nombre);
+    final adminIdFinal = _resolverAdminId(adminId);
+    if (adminIdFinal.isEmpty) {
+      throw ArgumentError(
+        'No se pudo identificar el emprendimiento activo para guardar el producto.',
+      );
+    }
 
-    String adminIdFinal = adminId ?? '';
-    if (adminIdFinal.isEmpty) {
-      adminIdFinal = ClientService.activeSecretaryAdminId ?? '';
-    }
-    if (adminIdFinal.isEmpty) {
-      adminIdFinal = FirebaseAuth.instance.currentUser?.uid ?? '';
-    }
+    final idPrenda = await IdService.generarIdPrenda(nombre);
 
     await _prendasRef.doc(idPrenda).set({
       'id': idPrenda,
@@ -52,15 +59,24 @@ class PrendaService {
     return idPrenda;
   }
 
-  // Editar prenda existente
+  // Editar producto existente
   Future<void> actualizarPrenda({
     required String id,
     required String nombre,
     required double precio,
     bool? activa,
     int? stock,
+    String? adminId,
   }) async {
+    final adminIdFinal = _resolverAdminId(adminId);
+    if (adminIdFinal.isEmpty) {
+      throw ArgumentError(
+        'No se pudo identificar el emprendimiento activo para actualizar el producto.',
+      );
+    }
+
     final Map<String, dynamic> datos = {
+      'adminId': adminIdFinal,
       'nombre': nombre.trim(),
       'precio': precio,
     };

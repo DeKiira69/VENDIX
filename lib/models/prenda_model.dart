@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 class PrendaModel {
   final String id;
+  final String adminId;
   final String nombre;
   final double precio;
   final bool activa;
@@ -10,6 +11,7 @@ class PrendaModel {
 
   PrendaModel({
     required this.id,
+    this.adminId = '',
     required this.nombre,
     required this.precio,
     this.activa = true,
@@ -21,6 +23,7 @@ class PrendaModel {
     final data = doc.data() as Map<String, dynamic>? ?? {};
     return PrendaModel(
       id: doc.id,
+      adminId: data['adminId']?.toString().trim() ?? '',
       nombre: data['nombre'] ?? '',
       precio: (data['precio'] is num) ? (data['precio'] as num).toDouble() : 0.0,
       activa: data['activa'] ?? true,
@@ -31,6 +34,7 @@ class PrendaModel {
 
   Map<String, dynamic> toMap() {
     return {
+      'adminId': adminId,
       'nombre': nombre,
       'precio': precio,
       'activa': activa,

@@ -196,7 +196,7 @@ class _QuickSalesScreenState extends State<QuickSalesScreen> {
   Future<void> _verResumenCliente(String cId, String nombreCliente) async {
     final pedido = Map<PrendaModel, int>.from(_pedidosPendientes[cId] ?? {});
     if (pedido.isEmpty) {
-      _mostrarMensaje('Toca una prenda para agregarla al pedido de $nombreCliente.');
+      _mostrarMensaje('Toca un producto para agregarlo al pedido de $nombreCliente.');
       return;
     }
 
@@ -328,7 +328,7 @@ class _QuickSalesScreenState extends State<QuickSalesScreen> {
         .toList();
 
     if (pedidosValidos.isEmpty) {
-      _mostrarMensaje('No hay prendas agregadas para registrar.');
+      _mostrarMensaje('No hay productos agregados para registrar.');
       return;
     }
 
@@ -446,7 +446,7 @@ class _QuickSalesScreenState extends State<QuickSalesScreen> {
                           ),
                           const SizedBox(height: 3),
                           Text(
-                            '$prendasCliente ${prendasCliente == 1 ? 'prenda' : 'prendas'} agregadas',
+                            '$prendasCliente ${prendasCliente == 1 ? 'producto' : 'productos'} agregados',
                             style: const TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.w600,
@@ -473,7 +473,7 @@ class _QuickSalesScreenState extends State<QuickSalesScreen> {
                             ),
                           ),
                           Text(
-                            '$totalPrendas prendas · $totalClientes clientas',
+                            '$totalPrendas productos · $totalClientes clientas',
                             style: const TextStyle(
                               fontSize: 11,
                               color: AppTheme.muted,
@@ -578,7 +578,7 @@ class _QuickSalesScreenState extends State<QuickSalesScreen> {
         _clienteSeleccionadoNombre = '';
       });
       _mostrarMensaje(
-        '✅ Se registraron $totalPrendas prendas en $totalClientes clientas por \$${totalDinero.toStringAsFixed(2)}.',
+        '✅ Se registraron $totalPrendas productos en $totalClientes clientas por \$${totalDinero.toStringAsFixed(2)}.',
       );
     }
   }
@@ -689,9 +689,17 @@ class _QuickSalesScreenState extends State<QuickSalesScreen> {
           }
 
           return StreamBuilder<QuerySnapshot>(
-            stream: _db.collection('prendas').where('activa', isEqualTo: true).snapshots(),
+            stream: adminIdActivo.trim().isEmpty
+                ? const Stream.empty()
+                : _db
+                    .collection('prendas')
+                    .where('adminId', isEqualTo: adminIdActivo.trim())
+                    .snapshots(),
             builder: (context, snapPrendas) {
-              final docsPrendas = snapPrendas.data?.docs ?? [];
+              final docsPrendas = (snapPrendas.data?.docs ?? []).where((d) {
+                final data = d.data() as Map<String, dynamic>;
+                return data['activa'] == true;
+              }).toList();
               final prendasActivas = docsPrendas
                   .map((d) => PrendaModel.fromFirestore(d))
                   .toList();
@@ -1094,7 +1102,7 @@ class _QuickSalesScreenState extends State<QuickSalesScreen> {
                                                           ),
                                                           const SizedBox(height: 4),
                                                           Text(
-                                                            '$prendasTotales prendas',
+                                                            '$prendasTotales productos',
                                                             style: const TextStyle(
                                                               fontSize: 9,
                                                               color: AppTheme.muted,
@@ -1288,8 +1296,8 @@ class _QuickSalesScreenState extends State<QuickSalesScreen> {
                                     if (_totalPrendasPendientesGlobal > 0)
                                       Text(
                                         _totalClientesConPedidos > 1
-                                            ? '$_totalPrendasPendientesGlobal prendas nuevas en total'
-                                            : '$cantidadActual prendas nuevas',
+                                            ? '$_totalPrendasPendientesGlobal productos nuevos en total'
+                                            : '$cantidadActual productos nuevos',
                                         style: const TextStyle(
                                           fontSize: 10,
                                           color: Color(0xFFE9A6C8),

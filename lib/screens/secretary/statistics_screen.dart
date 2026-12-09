@@ -293,7 +293,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                             color: AppTheme.orange,
                           ),
                           _tarjetaCantidad(
-                            titulo: 'Prendas vendidas',
+                            titulo: 'Productos vendidos',
                             valor: totalPrendas,
                             icono: Icons.checkroom_outlined,
                             color: Colors.blue.shade600,
@@ -389,8 +389,8 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
 
                       const SizedBox(height: 24),
 
-                      // ── Prendas más vendidas ──
-                      _tituloSeccion('Prendas más vendidas'),
+                      // ── Productos más vendidos ──
+                      _tituloSeccion('Productos más vendidos'),
                       const SizedBox(height: 12),
                       if (prendasOrdenadas.isEmpty)
                         _mensajeVacio('No hay ventas en el período seleccionado.')
@@ -564,7 +564,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                 ),
                 SizedBox(height: 5),
                 Text(
-                  'Ventas, cobros, prendas y clientas en tiempo real.',
+                  'Ventas, cobros, productos y clientas en tiempo real.',
                   style: TextStyle(color: Colors.white70, fontSize: 12),
                 ),
               ],

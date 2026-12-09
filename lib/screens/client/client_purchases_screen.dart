@@ -60,7 +60,7 @@ class ClientPurchasesScreen extends StatelessWidget {
                     (compra['prendaNombre'] ??
                             compra['nombrePrenda'] ??
                             compra['descripcion'] ??
-                            'Prenda')
+                            'Producto')
                         .toString();
                 cantidades[nombre] =
                     (cantidades[nombre] ?? 0) +
@@ -101,7 +101,7 @@ class ClientPurchasesScreen extends StatelessWidget {
                           ),
                         ),
                         Text(
-                          '$prendas prendas',
+                          '$prendas productos',
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 18,
@@ -223,7 +223,7 @@ class ClientPurchasesScreen extends StatelessWidget {
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
-                                    '$cantidad prendas · '
+                                    '$cantidad productos · '
                                     '${fecha.day.toString().padLeft(2, '0')}/'
                                     '${fecha.month.toString().padLeft(2, '0')}/'
                                     '${fecha.year}',

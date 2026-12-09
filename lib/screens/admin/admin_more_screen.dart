@@ -212,7 +212,7 @@ class AdminMoreScreen extends StatelessWidget {
               icon: Icons.checkroom_outlined,
               iconBg: const Color(0xFFF0E9FC),
               iconColor: AppTheme.violet,
-              title: 'Gestionar prendas',
+              title: 'Gestionar productos',
               subtitle: 'Editar catálogo, códigos y precios oficiales',
               destination: const ClothingPricesScreen(),
             ),

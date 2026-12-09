@@ -573,7 +573,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                     : _mascaraImporte(dineroHoy),
                               ),
                               _Indicador(titulo: 'Clientas', valor: '$totalClientes'),
-                              _Indicador(titulo: 'Prendas vendidas', valor: '$prendasVendidas'),
+                              _Indicador(titulo: 'Productos vendidos', valor: '$prendasVendidas'),
                               _Indicador(
                                 titulo: 'Por cobrar',
                                 valor: _mostrarImportes
@@ -611,7 +611,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                           _Acceso(
                             icono: Icons.checkroom_outlined,
-                            titulo: 'Prendas y precios',
+                            titulo: 'Productos y precios',
                             descripcion: 'Administra el catálogo y los precios',
                             onTap: widget.alAbrirMas,
                           ),

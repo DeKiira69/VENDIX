@@ -457,7 +457,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                             const SizedBox(width: 12),
                             Expanded(
                               child: _buildMetricCard(
-                                titulo: 'Prendas Vendidas',
+                                titulo: 'Productos Vendidos',
                                 valor: '$prendasVendidasHoy',
                                 colorValor: AppTheme.violet,
                               ),
@@ -559,7 +559,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
           icon: Icons.checkroom_outlined,
           iconBg: const Color(0xFFFDECEF),
           iconColor: const Color(0xFFD84A75),
-          title: 'Prendas y Precios de Hoy',
+          title: 'Productos y Precios de Hoy',
           onTap: () {
             Navigator.push(
               context,

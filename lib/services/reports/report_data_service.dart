@@ -79,12 +79,13 @@ class ReportDataService {
     // Ordenar pagos por fecha descendente
     pagosFiltrados.sort((a, b) => b.fecha.compareTo(a.fecha));
 
-    // 4. Catálogo de Prendas e Inventario
-    final prendasSnap = await _db.collection('prendas').get();
-    final prendasFiltradas = prendasSnap.docs.where((d) {
-      final aId = d.data()['adminId']?.toString() ?? '';
-      return aId.isEmpty || aId == targetAdminId;
-    }).map((d) => PrendaItem.fromFirestore(d)).toList();
+    // 4. Catálogo de Productos e Inventario (aislado estrictamente por adminId)
+    final prendasSnap = await _db
+        .collection('prendas')
+        .where('adminId', isEqualTo: targetAdminId)
+        .get();
+    final prendasFiltradas =
+        prendasSnap.docs.map((d) => PrendaItem.fromFirestore(d)).toList();
 
     // 5. Historial de Jornadas Live
     final jornadasSnap = await _db.collection('jornadas').get();

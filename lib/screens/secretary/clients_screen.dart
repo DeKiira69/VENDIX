@@ -388,7 +388,7 @@ class _ClientsScreenState extends State<ClientsScreen> {
                                         ),
                                         subtitle: Text(
                                           '${cliente.telefono}\n'
-                                          '${cliente.prendas} prendas registradas',
+                                          '${cliente.prendas} productos registrados',
                                           style: const TextStyle(
                                             fontSize: 10,
                                             color: AppTheme.muted,
@@ -655,13 +655,13 @@ class _ClientsScreenState extends State<ClientsScreen> {
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 18),
                       child: Center(
-                        child: Text('Todavía no tiene prendas registradas'),
+                        child: Text('Todavía no tiene productos registrados'),
                       ),
                     )
                   else
                     ...cliente.compras.map(
                       (compra) {
-                        final nombrePrenda = compra['prendaNombre'] ?? compra['prenda'] ?? 'Prenda';
+                        final nombrePrenda = compra['prendaNombre'] ?? compra['prenda'] ?? 'Producto';
                         final cant = _toInt(compra['cantidad']);
                         final precioUnitario = _toDouble(compra['precio'] ?? compra['precioUnitario']);
                         final subtotal = _toDouble(compra['total'] ?? compra['subtotal'] ?? (precioUnitario * cant));
@@ -765,7 +765,7 @@ class _ClientsScreenState extends State<ClientsScreen> {
                             _agregarPrenda(cliente);
                           },
                           icon: const Icon(Icons.add),
-                          label: const Text('Agregar prenda'),
+                          label: const Text('Agregar producto'),
                           style: FilledButton.styleFrom(
                             backgroundColor: AppTheme.violet,
                             padding: const EdgeInsets.symmetric(vertical: 14),
@@ -1043,15 +1043,33 @@ class _ClientsScreenState extends State<ClientsScreen> {
   }
 
   Future<void> _agregarPrenda(_ClienteData cliente) async {
-    // Obtener prendas activas de Firestore
-    final snapPrendas = await _db.collection('prendas').where('activa', isEqualTo: true).get();
+    final adminIdActivo = ClientService.activeAdminId.trim();
+    if (adminIdActivo.isEmpty) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('No se pudo identificar el emprendimiento activo.'),
+          ),
+        );
+      }
+      return;
+    }
+
+    // Obtener productos activos del emprendimiento en Firestore
+    final snapPrendas = await _db
+        .collection('prendas')
+        .where('adminId', isEqualTo: adminIdActivo)
+        .get();
     if (!mounted) return;
 
-    final disponibles = snapPrendas.docs.map((d) => PrendaModel.fromFirestore(d)).toList();
+    final disponibles = snapPrendas.docs
+        .where((d) => d.data()['activa'] == true)
+        .map((d) => PrendaModel.fromFirestore(d))
+        .toList();
 
     if (disponibles.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No hay prendas activas en el catálogo')),
+        const SnackBar(content: Text('No hay productos activos en el catálogo')),
       );
       return;
     }
@@ -1065,7 +1083,7 @@ class _ClientsScreenState extends State<ClientsScreen> {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (alertContext, actualizarDialogo) => AlertDialog(
-          title: const Text('Agregar prenda'),
+          title: const Text('Agregar producto'),
           content: Form(
             key: formKey,
             child: Column(
@@ -1074,7 +1092,7 @@ class _ClientsScreenState extends State<ClientsScreen> {
                 DropdownButtonFormField<PrendaModel>(
                   initialValue: seleccionada,
                   isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Prenda'),
+                  decoration: const InputDecoration(labelText: 'Producto'),
                   items: disponibles.map((prenda) {
                     return DropdownMenuItem(
                       value: prenda,
@@ -1153,7 +1171,7 @@ class _ClientsScreenState extends State<ClientsScreen> {
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
-                      content: Text('Prenda agregada correctamente'),
+                      content: Text('Producto agregado correctamente'),
                     ),
                   );
                 }
@@ -1407,7 +1425,7 @@ class _ClientsScreenState extends State<ClientsScreen> {
               else
                 ...cliente.compras.map(
                   (compra) {
-                    final nombrePrenda = compra['prendaNombre'] ?? compra['prenda'] ?? 'Prenda';
+                    final nombrePrenda = compra['prendaNombre'] ?? compra['prenda'] ?? 'Producto';
                     final cant = _toInt(compra['cantidad']);
                     final subtotal = _toDouble(compra['total'] ?? compra['subtotal']);
                     final ts = compra['fecha'];

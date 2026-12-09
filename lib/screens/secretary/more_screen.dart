@@ -572,7 +572,7 @@ class _MoreScreenState extends State<MoreScreen> {
                       _option(
                         context,
                         Icons.checkroom_outlined,
-                        'Prendas y precios',
+                        'Productos y precios',
                         'Administra los precios de hoy',
                         const ClothingPricesScreen(),
                       ),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../theme/app_theme.dart';
 import '../../models/prenda_model.dart';
 import '../../data/prenda_service.dart';
+import '../../services/client_service.dart';
 
 class ClothingPricesScreen extends StatefulWidget {
   const ClothingPricesScreen({super.key});
@@ -24,7 +25,7 @@ class _ClothingPricesScreenState extends State<ClothingPricesScreen> {
     final resultado = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(prenda == null ? 'Nueva prenda' : 'Editar prenda'),
+        title: Text(prenda == null ? 'Nuevo producto' : 'Editar producto'),
         content: Form(
           key: formKey,
           child: Column(
@@ -34,8 +35,8 @@ class _ClothingPricesScreenState extends State<ClothingPricesScreen> {
                 controller: nombreController,
                 textCapitalization: TextCapitalization.words,
                 decoration: const InputDecoration(
-                  labelText: 'Nombre de la prenda',
-                  prefixIcon: Icon(Icons.checkroom_outlined),
+                  labelText: 'Nombre del producto',
+                  prefixIcon: Icon(Icons.inventory_2_outlined),
                 ),
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
@@ -90,11 +91,25 @@ class _ClothingPricesScreenState extends State<ClothingPricesScreen> {
                   if (duplicada) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
-                        content: Text('Ya existe una prenda con ese nombre'),
+                        content: Text('Ya existe un producto con ese nombre'),
                       ),
                     );
                     return;
                   }
+                }
+
+                final adminIdActivo = ClientService.activeAdminId.trim();
+                if (adminIdActivo.isEmpty) {
+                  if (dialogContext.mounted) {
+                    ScaffoldMessenger.of(dialogContext).showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                          'No se pudo identificar el emprendimiento activo.',
+                        ),
+                      ),
+                    );
+                  }
+                  return;
                 }
 
                 try {
@@ -102,12 +117,14 @@ class _ClothingPricesScreenState extends State<ClothingPricesScreen> {
                     await _prendaService.agregarPrenda(
                       nombre: nombre,
                       precio: precio,
+                      adminId: adminIdActivo,
                     );
                   } else {
                     await _prendaService.actualizarPrenda(
                       id: prenda.id,
                       nombre: nombre,
                       precio: precio,
+                      adminId: adminIdActivo,
                     );
                   }
                   if (dialogContext.mounted) {
@@ -138,8 +155,8 @@ class _ClothingPricesScreenState extends State<ClothingPricesScreen> {
         SnackBar(
           content: Text(
             prenda == null
-                ? 'Prenda guardada en Firebase exitosamente'
-                : 'Prenda actualizada en Firebase',
+                ? 'Producto guardado en Firebase exitosamente'
+                : 'Producto actualizado en Firebase',
           ),
           backgroundColor: AppTheme.green,
         ),
@@ -153,7 +170,7 @@ class _ClothingPricesScreenState extends State<ClothingPricesScreen> {
     final confirmar = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(desactivar ? 'Desactivar prenda' : 'Activar prenda'),
+        title: Text(desactivar ? 'Desactivar producto' : 'Activar producto'),
         content: Text(
           desactivar
               ? '¿Deseas dejar de ofrecer "${prenda.nombre}"? '
@@ -182,7 +199,7 @@ class _ClothingPricesScreenState extends State<ClothingPricesScreen> {
     final confirmar = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Eliminar prenda'),
+        title: const Text('Eliminar producto'),
         content: Text('¿Seguro que deseas eliminar "${prenda.nombre}" de la base de datos?'),
         actions: [
           TextButton(
@@ -202,7 +219,7 @@ class _ClothingPricesScreenState extends State<ClothingPricesScreen> {
       await _prendaService.eliminarPrenda(prenda.id);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Prenda eliminada de Firebase')),
+          const SnackBar(content: Text('Producto eliminado de Firebase')),
         );
       }
     }
@@ -210,12 +227,16 @@ class _ClothingPricesScreenState extends State<ClothingPricesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder<List<PrendaModel>>(
-      stream: _prendaService.getPrendasStream(),
-      builder: (context, snapshot) {
-        final prendas = snapshot.data ?? [];
-        final cargando = snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData;
-        final activas = prendas.where((p) => p.activa).length;
+    return ValueListenableBuilder<int>(
+      valueListenable: ClientService.sessionVersion,
+      builder: (context, _, _) {
+        final adminIdActivo = ClientService.activeAdminId.trim();
+        return StreamBuilder<List<PrendaModel>>(
+          stream: _prendaService.getPrendasStream(adminId: adminIdActivo),
+          builder: (context, snapshot) {
+            final prendas = snapshot.data ?? [];
+            final cargando = snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData;
+            final activas = prendas.where((p) => p.activa).length;
 
         return Scaffold(
           backgroundColor: AppTheme.background,
@@ -255,7 +276,7 @@ class _ClothingPricesScreenState extends State<ClothingPricesScreen> {
                   ),
                 ),
                 Text(
-                  'Prendas y precios',
+                  'Productos y precios',
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: AppTheme.dark),
                 ),
               ],
@@ -271,7 +292,7 @@ class _ClothingPricesScreenState extends State<ClothingPricesScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                   ),
                   icon: const Icon(Icons.add, size: 16),
-                  label: const Text('Nueva', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                  label: const Text('Nuevo', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                 ),
               ),
             ],
@@ -309,7 +330,7 @@ class _ClothingPricesScreenState extends State<ClothingPricesScreen> {
                           Text(
                             cargando
                                 ? 'Conectando con Firestore...'
-                                : '$activas prendas disponibles para nuevas ventas',
+                                : '$activas productos disponibles para nuevas ventas',
                             style: const TextStyle(
                               color: AppTheme.muted,
                               fontSize: 11,
@@ -323,7 +344,7 @@ class _ClothingPricesScreenState extends State<ClothingPricesScreen> {
               ),
               const SizedBox(height: 22),
               Text(
-                'Todas las prendas (${prendas.length})',
+                'Todos los productos (${prendas.length})',
                 style: const TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
@@ -345,12 +366,12 @@ class _ClothingPricesScreenState extends State<ClothingPricesScreen> {
                         const Icon(Icons.inventory_2_outlined, size: 48, color: AppTheme.muted),
                         const SizedBox(height: 12),
                         const Text(
-                          'Aún no hay prendas en Firestore.',
+                          'Aún no hay productos en Firestore.',
                           style: TextStyle(fontWeight: FontWeight.w600),
                         ),
                         const SizedBox(height: 6),
                         const Text(
-                          'Presiona "Nueva prenda" para crear la primera.',
+                          'Presiona "Nuevo" para crear el primero.',
                           style: TextStyle(color: AppTheme.muted, fontSize: 12),
                         ),
                       ],
@@ -392,7 +413,7 @@ class _ClothingPricesScreenState extends State<ClothingPricesScreen> {
                         ),
                       ),
                       subtitle: Text(
-                        prenda.activa ? 'Disponible' : 'Desactivada',
+                        prenda.activa ? 'Disponible' : 'Desactivado',
                         style: TextStyle(
                           fontSize: 11,
                           color: prenda.activa ? AppTheme.green : AppTheme.muted,
@@ -474,6 +495,8 @@ class _ClothingPricesScreenState extends State<ClothingPricesScreen> {
               ),
             ],
           ),
+        );
+          },
         );
       },
     );

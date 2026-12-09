@@ -515,96 +515,12 @@ class ClientHomeScreen extends StatelessWidget {
                 ],
                 const SizedBox(height: 22),
 
-                Container(
-                  padding: const EdgeInsets.all(22),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [
-                        Color(0xFF6440AB),
-                        Color(0xFF9A69C6),
-                        rosa,
-                      ],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    borderRadius: BorderRadius.circular(24),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Tu saldo pendiente',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 12,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      cargandoFinanzas
-                          ? const Padding(
-                              padding: EdgeInsets.symmetric(vertical: 8),
-                              child: SizedBox(
-                                width: 22,
-                                height: 22,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2.2,
-                                  valueColor: AlwaysStoppedAnimation<Color>(
-                                    Colors.white,
-                                  ),
-                                ),
-                              ),
-                            )
-                          : Text(
-                              ClientService.dinero(saldo),
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 36,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                      Text(
-                        cargandoFinanzas
-                            ? 'Actualizando compras...'
-                            : 'Por $prendas prendas compradas',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 11,
-                        ),
-                      ),
-                      const SizedBox(height: 22),
-                      const Text(
-                        'Tu estado de cuenta se actualiza con tus compras y pagos.',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 11,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 12),
-
-                Row(
-                  children: [
-                    Expanded(
-                      child: _Resumen(
-                        titulo: 'Total de compras',
-                        valor: cargandoFinanzas
-                            ? '...'
-                            : ClientService.dinero(totalComprado),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: _Resumen(
-                        titulo: 'Total pagado',
-                        valor: cargandoFinanzas
-                            ? '...'
-                            : ClientService.dinero(totalPagado),
-                        color: Colors.teal,
-                      ),
-                    ),
-                  ],
+                _ResumenFinancieroCliente(
+                  saldo: saldo,
+                  prendas: prendas,
+                  cargando: cargandoFinanzas,
+                  totalComprado: totalComprado,
+                  totalPagado: totalPagado,
                 ),
                 const SizedBox(height: 16),
 
@@ -858,6 +774,154 @@ class ClientHomeScreen extends StatelessWidget {
     borderRadius: BorderRadius.circular(17),
     border: Border.all(color: const Color(0xFFECE6F0)),
   );
+}
+
+class _ResumenFinancieroCliente extends StatefulWidget {
+  final double saldo;
+  final int prendas;
+  final bool cargando;
+  final double totalComprado;
+  final double totalPagado;
+
+  const _ResumenFinancieroCliente({
+    required this.saldo,
+    required this.prendas,
+    required this.cargando,
+    required this.totalComprado,
+    required this.totalPagado,
+  });
+
+  @override
+  State<_ResumenFinancieroCliente> createState() =>
+      _ResumenFinancieroClienteState();
+}
+
+class _ResumenFinancieroClienteState
+    extends State<_ResumenFinancieroCliente> {
+  bool _mostrarImportes = true;
+
+  String _mascaraImporte(double monto) =>
+      monto.toStringAsFixed(2).replaceAll(RegExp(r'\d'), '*');
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Container(
+          padding: const EdgeInsets.all(22),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [
+                Color(0xFF6440AB),
+                Color(0xFF9A69C6),
+                ClientHomeScreen.rosa,
+              ],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(24),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'Tu saldo pendiente',
+                    style: TextStyle(color: Colors.white, fontSize: 12),
+                  ),
+                  IconButton(
+                    tooltip: _mostrarImportes
+                        ? 'Ocultar importes'
+                        : 'Mostrar importes',
+                    visualDensity: VisualDensity.compact,
+                    constraints: const BoxConstraints(
+                      minWidth: 40,
+                      minHeight: 40,
+                    ),
+                    padding: EdgeInsets.zero,
+                    color: Colors.white,
+                    onPressed: () => setState(
+                      () => _mostrarImportes = !_mostrarImportes,
+                    ),
+                    icon: Icon(
+                      _mostrarImportes
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              widget.cargando
+                  ? const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 8),
+                      child: SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.2,
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            Colors.white,
+                          ),
+                        ),
+                      ),
+                    )
+                  : Text(
+                      _mostrarImportes
+                          ? ClientService.dinero(widget.saldo)
+                          : _mascaraImporte(widget.saldo),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 36,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+              Text(
+                widget.cargando
+                    ? 'Actualizando compras...'
+                    : 'Por ${widget.prendas} productos comprados',
+                style: const TextStyle(color: Colors.white, fontSize: 11),
+              ),
+              const SizedBox(height: 22),
+              const Text(
+                'Tu estado de cuenta se actualiza con tus compras y pagos.',
+                style: TextStyle(color: Colors.white, fontSize: 11),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: _Resumen(
+                titulo: 'Total de compras',
+                valor: widget.cargando
+                    ? '...'
+                    : _mostrarImportes
+                    ? ClientService.dinero(widget.totalComprado)
+                    : _mascaraImporte(widget.totalComprado),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _Resumen(
+                titulo: 'Total pagado',
+                valor: widget.cargando
+                    ? '...'
+                    : _mostrarImportes
+                    ? ClientService.dinero(widget.totalPagado)
+                    : _mascaraImporte(widget.totalPagado),
+                color: Colors.teal,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
 }
 
 class _Resumen extends StatelessWidget {

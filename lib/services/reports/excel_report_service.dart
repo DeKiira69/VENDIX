@@ -89,7 +89,7 @@ class ExcelReportService {
     sheet.appendRow([TextCellValue('Total Facturado / Vendido:'), TextCellValue('\$ ${data.totalVendido.toStringAsFixed(2)}')]);
     sheet.appendRow([TextCellValue('Total Recaudado / Cobrado:'), TextCellValue('\$ ${data.totalCobrado.toStringAsFixed(2)}')]);
     sheet.appendRow([TextCellValue('Saldo Pendiente en Cartera:'), TextCellValue('\$ ${data.saldoPendienteGlobal.toStringAsFixed(2)}')]);
-    sheet.appendRow([TextCellValue('Prendas Vendidas:'), IntCellValue(data.totalPrendasVendidas)]);
+    sheet.appendRow([TextCellValue('Productos Vendidos:'), IntCellValue(data.totalPrendasVendidas)]);
     sheet.appendRow([TextCellValue('Número de Ventas Registradas:'), IntCellValue(data.ventas.length)]);
     sheet.appendRow([TextCellValue('Total de Clientes en Cartera:'), IntCellValue(data.clientes.length)]);
     sheet.appendRow([TextCellValue('Total de Artículos en Catálogo:'), IntCellValue(data.prendas.length)]);
@@ -108,10 +108,10 @@ class ExcelReportService {
 
     sheet.appendRow([TextCellValue('INDICADOR OPERATIVO'), TextCellValue('VALOR REGISTRADO')]);
     sheet.appendRow([TextCellValue('Ventas Totales en Tienda:'), IntCellValue(data.ventas.length)]);
-    sheet.appendRow([TextCellValue('Prendas Totales Asignadas:'), IntCellValue(data.totalPrendasVendidas)]);
+    sheet.appendRow([TextCellValue('Productos Totales Asignados:'), IntCellValue(data.totalPrendasVendidas)]);
     sheet.appendRow([TextCellValue('Cobros Registrados por Mí:'), TextCellValue('\$ ${data.totalCobrado.toStringAsFixed(2)}')]);
     sheet.appendRow([TextCellValue('Número de Cobros Realizados:'), IntCellValue(data.pagos.length)]);
-    sheet.appendRow([TextCellValue('Prendas Activas en Catálogo:'), IntCellValue(data.prendas.length)]);
+    sheet.appendRow([TextCellValue('Productos Activos en Catálogo:'), IntCellValue(data.prendas.length)]);
   }
 
   // ─── HOJAS DE DATOS COMERCIALES ───
@@ -125,8 +125,8 @@ class ExcelReportService {
       TextCellValue('Fecha y Hora'),
       TextCellValue('Cliente'),
       TextCellValue('Código Cliente'),
-      TextCellValue('Prenda'),
-      TextCellValue('Código Prenda'),
+      TextCellValue('Producto'),
+      TextCellValue('Código Producto'),
       TextCellValue('Precio Unitario'),
       TextCellValue('Cantidad'),
       TextCellValue('Subtotal (\$)'),
@@ -219,12 +219,12 @@ class ExcelReportService {
   }
 
   static void _llenarHojaInventario(Excel excel, ReportData data) {
-    final sheet = excel['Inventario Prendas'];
+    final sheet = excel['Inventario Productos'];
     sheet.isRTL = false;
 
     sheet.appendRow([
-      TextCellValue('Código Prenda'),
-      TextCellValue('Nombre de la Prenda'),
+      TextCellValue('Código Producto'),
+      TextCellValue('Nombre del Producto'),
       TextCellValue('Precio de Venta (\$)'),
       TextCellValue('Stock Disponible'),
       TextCellValue('Estado en Catálogo'),
@@ -275,7 +275,7 @@ class ExcelReportService {
       TextCellValue('Responsable'),
       TextCellValue('Rol Comercial'),
       TextCellValue('N° de Ventas'),
-      TextCellValue('Prendas Vendidas'),
+      TextCellValue('Productos Vendidos'),
       TextCellValue('Total Vendido (\$)'),
       TextCellValue('Ticket Promedio (\$)'),
       TextCellValue('% Participación'),
