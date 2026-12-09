@@ -6,7 +6,7 @@ import '../../services/client_service.dart';
 import '../../services/perfil_foto_service.dart';
 import '../../theme/app_theme.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   final VoidCallback alAbrirVentas;
   final VoidCallback alAbrirClientes;
   final VoidCallback alAbrirEstadisticas;
@@ -19,6 +19,16 @@ class HomeScreen extends StatelessWidget {
     required this.alAbrirEstadisticas,
     required this.alAbrirMas,
   });
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  bool _mostrarImportes = true;
+
+  String _mascaraImporte(double monto) =>
+      monto.toStringAsFixed(2).replaceAll(RegExp(r'\d'), '*');
 
   String _saludo() {
     final hora = DateTime.now().hour;
@@ -174,7 +184,7 @@ class HomeScreen extends StatelessWidget {
                         final foto = fotoSnap.data;
                         if (foto != null && foto.isNotEmpty) {
                           return InkWell(
-                            onTap: alAbrirMas,
+                            onTap: widget.alAbrirMas,
                             borderRadius: BorderRadius.circular(21),
                             child: CircleAvatar(
                               radius: 20,
@@ -184,7 +194,7 @@ class HomeScreen extends StatelessWidget {
                           );
                         }
                         return InkWell(
-                          onTap: alAbrirMas,
+                          onTap: widget.alAbrirMas,
                           borderRadius: BorderRadius.circular(21),
                           child: CircleAvatar(
                             radius: 20,
@@ -476,7 +486,7 @@ class HomeScreen extends StatelessWidget {
                                     ),
                                     const SizedBox(height: 24),
                                     FilledButton.icon(
-                                      onPressed: alAbrirVentas,
+                                      onPressed: widget.alAbrirVentas,
                                       style: FilledButton.styleFrom(
                                         backgroundColor: Colors.white,
                                         foregroundColor: const Color(0xFF50308F),
@@ -513,9 +523,35 @@ class HomeScreen extends StatelessWidget {
                                   color: AppTheme.dark,
                                 ),
                               ),
-                              Text(
-                                'En tiempo real',
-                                style: TextStyle(fontSize: 10, color: AppTheme.muted),
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Text(
+                                    'En tiempo real',
+                                    style: TextStyle(fontSize: 10, color: AppTheme.muted),
+                                  ),
+                                  IconButton(
+                                    tooltip: _mostrarImportes
+                                        ? 'Ocultar importes'
+                                        : 'Mostrar importes',
+                                    visualDensity: VisualDensity.compact,
+                                    constraints: const BoxConstraints(
+                                      minWidth: 40,
+                                      minHeight: 40,
+                                    ),
+                                    padding: EdgeInsets.zero,
+                                    color: AppTheme.violet,
+                                    onPressed: () => setState(
+                                      () => _mostrarImportes = !_mostrarImportes,
+                                    ),
+                                    icon: Icon(
+                                      _mostrarImportes
+                                          ? Icons.visibility_outlined
+                                          : Icons.visibility_off_outlined,
+                                      size: 20,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ],
                           ),
@@ -530,12 +566,19 @@ class HomeScreen extends StatelessWidget {
                             mainAxisSpacing: 10,
                             childAspectRatio: 1.45,
                             children: [
-                              _Indicador(titulo: 'Ventas de hoy', valor: '\$${dineroHoy.toStringAsFixed(2)}'),
+                              _Indicador(
+                                titulo: 'Ventas de hoy',
+                                valor: _mostrarImportes
+                                    ? '\$${dineroHoy.toStringAsFixed(2)}'
+                                    : _mascaraImporte(dineroHoy),
+                              ),
                               _Indicador(titulo: 'Clientas', valor: '$totalClientes'),
                               _Indicador(titulo: 'Prendas vendidas', valor: '$prendasVendidas'),
                               _Indicador(
                                 titulo: 'Por cobrar',
-                                valor: '\$${totalPendiente.toStringAsFixed(2)}',
+                                valor: _mostrarImportes
+                                    ? '\$${totalPendiente.toStringAsFixed(2)}'
+                                    : _mascaraImporte(totalPendiente),
                                 colorValor: AppTheme.orange,
                               ),
                             ],
@@ -558,19 +601,19 @@ class HomeScreen extends StatelessWidget {
                             icono: Icons.people_outline,
                             titulo: 'Clientas',
                             descripcion: 'Consulta compras y saldos',
-                            onTap: alAbrirClientes,
+                            onTap: widget.alAbrirClientes,
                           ),
                           _Acceso(
                             icono: Icons.bar_chart_outlined,
                             titulo: 'Estadísticas',
                             descripcion: 'Revisa el rendimiento',
-                            onTap: alAbrirEstadisticas,
+                            onTap: widget.alAbrirEstadisticas,
                           ),
                           _Acceso(
                             icono: Icons.checkroom_outlined,
                             titulo: 'Prendas y precios',
                             descripcion: 'Administra el catálogo y los precios',
-                            onTap: alAbrirMas,
+                            onTap: widget.alAbrirMas,
                           ),
 
                           const SizedBox(height: 14),
@@ -580,7 +623,9 @@ class HomeScreen extends StatelessWidget {
                               Expanded(
                                 child: _MiniIndicador(
                                   titulo: 'Total vendido',
-                                  valor: '\$${totalVentas.toStringAsFixed(2)}',
+                                  valor: _mostrarImportes
+                                      ? '\$${totalVentas.toStringAsFixed(2)}'
+                                      : _mascaraImporte(totalVentas),
                                   icono: Icons.shopping_bag_outlined,
                                 ),
                               ),
@@ -588,7 +633,9 @@ class HomeScreen extends StatelessWidget {
                               Expanded(
                                 child: _MiniIndicador(
                                   titulo: 'Dinero cobrado',
-                                  valor: '\$${totalCobrado.toStringAsFixed(2)}',
+                                  valor: _mostrarImportes
+                                      ? '\$${totalCobrado.toStringAsFixed(2)}'
+                                      : _mascaraImporte(totalCobrado),
                                   icono: Icons.account_balance_wallet_outlined,
                                 ),
                               ),

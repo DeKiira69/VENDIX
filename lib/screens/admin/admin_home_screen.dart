@@ -27,6 +27,10 @@ class AdminHomeScreen extends StatefulWidget {
 class _AdminHomeScreenState extends State<AdminHomeScreen> {
   int _footerIndex = 0; // 0 = Inicio, 1 = Ventas, 2 = Secretarios, 3 = Más
   DateTime? _ultimoToqueAtras;
+  bool _mostrarImportes = true;
+
+  String _mascaraImporte(double monto) =>
+      monto.toStringAsFixed(2).replaceAll(RegExp(r'\d'), '*');
 
   @override
   void initState() {
@@ -305,6 +309,38 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
         ),
         const SizedBox(height: 18),
 
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Text(
+              'Resumen de hoy',
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.bold,
+                color: AppTheme.dark,
+              ),
+            ),
+            IconButton(
+              tooltip: _mostrarImportes
+                  ? 'Ocultar importes'
+                  : 'Mostrar importes',
+              visualDensity: VisualDensity.compact,
+              constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+              padding: EdgeInsets.zero,
+              color: AppTheme.violet,
+              onPressed: () => setState(
+                () => _mostrarImportes = !_mostrarImportes,
+              ),
+              icon: Icon(
+                _mostrarImportes
+                    ? Icons.visibility_outlined
+                    : Icons.visibility_off_outlined,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+
         // KPIs en Grid 2x2 calculados 100% en tiempo real desde Firestore
         ValueListenableBuilder<int>(
           valueListenable: ClientService.sessionVersion,
@@ -412,8 +448,9 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                             Expanded(
                               child: _buildMetricCard(
                                 titulo: 'Total Vendido Hoy',
-                                valor:
-                                    '\$${totalVendidoHoy.toStringAsFixed(2)}',
+                                valor: _mostrarImportes
+                                    ? '\$${totalVendidoHoy.toStringAsFixed(2)}'
+                                    : _mascaraImporte(totalVendidoHoy),
                                 colorValor: AppTheme.dark,
                               ),
                             ),
@@ -433,7 +470,9 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                             Expanded(
                               child: _buildMetricCard(
                                 titulo: 'Cobrado (Efectivo/Transf)',
-                                valor: '\$${cobradoHoy.toStringAsFixed(2)}',
+                                valor: _mostrarImportes
+                                    ? '\$${cobradoHoy.toStringAsFixed(2)}'
+                                    : _mascaraImporte(cobradoHoy),
                                 colorValor: AppTheme.green,
                               ),
                             ),
@@ -441,7 +480,9 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                             Expanded(
                               child: _buildMetricCard(
                                 titulo: 'Por Cobrar',
-                                valor: '\$${porCobrar.toStringAsFixed(2)}',
+                                valor: _mostrarImportes
+                                    ? '\$${porCobrar.toStringAsFixed(2)}'
+                                    : _mascaraImporte(porCobrar),
                                 colorValor: const Color(0xFFD84A75),
                               ),
                             ),
