@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import '../../../models/chat_model.dart';
+import '../../../services/chat_service.dart';
 import '../../../services/gemini_service.dart';
+import 'client_store_chat_panel.dart';
 
 /// Modelo de datos para los mensajes del chat
 class ChatMessageMock {
@@ -14,102 +17,193 @@ class ChatMessageMock {
   });
 }
 
-/// Botón Flotante (FAB) estilizado para abrir el Asistente Virtual
-class ClientChatbotFAB extends StatelessWidget {
+/// Botón Flotante (FAB) estilizado para abrir el Asistente Virtual y el Chat con el emprendimiento
+class ClientChatbotFAB extends StatefulWidget {
   const ClientChatbotFAB({super.key});
 
   static const Color violetaPrincipal = Color(0xFF6C4AB6);
   static const Color violetaClaro = Color(0xFF9A69C6);
 
   @override
+  State<ClientChatbotFAB> createState() => _ClientChatbotFABState();
+}
+
+class _ClientChatbotFABState extends State<ClientChatbotFAB> {
+  Future<ContextoChatCliente?>? _contextoChatFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _contextoChatFuture = ChatService.resolverContextoChatCliente();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(30),
-        gradient: const LinearGradient(
-          colors: [violetaPrincipal, violetaClaro],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: violetaPrincipal.withValues(alpha: 0.38),
-            blurRadius: 18,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(30),
-          onTap: () => ClientChatbotSheet.show(context),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
+    return FutureBuilder<ContextoChatCliente?>(
+      future: _contextoChatFuture,
+      builder: (context, ctxSnap) {
+        final chatId = ctxSnap.data?.chatId ?? '';
+        return StreamBuilder<int>(
+          stream: chatId.isNotEmpty
+              ? ChatService.streamNoLeidosCliente(chatId)
+              : Stream.value(0),
+          builder: (context, unreadSnap) {
+            final noLeidos = unreadSnap.data ?? 0;
+            return Stack(
+              clipBehavior: Clip.none,
               children: [
-                Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(4),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.2),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.auto_awesome_rounded,
-                        color: Colors.white,
-                        size: 20,
-                      ),
+                Container(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(30),
+                    gradient: const LinearGradient(
+                      colors: [
+                        ClientChatbotFAB.violetaPrincipal,
+                        ClientChatbotFAB.violetaClaro,
+                      ],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
                     ),
-                    Positioned(
-                      right: -1,
-                      top: -1,
-                      child: Container(
-                        width: 8,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF15966B),
-                          shape: BoxShape.circle,
-                          border: Border.all(color: Colors.white, width: 1.5),
+                    boxShadow: [
+                      BoxShadow(
+                        color: ClientChatbotFAB.violetaPrincipal
+                            .withValues(alpha: 0.38),
+                        blurRadius: 18,
+                        offset: const Offset(0, 8),
+                      ),
+                    ],
+                  ),
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(30),
+                      onTap: () => ClientChatbotSheet.show(
+                        context,
+                        initialTab: noLeidos > 0 ? 1 : 0,
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 12,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(4),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withValues(alpha: 0.2),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const Icon(
+                                    Icons.auto_awesome_rounded,
+                                    color: Colors.white,
+                                    size: 20,
+                                  ),
+                                ),
+                                Positioned(
+                                  right: -1,
+                                  top: -1,
+                                  child: Container(
+                                    width: 8,
+                                    height: 8,
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFF15966B),
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: Colors.white,
+                                        width: 1.5,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(width: 10),
+                            const Text(
+                              'Asistente Vendix',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 13,
+                                letterSpacing: 0.2,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
-                  ],
-                ),
-                const SizedBox(width: 10),
-                const Text(
-                  'Asistente Vendix',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 13,
-                    letterSpacing: 0.2,
                   ),
                 ),
+                if (noLeidos > 0)
+                  Positioned(
+                    top: -6,
+                    right: -4,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      constraints: const BoxConstraints(
+                        minWidth: 20,
+                        minHeight: 20,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE03E7D),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: Colors.white, width: 1.8),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.18),
+                            blurRadius: 6,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        noLeidos > 99 ? '99+' : '$noLeidos',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ),
               ],
-            ),
-          ),
-        ),
-      ),
+            );
+          },
+        );
+      },
     );
   }
 }
 
-/// Bottom Sheet modal interactivo del Chatbot conectado a Gemini y Firebase
+/// Bottom Sheet modal interactivo del Chatbot conectado a Gemini y Firebase,
+/// con pestaña integrada de Chat en tiempo real con el emprendimiento.
 class ClientChatbotSheet extends StatefulWidget {
-  const ClientChatbotSheet({super.key});
+  /// 0 = Asistente Vendix (Gemini AI), 1 = Chat con el emprendimiento
+  final int initialTab;
+
+  const ClientChatbotSheet({
+    super.key,
+    this.initialTab = 0,
+  });
 
   /// Abre el modal con las dimensiones y diseño solicitados
-  static Future<void> show(BuildContext context) {
+  static Future<void> show(
+    BuildContext context, {
+    int initialTab = 0,
+  }) {
     return showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       barrierColor: Colors.black.withValues(alpha: 0.45),
-      builder: (_) => const ClientChatbotSheet(),
+      builder: (_) => ClientChatbotSheet(initialTab: initialTab),
     );
   }
 
@@ -131,6 +225,11 @@ class _ClientChatbotSheetState extends State<ClientChatbotSheet> {
   bool _escribiendoBot = false;
   ContextoClienteChatbot _contexto = ContextoClienteChatbot.vacio();
 
+  // Estado para alternar entre Asistente Vendix (0) y Chat con el emprendimiento (1)
+  int _tabActual = 0;
+  ContextoChatCliente? _contextoChat;
+  bool _cargandoContextoChat = true;
+
   /// Historial de mensajes en memoria durante la sesión del chat
   final List<ChatMessageMock> _mensajes = [
     const ChatMessageMock(
@@ -151,6 +250,7 @@ class _ClientChatbotSheetState extends State<ClientChatbotSheet> {
   @override
   void initState() {
     super.initState();
+    _tabActual = widget.initialTab == 1 ? 1 : 0;
     _textController.addListener(() {
       final tieneTexto = _textController.text.trim().isNotEmpty;
       if (tieneTexto != _puedeEnviar) {
@@ -159,6 +259,16 @@ class _ClientChatbotSheetState extends State<ClientChatbotSheet> {
     });
 
     _cargarContextoFirebase();
+    _cargarContextoChat();
+  }
+
+  Future<void> _cargarContextoChat() async {
+    final ctx = await ChatService.resolverContextoChatCliente();
+    if (!mounted) return;
+    setState(() {
+      _contextoChat = ctx;
+      _cargandoContextoChat = false;
+    });
   }
 
   /// Carga en tiempo real los datos del cliente desde Firebase
@@ -299,35 +409,55 @@ class _ClientChatbotSheetState extends State<ClientChatbotSheet> {
                   // 1. Barra de arrastre (Drag handle)
                   _buildDragHandle(),
 
-                  // 2. Header moderno y limpio
+                  // 2. Header moderno y limpio con selector Asistente Vendix | Chat
                   _buildHeader(context),
 
                   const Divider(height: 1, thickness: 1, color: bordeColor),
 
-                  // 3. Área de historial de chat
+                  // 3. Contenido según la pestaña activa (preserva el estado de Gemini y Chat)
                   Expanded(
-                    child: Container(
-                      color: fondoGris,
-                      child: ListView.builder(
-                        controller: _scrollController,
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-                        itemCount: _mensajes.length + (_escribiendoBot ? 1 : 0),
-                        itemBuilder: (context, index) {
-                          if (index == _mensajes.length && _escribiendoBot) {
-                            return _buildBurbujaPensando();
-                          }
-                          final mensaje = _mensajes[index];
-                          return _buildBurbuja(mensaje);
-                        },
-                      ),
+                    child: IndexedStack(
+                      index: _tabActual,
+                      children: [
+                        // Pestaña 0: Asistente Vendix (Gemini AI) intacto
+                        Column(
+                          children: [
+                            Expanded(
+                              child: Container(
+                                color: fondoGris,
+                                child: ListView.builder(
+                                  controller: _scrollController,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                    vertical: 16,
+                                  ),
+                                  itemCount: _mensajes.length +
+                                      (_escribiendoBot ? 1 : 0),
+                                  itemBuilder: (context, index) {
+                                    if (index == _mensajes.length &&
+                                        _escribiendoBot) {
+                                      return _buildBurbujaPensando();
+                                    }
+                                    final mensaje = _mensajes[index];
+                                    return _buildBurbuja(mensaje);
+                                  },
+                                ),
+                              ),
+                            ),
+                            _buildSugerencias(),
+                            _buildInputArea(),
+                          ],
+                        ),
+
+                        // Pestaña 1: Chat en tiempo real con el emprendimiento
+                        ClientStoreChatPanel(
+                          contexto: _contextoChat,
+                          cargandoContexto: _cargandoContextoChat,
+                          estaVisible: _tabActual == 1,
+                        ),
+                      ],
                     ),
                   ),
-
-                  // 4. Barra de sugerencias rápidas (Chips)
-                  _buildSugerencias(),
-
-                  // 5. Input de texto fijo inferior con botón de envío
-                  _buildInputArea(),
                 ],
               ),
             ),
@@ -352,95 +482,248 @@ class _ClientChatbotSheetState extends State<ClientChatbotSheet> {
   }
 
   Widget _buildHeader(BuildContext context) {
+    final esChat = _tabActual == 1;
+    final nombreTienda = _contextoChat?.nombreEmprendimiento.isNotEmpty == true
+        ? _contextoChat!.nombreEmprendimiento
+        : _contexto.nombreTienda;
+    final chatId = _contextoChat?.chatId ?? '';
+
     return Padding(
-      padding: const EdgeInsets.fromLTRB(18, 6, 18, 12),
-      child: Row(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          // Avatar con degradado e indicador activo
-          Stack(
-            clipBehavior: Clip.none,
+          Row(
             children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [violeta, rosa],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
+              // Avatar con degradado e indicador activo
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [violeta, rosa],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      borderRadius: BorderRadius.circular(14),
+                      boxShadow: [
+                        BoxShadow(
+                          color: violeta.withValues(alpha: 0.25),
+                          blurRadius: 10,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Icon(
+                      esChat
+                          ? Icons.chat_bubble_rounded
+                          : Icons.auto_awesome_rounded,
+                      color: Colors.white,
+                      size: 20,
+                    ),
                   ),
-                  borderRadius: BorderRadius.circular(15),
-                  boxShadow: [
-                    BoxShadow(
-                      color: violeta.withValues(alpha: 0.25),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
+                  Positioned(
+                    bottom: -1,
+                    right: -1,
+                    child: Container(
+                      width: 11,
+                      height: 11,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF15966B),
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white, width: 2),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(width: 12),
+              // Título y subtítulo dinámico según la pestaña
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      esChat
+                          ? nombreTienda
+                          : 'Asistente Vendix (Gemini AI)',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.bold,
+                        color: oscuro,
+                        letterSpacing: -0.2,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      esChat
+                          ? 'Chat directo con tu emprendimiento'
+                          : 'En línea • Conectado a Firebase',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        color: Color(0xFF15966B),
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
                   ],
                 ),
-                child: const Icon(
-                  Icons.auto_awesome_rounded,
-                  color: Colors.white,
-                  size: 22,
-                ),
               ),
-              Positioned(
-                bottom: -1,
-                right: -1,
-                child: Container(
-                  width: 12,
-                  height: 12,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF15966B),
-                    shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: 2),
+              // Botón cerrar
+              Container(
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF0ECF5),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: IconButton(
+                  icon: const Icon(
+                    Icons.close_rounded,
+                    size: 20,
+                    color: Color(0xFF5E546C),
                   ),
+                  constraints:
+                      const BoxConstraints(minWidth: 36, minHeight: 36),
+                  padding: EdgeInsets.zero,
+                  onPressed: () => Navigator.pop(context),
+                  tooltip: 'Cerrar panel',
                 ),
               ),
             ],
           ),
-          const SizedBox(width: 12),
-          // Títulos del Bot
-          const Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Asistente Vendix (Gemini AI)',
-                  style: TextStyle(
-                    fontSize: 15.5,
-                    fontWeight: FontWeight.bold,
-                    color: oscuro,
-                    letterSpacing: -0.2,
-                  ),
-                ),
-                SizedBox(height: 2),
-                Text(
-                  'En línea • Conectado a Firebase',
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    color: Color(0xFF15966B),
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          // Botón cerrar
+          const SizedBox(height: 10),
+          // Selector segmentado: [Asistente Vendix | Chat]
           Container(
+            padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
-              color: const Color(0xFFF0ECF5),
-              borderRadius: BorderRadius.circular(12),
+              color: const Color(0xFFF3EFF8),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: bordeColor),
             ),
-            child: IconButton(
-              icon: const Icon(Icons.close_rounded, size: 20, color: Color(0xFF5E546C)),
-              constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-              padding: EdgeInsets.zero,
-              onPressed: () => Navigator.pop(context),
-              tooltip: 'Cerrar chat',
+            child: StreamBuilder<int>(
+              stream: chatId.isNotEmpty
+                  ? ChatService.streamNoLeidosCliente(chatId)
+                  : Stream.value(0),
+              builder: (context, unreadSnap) {
+                final noLeidos = unreadSnap.data ?? 0;
+                return Row(
+                  children: [
+                    Expanded(
+                      child: _buildSegmentTab(
+                        activo: _tabActual == 0,
+                        icono: Icons.auto_awesome_rounded,
+                        etiqueta: 'Asistente Vendix',
+                        onTap: () => setState(() => _tabActual = 0),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: _buildSegmentTab(
+                        activo: _tabActual == 1,
+                        icono: Icons.chat_bubble_outline_rounded,
+                        etiqueta: 'Chat',
+                        badge: _tabActual == 1 ? 0 : noLeidos,
+                        onTap: () {
+                          FocusScope.of(context).unfocus();
+                          setState(() => _tabActual = 1);
+                        },
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildSegmentTab({
+    required bool activo,
+    required IconData icono,
+    required String etiqueta,
+    required VoidCallback onTap,
+    int badge = 0,
+  }) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(11),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
+          decoration: BoxDecoration(
+            gradient: activo
+                ? const LinearGradient(
+                    colors: [violeta, violetaGradiente],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  )
+                : null,
+            color: activo ? null : Colors.transparent,
+            borderRadius: BorderRadius.circular(11),
+            boxShadow: activo
+                ? [
+                    BoxShadow(
+                      color: violeta.withValues(alpha: 0.25),
+                      blurRadius: 6,
+                      offset: const Offset(0, 2),
+                    ),
+                  ]
+                : null,
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                icono,
+                size: 16,
+                color: activo ? Colors.white : const Color(0xFF6B617A),
+              ),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  etiqueta,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: activo ? FontWeight.w700 : FontWeight.w600,
+                    color: activo ? Colors.white : const Color(0xFF6B617A),
+                  ),
+                ),
+              ),
+              if (badge > 0) ...[
+                const SizedBox(width: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 1.5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE03E7D),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    badge > 99 ? '99+' : '$badge',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }

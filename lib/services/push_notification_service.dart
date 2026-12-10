@@ -227,4 +227,42 @@ class PushNotificationService {
       );
     } catch (_) {}
   }
+
+  /// Evento 5: Nuevo mensaje en el chat interno (clienta <-> emprendedor/secretarios).
+  /// Excluye explícitamente al usuario autenticado actual para evitar auto-notificaciones.
+  static Future<void> notificarMensajeChat({
+    required List<String> destinatarioUids,
+    required String chatId,
+    required String adminId,
+    required String clienteUid,
+    required String emisorNombre,
+    required String emisorRol,
+    required String titulo,
+    required String mensaje,
+  }) async {
+    try {
+      final emisorActual = FirebaseAuth.instance.currentUser?.uid.trim() ?? '';
+      final destinos = destinatarioUids
+          .map((e) => e.trim())
+          .where((e) => e.isNotEmpty && e != emisorActual)
+          .toSet()
+          .toList();
+      if (destinos.isEmpty) return;
+
+      await enviarPushGenerica(
+        tipoEvento: 'chat_mensaje',
+        destinatarioUids: destinos,
+        titulo: titulo,
+        mensaje: mensaje,
+        data: {
+          'tipo': 'chat_mensaje',
+          'chatId': chatId,
+          'adminId': adminId,
+          'clienteUid': clienteUid,
+          'emisorNombre': emisorNombre,
+          'emisorRol': emisorRol,
+        },
+      );
+    } catch (_) {}
+  }
 }

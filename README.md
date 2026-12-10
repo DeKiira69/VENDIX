@@ -18,17 +18,19 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/DeKiira69/VENDIX/releases/download/v1.5.2/VENDIX_release.apk">
-    <img src="https://img.shields.io/badge/📲_Descargar_APK-v1.5.2-00C853?style=for-the-badge&logo=android&logoColor=white" alt="Descargar APK" />
+  <a href="https://github.com/DeKiira69/VENDIX/releases/download/v1.5.3/VENDIX_release.apk">
+    <img src="https://img.shields.io/badge/📲_Descargar_APK-v1.5.3-00C853?style=for-the-badge&logo=android&logoColor=white" alt="Descargar APK" />
   </a>
 </p>
 
 ---
 
-## 🆕 Novedades de la versión v1.5.2
+## 🆕 Novedades de la versión v1.5.3
 
-- **Aislamiento estricto del catálogo por emprendimiento (`adminId`):** Corrección de filtrado y guardado en catálogo, ventas rápidas, selección de clientes, reportes (Excel/PDF) y asistente Gemini para que cada tienda administre exclusivamente sus propios productos sin mezclarse con otros emprendimientos.
-- **Catálogo multipropósito («Prendas» → «Productos»):** Actualización integral de la terminología en toda la interfaz de usuario, modales y reportes para soportar cualquier tipo de emprendimiento, conservando intacta la estructura interna de base de datos.
+- **Chat interno en tiempo real (`chats/{adminId}_{clienteUid}`):** Conversación compartida entre la clienta, el emprendedor y los secretarios activos autorizados, diferenciando roles y contadores de mensajes no leídos.
+- **Burbuja unificada en Cliente (`ClientChatbotSheet`):** Pestañas segmentadas para alternar entre **Asistente Vendix (IA)** y **Chat** directo con el emprendimiento.
+- **Notificaciones Push de Chat y Enrutamiento:** Evento `notificarMensajeChat` en `PushNotificationService`, `ChatNotificationRouter` (`navigatorKey` en `MaterialApp`), más reglas `firestore.rules` y `functions/`.
+- **Mantiene todo lo de `v1.5.2`:** Aislamiento estricto del catálogo por `adminId`, terminología «Productos» y modo privacidad ("ojito").
 
 ---
 

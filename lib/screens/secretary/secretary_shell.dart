@@ -8,6 +8,9 @@ import 'quick_sales_screen.dart';
 import 'clients_screen.dart';
 import 'statistics_screen.dart';
 import 'more_screen.dart';
+import '../chat/store_chats_list_screen.dart';
+import '../../models/chat_model.dart';
+import '../../services/chat_service.dart';
 import '../../services/client_service.dart';
 import '../../theme/app_theme.dart';
 
@@ -151,7 +154,7 @@ class _SecretaryShellState extends State<SecretaryShell> {
   }
 
   void cambiarPantalla(int indice) {
-    if (indice < 0 || indice > 4) return;
+    if (indice < 0 || indice > 5) return;
 
     setState(() {
       _indiceActual = indice;
@@ -164,11 +167,17 @@ class _SecretaryShellState extends State<SecretaryShell> {
       HomeScreen(
         alAbrirVentas: () => cambiarPantalla(1),
         alAbrirClientes: () => cambiarPantalla(2),
-        alAbrirEstadisticas: () => cambiarPantalla(3),
-        alAbrirMas: () => cambiarPantalla(4),
+        alAbrirEstadisticas: () => cambiarPantalla(4),
+        alAbrirMas: () => cambiarPantalla(5),
       ),
       QuickSalesScreen(onVolver: () => cambiarPantalla(0)),
       ClientsScreen(onVolver: () => cambiarPantalla(0)),
+      StoreChatsListScreen(
+        rolUsuario: ChatRol.secretario,
+        nombreEmprendimiento:
+            ClientService.activeSecretaryNombreEmprendimiento ?? '',
+        esPestana: true,
+      ),
       StatisticsScreen(onVolver: () => cambiarPantalla(0)),
       const MoreScreen(),
     ];
@@ -205,34 +214,69 @@ class _SecretaryShellState extends State<SecretaryShell> {
       child: Scaffold(
         backgroundColor: AppTheme.background,
         body: IndexedStack(index: _indiceActual, children: pantallas),
-        bottomNavigationBar: BottomNavigationBar(
-          currentIndex: _indiceActual,
-          onTap: cambiarPantalla,
-          type: BottomNavigationBarType.fixed,
-          backgroundColor: Colors.white,
-          selectedItemColor: AppTheme.violet,
-          unselectedItemColor: AppTheme.muted,
-          selectedFontSize: 10,
-          unselectedFontSize: 10,
-          items: const [
-            BottomNavigationBarItem(
-              icon: Icon(Icons.home_outlined),
-              label: 'Inicio',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.receipt_long_outlined),
-              label: 'Ventas',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.people_outline),
-              label: 'Clientas',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.bar_chart_outlined),
-              label: 'Estadísticas',
-            ),
-            BottomNavigationBarItem(icon: Icon(Icons.more_horiz), label: 'Más'),
-          ],
+        bottomNavigationBar: ValueListenableBuilder<int>(
+          valueListenable: ClientService.sessionVersion,
+          builder: (context, _, _) {
+            final adminIdActivo = ClientService.activeAdminId;
+            return StreamBuilder<int>(
+              stream: adminIdActivo.isNotEmpty
+                  ? ChatService.streamTotalNoLeidosEmprendimiento(adminIdActivo)
+                  : Stream.value(0),
+              builder: (context, unreadSnap) {
+                final noLeidos = unreadSnap.data ?? 0;
+                final chatIcon = noLeidos > 0
+                    ? Badge(
+                        backgroundColor: const Color(0xFFE03E7D),
+                        label: Text(
+                          noLeidos > 99 ? '99+' : '$noLeidos',
+                          style: const TextStyle(
+                            fontSize: 9,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        child: const Icon(Icons.chat_bubble_outline_rounded),
+                      )
+                    : const Icon(Icons.chat_bubble_outline_rounded);
+
+                return BottomNavigationBar(
+                  currentIndex: _indiceActual,
+                  onTap: cambiarPantalla,
+                  type: BottomNavigationBarType.fixed,
+                  backgroundColor: Colors.white,
+                  selectedItemColor: AppTheme.violet,
+                  unselectedItemColor: AppTheme.muted,
+                  selectedFontSize: 10,
+                  unselectedFontSize: 10,
+                  items: [
+                    const BottomNavigationBarItem(
+                      icon: Icon(Icons.home_outlined),
+                      label: 'Inicio',
+                    ),
+                    const BottomNavigationBarItem(
+                      icon: Icon(Icons.receipt_long_outlined),
+                      label: 'Ventas',
+                    ),
+                    const BottomNavigationBarItem(
+                      icon: Icon(Icons.people_outline),
+                      label: 'Clientas',
+                    ),
+                    BottomNavigationBarItem(
+                      icon: chatIcon,
+                      label: 'Chat',
+                    ),
+                    const BottomNavigationBarItem(
+                      icon: Icon(Icons.bar_chart_outlined),
+                      label: 'Stats',
+                    ),
+                    const BottomNavigationBarItem(
+                      icon: Icon(Icons.more_horiz),
+                      label: 'Más',
+                    ),
+                  ],
+                );
+              },
+            );
+          },
         ),
       ),
     );

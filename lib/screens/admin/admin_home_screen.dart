@@ -5,12 +5,15 @@ import 'package:flutter/services.dart';
 
 import '../../theme/app_theme.dart';
 import '../../models/administrador_model.dart';
+import '../../models/chat_model.dart';
+import '../chat/store_chats_list_screen.dart';
 import '../secretary/quick_sales_screen.dart';
 import '../secretary/clients_screen.dart';
 import '../secretary/clothing_prices_screen.dart';
 import '../secretary/statistics_screen.dart';
 import 'admin_more_screen.dart';
 import 'admin_profile_screen.dart';
+import '../../services/chat_service.dart';
 import '../../services/client_service.dart';
 import '../../services/perfil_foto_service.dart';
 import '../../widgets/store_location_map.dart';
@@ -25,7 +28,7 @@ class AdminHomeScreen extends StatefulWidget {
 }
 
 class _AdminHomeScreenState extends State<AdminHomeScreen> {
-  int _footerIndex = 0; // 0 = Inicio, 1 = Ventas, 2 = Secretarios, 3 = Más
+  int _footerIndex = 0; // 0 = Inicio, 1 = Ventas, 2 = Chat, 3 = Secretarios, 4 = Perfil / Más
   DateTime? _ultimoToqueAtras;
   bool _mostrarImportes = true;
 
@@ -101,6 +104,14 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
               : _footerIndex == 1
               ? const QuickSalesScreen()
               : _footerIndex == 2
+              ? StoreChatsListScreen(
+                  adminId: widget.admin.id,
+                  rolUsuario: ChatRol.admin,
+                  nombreUsuario: widget.admin.nombreCompleto,
+                  nombreEmprendimiento: widget.admin.nombreEmprendimiento,
+                  esPestana: true,
+                )
+              : _footerIndex == 3
               ? AdminMoreScreen(admin: widget.admin)
               : AdminProfileScreen(admin: widget.admin),
         ),
@@ -115,35 +126,69 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
               ),
             ],
           ),
-          child: NavigationBar(
-            backgroundColor: Colors.white,
-            indicatorColor: const Color(0xFFF0E8FC),
-            selectedIndex: _footerIndex,
-            onDestinationSelected: (indice) {
-              setState(() => _footerIndex = indice);
+          child: StreamBuilder<int>(
+            stream: ChatService.streamTotalNoLeidosEmprendimiento(
+              widget.admin.id,
+            ),
+            builder: (context, unreadSnap) {
+              final noLeidos = unreadSnap.data ?? 0;
+              Widget iconoChat(bool seleccionado) {
+                final icon = Icon(
+                  seleccionado
+                      ? Icons.chat_bubble_rounded
+                      : Icons.chat_bubble_outline_rounded,
+                  color: seleccionado ? AppTheme.violet : null,
+                );
+                if (noLeidos <= 0) return icon;
+                return Badge(
+                  backgroundColor: const Color(0xFFE03E7D),
+                  label: Text(
+                    noLeidos > 99 ? '99+' : '$noLeidos',
+                    style: const TextStyle(
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  child: icon,
+                );
+              }
+
+              return NavigationBar(
+                backgroundColor: Colors.white,
+                indicatorColor: const Color(0xFFF0E8FC),
+                selectedIndex: _footerIndex,
+                onDestinationSelected: (indice) {
+                  setState(() => _footerIndex = indice);
+                },
+                destinations: [
+                  const NavigationDestination(
+                    icon: Icon(Icons.home_outlined),
+                    selectedIcon: Icon(Icons.home, color: AppTheme.violet),
+                    label: 'Inicio',
+                  ),
+                  const NavigationDestination(
+                    icon: Icon(Icons.flash_on_outlined),
+                    selectedIcon: Icon(Icons.flash_on, color: AppTheme.violet),
+                    label: 'Ventas',
+                  ),
+                  NavigationDestination(
+                    icon: iconoChat(false),
+                    selectedIcon: iconoChat(true),
+                    label: 'Chat',
+                  ),
+                  const NavigationDestination(
+                    icon: Icon(Icons.badge_outlined),
+                    selectedIcon: Icon(Icons.badge, color: AppTheme.violet),
+                    label: 'Equipo',
+                  ),
+                  const NavigationDestination(
+                    icon: Icon(Icons.person_outline),
+                    selectedIcon: Icon(Icons.person, color: AppTheme.violet),
+                    label: 'Perfil',
+                  ),
+                ],
+              );
             },
-            destinations: const [
-              NavigationDestination(
-                icon: Icon(Icons.home_outlined),
-                selectedIcon: Icon(Icons.home, color: AppTheme.violet),
-                label: 'Inicio',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.flash_on_outlined),
-                selectedIcon: Icon(Icons.flash_on, color: AppTheme.violet),
-                label: 'Ventas Live',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.badge_outlined),
-                selectedIcon: Icon(Icons.badge, color: AppTheme.violet),
-                label: 'Secretarios',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.person_outline),
-                selectedIcon: Icon(Icons.person, color: AppTheme.violet),
-                label: 'Perfil / Más',
-              ),
-            ],
           ),
         ),
       ),
@@ -219,8 +264,85 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                 ],
               ),
             ),
+            StreamBuilder<int>(
+              stream: ChatService.streamTotalNoLeidosEmprendimiento(
+                widget.admin.id,
+              ),
+              builder: (context, unreadSnap) {
+                final noLeidos = unreadSnap.data ?? 0;
+                return Padding(
+                  padding: const EdgeInsets.only(right: 10),
+                  child: InkWell(
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => StoreChatsListScreen(
+                            adminId: widget.admin.id,
+                            rolUsuario: ChatRol.admin,
+                            nombreUsuario: widget.admin.nombreCompleto,
+                            nombreEmprendimiento:
+                                widget.admin.nombreEmprendimiento,
+                          ),
+                        ),
+                      );
+                    },
+                    borderRadius: BorderRadius.circular(14),
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(9),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF0E9FC),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Icon(
+                            Icons.chat_bubble_outline_rounded,
+                            size: 19,
+                            color: AppTheme.violet,
+                          ),
+                        ),
+                        if (noLeidos > 0)
+                          Positioned(
+                            top: -5,
+                            right: -5,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 5,
+                                vertical: 1.5,
+                              ),
+                              constraints: const BoxConstraints(
+                                minWidth: 18,
+                                minHeight: 18,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFE03E7D),
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: Colors.white,
+                                  width: 1.5,
+                                ),
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                noLeidos > 99 ? '99+' : '$noLeidos',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
             InkWell(
-              onTap: () => setState(() => _footerIndex = 3),
+              onTap: () => setState(() => _footerIndex = 4),
               borderRadius: BorderRadius.circular(20),
               child: StreamBuilder<String?>(
                 stream: PerfilFotoService.fotoStream(widget.admin.id),
@@ -541,6 +663,110 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
         ),
         const SizedBox(height: 12),
 
+        StreamBuilder<int>(
+          stream: ChatService.streamTotalNoLeidosEmprendimiento(
+            widget.admin.id,
+          ),
+          builder: (context, unreadSnap) {
+            final noLeidos = unreadSnap.data ?? 0;
+            return Container(
+              margin: const EdgeInsets.only(bottom: 10),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: noLeidos > 0
+                      ? AppTheme.violet.withValues(alpha: 0.45)
+                      : AppTheme.border,
+                  width: noLeidos > 0 ? 1.3 : 1,
+                ),
+              ),
+              child: ListTile(
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => StoreChatsListScreen(
+                        adminId: widget.admin.id,
+                        rolUsuario: ChatRol.admin,
+                        nombreUsuario: widget.admin.nombreCompleto,
+                        nombreEmprendimiento:
+                            widget.admin.nombreEmprendimiento,
+                      ),
+                    ),
+                  );
+                },
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 4,
+                ),
+                leading: Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF3ECFC),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(
+                    Icons.forum_outlined,
+                    color: AppTheme.violet,
+                    size: 20,
+                  ),
+                ),
+                title: const Text(
+                  'Mensajes de Clientas',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 13.5,
+                    color: AppTheme.dark,
+                  ),
+                ),
+                subtitle: Text(
+                  noLeidos > 0
+                      ? '$noLeidos mensaje${noLeidos == 1 ? '' : 's'} sin leer'
+                      : 'Chat en vivo compartido con tu equipo',
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: noLeidos > 0 ? AppTheme.violet : AppTheme.muted,
+                    fontWeight:
+                        noLeidos > 0 ? FontWeight.w600 : FontWeight.w400,
+                  ),
+                ),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (noLeidos > 0) ...[
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 2.5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFE03E7D),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          noLeidos > 99 ? '99+' : '$noLeidos',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                    ],
+                    const Icon(
+                      Icons.arrow_forward_ios,
+                      size: 14,
+                      color: AppTheme.muted,
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+
         _buildQuickAccessTile(
           icon: Icons.people_outline,
           iconBg: const Color(0xFFF0E9FC),
@@ -592,7 +818,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
           ),
           child: ListTile(
             onTap: () {
-              setState(() => _footerIndex = 2);
+              setState(() => _footerIndex = 3);
             },
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 14,

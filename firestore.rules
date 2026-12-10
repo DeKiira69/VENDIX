@@ -1,0 +1,203 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Funciones auxiliares seguras para el Chat Interno (sin errores por campos ausentes o docs nuevos)
+    function isEmprendedorDeTienda(adminId) {
+      return isAuthenticated() && adminId is string && adminId.size() > 0 && (
+        adminId == request.auth.uid ||
+        (
+          exists(/databases/$(database)/documents/Administradores/$(adminId)) &&
+          (
+            get(/databases/$(database)/documents/Administradores/$(adminId)).data.get('uid', '') == request.auth.uid ||
+            get(/databases/$(database)/documents/Administradores/$(adminId)).data.get('firebaseUid', '') == request.auth.uid
+          )
+        )
+      );
+    }
+
+    function isSecretarioAutorizadoDeTienda(adminId) {
+      return isAuthenticated() && adminId is string && adminId.size() > 0 &&
+        exists(/databases/$(database)/documents/secretarios/$(request.auth.uid + '_' + adminId)) &&
+        get(/databases/$(database)/documents/secretarios/$(request.auth.uid + '_' + adminId)).data.get('aprobado', false) == true &&
+        get(/databases/$(database)/documents/secretarios/$(request.auth.uid + '_' + adminId)).data.get('estado', false) == true &&
+        !(get(/databases/$(database)/documents/secretarios/$(request.auth.uid + '_' + adminId)).data.get('estado_solicitud', '') in ['finalizado', 'renunciado', 'rechazado']);
+    }
+
+    function puedeAccederAChatData(chatData) {
+      return isAuthenticated() && chatData != null && (
+        // 1. Participante explícito de la conversación (clienta, emprendedor o secretarios activos)
+        request.auth.uid in chatData.participantes ||
+        // 2. Clienta dueña de la conversación
+        chatData.clienteUid == request.auth.uid ||
+        // 3. Emprendedor propietario del emprendimiento
+        chatData.get('administradorUid', '') == request.auth.uid ||
+        isEmprendedorDeTienda(chatData.adminId) ||
+        // 4. Secretario autorizado y activo del mismo emprendimiento
+        isSecretarioAutorizadoDeTienda(chatData.adminId)
+      );
+    }
+
+    function puedeAccederAChatPorId(chatId) {
+      return isAuthenticated() && (
+        (
+          exists(/databases/$(database)/documents/chats/$(chatId)) &&
+          puedeAccederAChatData(get(/databases/$(database)/documents/chats/$(chatId)).data)
+        ) ||
+        (
+          !exists(/databases/$(database)/documents/chats/$(chatId)) &&
+          chatId.matches('.*_' + request.auth.uid)
+        )
+      );
+    }
+
+    // Contadores atómicos para IDs consecutivos (cliNNN, VentNNN, PagoNNN, JornNNN, COMP-NNN, etc.)
+    match /_contadores/{entidad} {
+      allow read, write: if isAuthenticated();
+    }
+
+    // Perfiles de usuario y sus subcolecciones
+    match /usuarios/{uid} {
+      allow read, write: if isAuthenticated();
+
+      // Tokens FCM exclusivos del usuario dueño de la cuenta
+      match /dispositivos/{token} {
+        allow read, write: if isAuthenticated() && request.auth.uid == uid;
+      }
+
+      match /mis_tiendas/{tiendaId} {
+        allow read, write: if isAuthenticated();
+      }
+
+      match /mis_empleos/{empleoId} {
+        allow read, write: if isAuthenticated();
+      }
+
+      // Bandeja interna de notificaciones (validación de emprendimientos, recordatorios semanales y comprobantes)
+      match /notificaciones/{notifId} {
+        allow read, write: if isAuthenticated();
+      }
+    }
+
+    // Colecciones operativas de Vendix
+    match /Administradores/{adminId} {
+      allow read, write: if isAuthenticated();
+
+      // Subcolección de reportes semanales hacia Soporte Técnico
+      match /reportes_semanales/{reporteId} {
+        allow read, write: if isAuthenticated();
+      }
+    }
+
+    // Módulo de Soporte Técnico (Superadministrador) y auditoría de validaciones
+    match /soporte_tecnico/{uid} {
+      allow read, write: if isAuthenticated();
+    }
+
+    match /validaciones_emprendimientos/{adminId} {
+      allow read, write: if isAuthenticated();
+
+      match /historial/{historialId} {
+        allow read, write: if isAuthenticated();
+      }
+    }
+
+    // Módulo de Comprobantes de Pago (Mis comprobantes / Revisión de negocio)
+    match /comprobantes_pago/{comprobanteId} {
+      allow read, write: if isAuthenticated();
+    }
+
+    match /secretarios/{secreId} {
+      allow read, write: if isAuthenticated();
+    }
+
+    match /clientes/{clienteId} {
+      allow read, write: if isAuthenticated();
+    }
+
+    match /prendas/{prendaId} {
+      allow read, write: if isAuthenticated();
+    }
+
+    match /compras/{compraId} {
+      allow read, write: if isAuthenticated();
+    }
+
+    match /pagos/{pagoId} {
+      allow read, write: if isAuthenticated();
+    }
+
+    match /fotos_perfil/{usuarioId} {
+      allow read, write: if isAuthenticated();
+    }
+
+    // Jornadas en vivo y bitácora privada de notificaciones enviadas (solo Admin SDK)
+    match /jornadas/{jornadaId} {
+      allow read, write: if isAuthenticated();
+
+      match /notificaciones_enviadas/{clienteId} {
+        allow read, write: if false;
+      }
+    }
+
+    // Eventos de finalización de registro de prendas en QuickSalesScreen
+    match /ventas_finalizadas/{loteId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() &&
+                    request.resource.data.registradoPorId == request.auth.uid;
+      allow update, delete: if false;
+
+      match /notificaciones_enviadas/{clienteId} {
+        allow read, write: if false;
+      }
+    }
+
+    // Módulo de Chat Interno (Clientas <-> Emprendedor y Secretarios autorizados)
+    match /chats/{chatId} {
+      // `get` permite escuchar el chat aunque aún no exista el primer mensaje
+      allow get: if isAuthenticated() && (
+        resource == null ||
+        puedeAccederAChatData(resource.data)
+      );
+
+      // `list` restringe consultas únicamente a conversaciones autorizadas del usuario
+      allow list: if isAuthenticated() && puedeAccederAChatData(resource.data);
+
+      allow create: if isAuthenticated() &&
+        request.resource.data.get('clienteUid', '') is string &&
+        request.resource.data.get('clienteUid', '').size() > 0 &&
+        request.resource.data.get('adminId', '') is string &&
+        request.resource.data.get('adminId', '').size() > 0 &&
+        puedeAccederAChatData(request.resource.data);
+
+      allow update: if puedeAccederAChatData(resource.data) &&
+        request.resource.data.get('clienteUid', '') == resource.data.get('clienteUid', '') &&
+        request.resource.data.get('adminId', '') == resource.data.get('adminId', '');
+
+      allow delete: if false;
+
+      match /mensajes/{mensajeId} {
+        allow read: if puedeAccederAChatPorId(chatId);
+
+        allow create: if isAuthenticated() &&
+          (
+            puedeAccederAChatPorId(chatId) ||
+            puedeAccederAChatData(getAfter(/databases/$(database)/documents/chats/$(chatId)).data)
+          ) &&
+          request.resource.data.emisorId == request.auth.uid &&
+          request.resource.data.emisorRol in ['cliente', 'admin', 'secretario'] &&
+          request.resource.data.contenido is string &&
+          request.resource.data.contenido.size() > 0 &&
+          request.resource.data.contenido.size() <= 4000;
+
+        allow update: if puedeAccederAChatPorId(chatId) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['leidoPor']);
+
+        allow delete: if false;
+      }
+    }
+  }
+}

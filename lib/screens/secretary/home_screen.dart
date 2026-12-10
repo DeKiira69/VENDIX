@@ -2,9 +2,12 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../../models/chat_model.dart';
+import '../../services/chat_service.dart';
 import '../../services/client_service.dart';
 import '../../services/perfil_foto_service.dart';
 import '../../theme/app_theme.dart';
+import '../chat/store_chats_list_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   final VoidCallback alAbrirVentas;
@@ -176,6 +179,83 @@ class _HomeScreenState extends State<HomeScreen> {
                   ],
                 ),
                 actions: [
+                  if (adminId.isNotEmpty)
+                    StreamBuilder<int>(
+                      stream: ChatService.streamTotalNoLeidosEmprendimiento(
+                        adminId,
+                      ),
+                      builder: (context, unreadSnap) {
+                        final noLeidos = unreadSnap.data ?? 0;
+                        return Padding(
+                          padding: const EdgeInsets.only(right: 10),
+                          child: InkWell(
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => StoreChatsListScreen(
+                                    adminId: adminId,
+                                    rolUsuario: ChatRol.secretario,
+                                    nombreUsuario: nombreSecretario,
+                                    nombreEmprendimiento: nombreEmprendimiento,
+                                  ),
+                                ),
+                              );
+                            },
+                            borderRadius: BorderRadius.circular(14),
+                            child: Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(9),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF0E9FC),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: const Icon(
+                                    Icons.chat_bubble_outline_rounded,
+                                    size: 19,
+                                    color: AppTheme.violet,
+                                  ),
+                                ),
+                                if (noLeidos > 0)
+                                  Positioned(
+                                    top: -5,
+                                    right: -5,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 5,
+                                        vertical: 1.5,
+                                      ),
+                                      constraints: const BoxConstraints(
+                                        minWidth: 18,
+                                        minHeight: 18,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFE03E7D),
+                                        borderRadius: BorderRadius.circular(10),
+                                        border: Border.all(
+                                          color: Colors.white,
+                                          width: 1.5,
+                                        ),
+                                      ),
+                                      alignment: Alignment.center,
+                                      child: Text(
+                                        noLeidos > 99 ? '99+' : '$noLeidos',
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 9.5,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
                   Padding(
                     padding: const EdgeInsets.only(right: 16),
                     child: StreamBuilder<String?>(
@@ -596,6 +676,40 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
 
                           const SizedBox(height: 12),
+
+                          if (adminIdActivo.isNotEmpty)
+                            StreamBuilder<int>(
+                              stream:
+                                  ChatService.streamTotalNoLeidosEmprendimiento(
+                                adminIdActivo,
+                              ),
+                              builder: (context, unreadSnap) {
+                                final noLeidos = unreadSnap.data ?? 0;
+                                return _Acceso(
+                                  icono: Icons.forum_outlined,
+                                  titulo: noLeidos > 0
+                                      ? 'Mensajes de Clientas ($noLeidos)'
+                                      : 'Mensajes de Clientas',
+                                  descripcion: noLeidos > 0
+                                      ? 'Tienes mensajes pendientes por responder'
+                                      : 'Chat en vivo con las clientas del negocio',
+                                  onTap: () {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) => StoreChatsListScreen(
+                                          adminId: adminIdActivo,
+                                          rolUsuario: ChatRol.secretario,
+                                          nombreUsuario: nombreSecretario,
+                                          nombreEmprendimiento:
+                                              nombreEmprendimiento,
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                );
+                              },
+                            ),
 
                           _Acceso(
                             icono: Icons.people_outline,
