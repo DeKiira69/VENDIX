@@ -453,6 +453,151 @@ class _SupportRequestDetailScreenState
     }
   }
 
+  Future<void> _mostrarDialogoBloqueo(Map<String, dynamic> dataActual) async {
+    final motivoCtrl = TextEditingController();
+    final chips = [
+      'Incumplimiento de políticas',
+      'Falta de reportes semanales',
+      'Actividad sospechosa',
+      'Solicitud temporal del dueño',
+    ];
+
+    final confirmar = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setStateDlg) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: const Row(
+            children: [
+              Icon(Icons.block_rounded, color: Colors.red),
+              SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Bloquear cuenta',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17),
+                ),
+              ),
+            ],
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text(
+                  'El emprendimiento quedará suspendido de inmediato y ni el emprendedor ni sus secretarios podrán operar hasta que sea desbloqueado.',
+                  style: TextStyle(fontSize: 13, color: AppTheme.dark, height: 1.35),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: chips.map((c) {
+                    return ActionChip(
+                      label: Text(c, style: const TextStyle(fontSize: 11.5)),
+                      onPressed: () {
+                        motivoCtrl.text = c;
+                        setStateDlg(() {});
+                      },
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: motivoCtrl,
+                  maxLines: 3,
+                  decoration: InputDecoration(
+                    labelText: 'Motivo de bloqueo (opcional)',
+                    hintText: 'Describe brevemente la razón del bloqueo...',
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: Colors.red),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Bloquear cuenta'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    final motivo = motivoCtrl.text.trim();
+    motivoCtrl.dispose();
+    if (confirmar != true || !mounted) return;
+
+    setState(() => _procesando = true);
+    try {
+      await SupportService.bloquearEmprendimiento(
+        adminDocId: widget.adminDocId,
+        dataSolicitud: dataActual,
+        motivo: motivo,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Cuenta bloqueada correctamente.'),
+          backgroundColor: Colors.red,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      Navigator.pop(context);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error al bloquear cuenta: $e'),
+            backgroundColor: Colors.red,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _procesando = false);
+    }
+  }
+
+  Future<void> _desbloquear(Map<String, dynamic> dataActual) async {
+    setState(() => _procesando = true);
+    try {
+      await SupportService.desbloquearEmprendimiento(
+        adminDocId: widget.adminDocId,
+        dataSolicitud: dataActual,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Cuenta desbloqueada y reactivada.'),
+          backgroundColor: AppTheme.green,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      Navigator.pop(context);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error al desbloquear cuenta: $e'),
+            backgroundColor: Colors.red,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _procesando = false);
+    }
+  }
+
   Widget _badgeEstado(String estado) {
     Color bg;
     Color fg;
@@ -465,6 +610,18 @@ class _SupportRequestDetailScreenState
         fg = const Color(0xFF2E7D32);
         texto = 'Aprobado';
         icono = Icons.verified_rounded;
+        break;
+      case 'bloqueado':
+        bg = const Color(0xFFFDECEA);
+        fg = const Color(0xFFB71C1C);
+        texto = 'Bloqueado';
+        icono = Icons.block_rounded;
+        break;
+      case 'cancelado':
+        bg = const Color(0xFFECEFF1);
+        fg = const Color(0xFF546E7A);
+        texto = 'Cancelado';
+        icono = Icons.do_not_disturb_on_outlined;
         break;
       case 'requiere_actualizacion':
         bg = const Color(0xFFFFF3E0);
@@ -678,7 +835,7 @@ class _SupportRequestDetailScreenState
       ),
       body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
         stream: FirebaseFirestore.instance
-            .collection('Administradores')
+            .collection('emprendedores')
             .doc(widget.adminDocId)
             .snapshots(),
         builder: (context, snapshot) {
@@ -929,7 +1086,7 @@ class _SupportRequestDetailScreenState
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text(
-                          'Última revisión de soporte',
+                          'Última revisión de Administrador',
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.bold,
@@ -1058,6 +1215,96 @@ class _SupportRequestDetailScreenState
 
                 const SizedBox(height: 20),
 
+                if (estado == 'bloqueado') ...[
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFDECEA),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: Colors.red.withValues(alpha: 0.35),
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Row(
+                          children: [
+                            Icon(Icons.block_rounded, color: Colors.red, size: 18),
+                            SizedBox(width: 8),
+                            Text(
+                              'Cuenta bloqueada',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                color: Color(0xFFB71C1C),
+                              ),
+                            ),
+                          ],
+                        ),
+                        if ((data['motivo_bloqueo']?.toString().trim() ?? '')
+                            .isNotEmpty) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            'Motivo: ${data['motivo_bloqueo']}',
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              color: AppTheme.dark,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  SizedBox(
+                    height: 52,
+                    child: FilledButton.icon(
+                      onPressed: _procesando ? null : () => _desbloquear(data),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppTheme.green,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      icon: const Icon(Icons.lock_open_rounded),
+                      label: const Text(
+                        'Desbloquear cuenta',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 15,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                ],
+                if (estado == 'aprobado') ...[
+                  SizedBox(
+                    height: 50,
+                    child: FilledButton.icon(
+                      onPressed: _procesando
+                          ? null
+                          : () => _mostrarDialogoBloqueo(data),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: Colors.red,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      icon: const Icon(Icons.block_rounded),
+                      label: const Text(
+                        'Bloquear cuenta',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                ],
                 // 5. Botones de decisión: Aprobar, Solicitar actualización, Rechazar
                 SizedBox(
                   height: 52,

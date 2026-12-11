@@ -261,11 +261,11 @@ class ClientHomeScreen extends StatelessWidget {
     required List<String> nombres,
   }) {
     return StreamBuilder<List<Map<String, dynamic>>>(
-      stream: ClientService.compras(clienteId),
+      stream: ClientService.compras(clienteId, adminId: adminId),
       initialData: const [],
       builder: (context, comprasSnapshot) {
         return StreamBuilder<List<Map<String, dynamic>>>(
-          stream: ClientService.pagos(clienteId),
+          stream: ClientService.pagos(clienteId, adminId: adminId),
           initialData: const [],
           builder: (context, pagosSnapshot) {
             if (comprasSnapshot.hasError || pagosSnapshot.hasError) {
@@ -407,7 +407,7 @@ class ClientHomeScreen extends StatelessWidget {
                   const SizedBox(height: 14),
                   FutureBuilder<DocumentSnapshot>(
                     future: FirebaseFirestore.instance
-                        .collection('Administradores')
+                        .collection('emprendedores')
                         .doc(adminId)
                         .get(),
                     builder: (context, snapAdmin) {
@@ -529,7 +529,7 @@ class ClientHomeScreen extends StatelessWidget {
                   stream: adminId.isEmpty
                       ? null
                       : FirebaseFirestore.instance
-                            .collection('Administradores')
+                            .collection('emprendedores')
                             .doc(adminId)
                             .snapshots(),
                   builder: (context, tiendaSnapshot) {
@@ -1004,7 +1004,7 @@ class _SinFicha extends StatelessWidget {
 
           return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
             stream: FirebaseFirestore.instance
-                .collection('Administradores')
+                .collection('emprendedores')
                 .doc(adminId)
                 .snapshots(),
             builder: (context, adminSnapshot) {

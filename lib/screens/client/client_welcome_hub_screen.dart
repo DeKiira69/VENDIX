@@ -144,8 +144,48 @@ class _ClientWelcomeHubScreenState extends State<ClientWelcomeHubScreen> {
     );
   }
 
-  /// Navega al modo secretario con los datos del empleo
-  void _entrarComoSecretario(Map<String, dynamic> empleo) {
+  /// Navega al modo secretario con los datos del empleo (verificando que la tienda no esté bloqueada)
+  Future<void> _entrarComoSecretario(Map<String, dynamic> empleo) async {
+    final adminId = empleo['adminId']?.toString().trim() ?? '';
+    if (adminId.isNotEmpty) {
+      try {
+        final empDoc = await FirebaseFirestore.instance
+            .collection('emprendedores')
+            .doc(adminId)
+            .get();
+        final data = empDoc.data();
+        if (data != null &&
+            SupportService.obtenerEstadoValidacion(data) == 'bloqueado') {
+          final motivo = data['motivo_bloqueo']?.toString().trim() ?? '';
+          if (!mounted) return;
+          await showDialog<void>(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+              ),
+              title: const Text(
+                'Emprendimiento bloqueado',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+              content: Text(
+                motivo.isNotEmpty
+                    ? 'Este emprendimiento se encuentra suspendido temporalmente y no permite operar.\n\nMotivo: $motivo'
+                    : 'Este emprendimiento se encuentra suspendido temporalmente por el Administrador y no permite operar.',
+              ),
+              actions: [
+                FilledButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: const Text('Entendido'),
+                ),
+              ],
+            ),
+          );
+          return;
+        }
+      } catch (_) {}
+    }
+
     if (!mounted) return;
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(
@@ -533,6 +573,10 @@ class _ClientWelcomeHubScreenState extends State<ClientWelcomeHubScreen> {
                             style: const TextStyle(color: violeta, fontSize: 10, fontWeight: FontWeight.bold),
                           ),
                         ),
+                      _SaldoTiendaBadge(
+                        adminId: tienda['adminId']?.toString().trim() ?? '',
+                        clienteDocId: tienda['clienteDocId']?.toString().trim() ?? '',
+                      ),
                     ],
                   ),
                 ),
@@ -1231,7 +1275,7 @@ class _MiSolicitudEmprendimientoSection extends StatelessWidget {
 
     return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
       stream: FirebaseFirestore.instance
-          .collection('Administradores')
+          .collection('emprendedores')
           .where('uid', isEqualTo: usuarioId)
           .snapshots(),
       builder: (context, snapshot) {
@@ -1276,6 +1320,25 @@ class _MiSolicitudEmprendimientoSection extends StatelessWidget {
           titulo = '¡Tu emprendimiento fue aprobado! ($nombreNegocio)';
           descripcion =
               'Ya puedes usar todas las funciones de VendiX en tu panel de emprendedor.';
+        } else if (estado == 'bloqueado') {
+          final motivoBloqueo =
+              data['motivo_bloqueo']?.toString().trim() ?? '';
+          bg = const Color(0xFFFDECEA);
+          border = const Color(0xFFF5C6CB);
+          accent = const Color(0xFFB71C1C);
+          icono = Icons.block_rounded;
+          titulo = 'Emprendimiento bloqueado ($nombreNegocio)';
+          descripcion = motivoBloqueo.isNotEmpty
+              ? 'Motivo: $motivoBloqueo'
+              : 'Tu emprendimiento fue suspendido temporalmente por el Administrador. Sigues conservando tu acceso como Cliente.';
+        } else if (estado == 'cancelado') {
+          bg = const Color(0xFFF5F6F8);
+          border = const Color(0xFFD9DEE5);
+          accent = const Color(0xFF546E7A);
+          icono = Icons.do_not_disturb_on_outlined;
+          titulo = 'Solicitud cancelada ($nombreNegocio)';
+          descripcion =
+              'Cancelaste la espera de este emprendimiento. Puedes enviar una nueva solicitud cuando lo desees.';
         } else if (estado == 'requiere_actualizacion') {
           bg = const Color(0xFFFFF8E1);
           border = const Color(0xFFFFCC80);
@@ -1284,7 +1347,7 @@ class _MiSolicitudEmprendimientoSection extends StatelessWidget {
           titulo = 'Actualiza tus datos para aprobar tu cuenta';
           descripcion = motivo.isNotEmpty
               ? 'Motivo: $motivo'
-              : 'Soporte Técnico solicitó corregir algunos datos o fotos de tu cédula.';
+              : 'El Administrador solicitó corregir algunos datos o fotos de tu cédula.';
         } else if (estado == 'rechazado') {
           bg = const Color(0xFFFFF5F5);
           border = const Color(0xFFFFCDD2);
@@ -1301,7 +1364,7 @@ class _MiSolicitudEmprendimientoSection extends StatelessWidget {
           icono = Icons.hourglass_top_rounded;
           titulo = 'Estamos revisando tus documentos ($nombreNegocio)';
           descripcion =
-              'Soporte Técnico está validando tu emprendimiento. Te notificaremos en cuanto haya una respuesta.';
+              'El Administrador está validando tu emprendimiento. Te notificaremos en cuanto haya una respuesta.';
         }
 
         return Container(
@@ -1394,7 +1457,42 @@ class _MiSolicitudEmprendimientoSection extends StatelessWidget {
                     style: TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),
-              ] else if (estado == 'rechazado') ...[
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Colors.red,
+                    side: const BorderSide(color: Colors.red),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  onPressed: () => _cancelarEsperaDesdeHub(
+                    context,
+                    adminDocId: doc.id,
+                    nombreNegocio: nombreNegocio,
+                  ),
+                  icon: const Icon(Icons.close_rounded, size: 18),
+                  label: const Text('Cancelar espera'),
+                ),
+              ] else if (estado == 'pendiente') ...[
+                const SizedBox(height: 10),
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Colors.red,
+                    side: const BorderSide(color: Colors.red),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  onPressed: () => _cancelarEsperaDesdeHub(
+                    context,
+                    adminDocId: doc.id,
+                    nombreNegocio: nombreNegocio,
+                  ),
+                  icon: const Icon(Icons.close_rounded, size: 18),
+                  label: const Text('Cancelar espera'),
+                ),
+              ] else if (estado == 'rechazado' || estado == 'cancelado') ...[
                 const SizedBox(height: 10),
                 OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
@@ -1434,6 +1532,156 @@ class _MiSolicitudEmprendimientoSection extends StatelessWidget {
               ),
             ],
           ),
+        );
+      },
+    );
+  }
+}
+
+Future<void> _cancelarEsperaDesdeHub(
+  BuildContext context, {
+  required String adminDocId,
+  required String nombreNegocio,
+}) async {
+  final motivoCtrl = TextEditingController();
+  final confirmar = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      title: const Text(
+        'Cancelar espera',
+        style: TextStyle(fontWeight: FontWeight.bold),
+      ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            '¿Deseas cancelar la solicitud de "$nombreNegocio"? Conservarás tu acceso normal como Cliente y podrás volver a postularte cuando quieras.',
+            style: const TextStyle(fontSize: 13, height: 1.35),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: motivoCtrl,
+            maxLines: 2,
+            decoration: InputDecoration(
+              labelText: 'Motivo de cancelación (opcional)',
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, false),
+          child: const Text('Volver'),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: Colors.red),
+          onPressed: () => Navigator.pop(ctx, true),
+          child: const Text('Confirmar cancelación'),
+        ),
+      ],
+    ),
+  );
+  final motivo = motivoCtrl.text.trim();
+  motivoCtrl.dispose();
+  if (confirmar != true || !context.mounted) return;
+
+  try {
+    await SupportService.cancelarSolicitudEmprendimiento(
+      adminDocId: adminDocId,
+      motivo: motivo,
+    );
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Solicitud cancelada. Sigues operando como Cliente.'),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  } catch (e) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('No se pudo cancelar: $e'),
+          backgroundColor: Colors.red,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+}
+
+class _SaldoTiendaBadge extends StatelessWidget {
+  final String adminId;
+  final String clienteDocId;
+
+  const _SaldoTiendaBadge({
+    required this.adminId,
+    required this.clienteDocId,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
+    if (uid.isEmpty || adminId.isEmpty) return const SizedBox.shrink();
+
+    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance
+          .collection('clientes')
+          .where('uid', isEqualTo: uid)
+          .snapshots(),
+      builder: (context, cliSnap) {
+        final docs = cliSnap.data?.docs ?? [];
+        String docId = clienteDocId;
+        for (final d in docs) {
+          if (ClientService.clientePerteneceATienda(d.data(), adminId)) {
+            docId = d.id;
+            break;
+          }
+        }
+        if (docId.isEmpty) return const SizedBox.shrink();
+
+        return StreamBuilder<List<Map<String, dynamic>>>(
+          stream: ClientService.compras(docId, adminId: adminId),
+          builder: (context, comprasSnap) {
+            return StreamBuilder<List<Map<String, dynamic>>>(
+              stream: ClientService.pagos(docId, adminId: adminId),
+              builder: (context, pagosSnap) {
+                final compras = comprasSnap.data ?? [];
+                final pagos = pagosSnap.data ?? [];
+                final totalC = compras.fold<double>(0.0, (s, c) {
+                  final sub = c['subtotal'] is num
+                      ? ClientService.numero(c['subtotal'])
+                      : ClientService.numero(c['precioUnitario']) *
+                            ClientService.numero(c['cantidad']);
+                  return s + sub;
+                });
+                final totalP = pagos.fold<double>(
+                  0.0,
+                  (s, p) => s + ClientService.numero(p['monto']),
+                );
+                final saldo = (totalC - totalP).clamp(0.0, double.infinity);
+
+                return Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(
+                    'Saldo: \$${saldo.toStringAsFixed(2)}',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: saldo > 0
+                          ? const Color(0xFFD65C3B)
+                          : const Color(0xFF15956B),
+                    ),
+                  ),
+                );
+              },
+            );
+          },
         );
       },
     );

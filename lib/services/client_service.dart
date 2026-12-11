@@ -253,7 +253,7 @@ class ClientService {
       String codigoLive = activeStoreCodigoLive ?? '';
 
       final docDirecto =
-          await _db.collection('Administradores').doc(adminIdBase).get();
+          await _db.collection('emprendedores').doc(adminIdBase).get();
       if (docDirecto.exists) {
         final d = docDirecto.data() ?? {};
         adminUid =
@@ -264,7 +264,7 @@ class ClientService {
 
       // Si adminIdBase era un UID de Auth (o docDirecto no tenía id AdminNNN_), buscar por uid
       final snapPorUid = await _db
-          .collection('Administradores')
+          .collection('emprendedores')
           .where('uid', isEqualTo: adminUid.isNotEmpty ? adminUid : adminIdBase)
           .get();
       for (final doc in snapPorUid.docs) {
@@ -541,7 +541,7 @@ class ClientService {
     if (canonicalAdminId.isNotEmpty) {
       try {
         final admDoc =
-            await _db.collection('Administradores').doc(canonicalAdminId).get();
+            await _db.collection('emprendedores').doc(canonicalAdminId).get();
         if (admDoc.exists) {
           final d = admDoc.data() ?? {};
           final u = d['uid']?.toString().trim() ??
@@ -550,7 +550,7 @@ class ClientService {
           if (u.isNotEmpty) resolvedAdminUid = u;
         }
         final snapPorUid = await _db
-            .collection('Administradores')
+            .collection('emprendedores')
             .where(
               'uid',
               isEqualTo:
@@ -630,20 +630,43 @@ class ClientService {
       if (docDirecto.exists) docsEncontrados[docDirecto.id] = docDirecto;
     }
 
-    // Elegir ficha principal (preferir cliNNN_...)
+    // Elegir la ficha específica de ESTE emprendimiento (nunca reutilizar la ficha de otro negocio)
+    bool fichaPerteneceATiendaActual(Map<String, dynamic> data) {
+      final fAdmin = data['adminId']?.toString().trim() ?? '';
+      if (fAdmin.isNotEmpty) {
+        return todosIdsTienda.contains(fAdmin);
+      }
+      final rawIds = data['adminIds'];
+      if (rawIds is List && rawIds.isNotEmpty) {
+        for (final id in rawIds) {
+          if (todosIdsTienda.contains(id?.toString().trim() ?? '')) {
+            return true;
+          }
+        }
+        return false;
+      }
+      return true;
+    }
+
+    final fichasDeEstaTienda = docsEncontrados.values
+        .where((d) => fichaPerteneceATiendaActual(d.data() ?? const {}))
+        .toList();
+
     DocumentSnapshot<Map<String, dynamic>>? docPrincipal;
-    for (final d in docsEncontrados.values) {
+    for (final d in fichasDeEstaTienda) {
       if (d.id.toLowerCase().startsWith('cli')) {
         docPrincipal = d;
         break;
       }
     }
     docPrincipal ??=
-        docsEncontrados.isNotEmpty ? docsEncontrados.values.first : null;
+        fichasDeEstaTienda.isNotEmpty ? fichasDeEstaTienda.first : null;
 
     final lote = _db.batch();
+    String clienteDocIdFinal = '';
 
     if (docPrincipal != null) {
+      clienteDocIdFinal = docPrincipal.id;
       final dActual = docPrincipal.data() ?? {};
       final datosFicha = <String, dynamic>{
         'uid': currentUid,
@@ -690,6 +713,7 @@ class ClientService {
       }
     } else {
       final nuevoIdCliente = await IdService.generarIdCliente(nombreCompleto);
+      clienteDocIdFinal = nuevoIdCliente;
       lote.set(
         _db.collection('clientes').doc(nuevoIdCliente),
         {
@@ -706,6 +730,7 @@ class ClientService {
           'adminIds': todosIdsTienda,
           'secretarioId': secretarioId,
           'codigoLive': codigoLive,
+          'activo': true,
           'saldoPendiente': 0.0,
           'totalCompras': 0.0,
           'totalPagado': 0.0,
@@ -733,6 +758,7 @@ class ClientService {
             .doc(claveTienda),
         {
           'adminId': canonicalAdminId.isNotEmpty ? canonicalAdminId : claveTienda,
+          if (clienteDocIdFinal.isNotEmpty) 'clienteDocId': clienteDocIdFinal,
           if (nombreEmprendimiento != null && nombreEmprendimiento.isNotEmpty)
             'nombreEmprendimiento': nombreEmprendimiento,
           if (adminNombre != null && adminNombre.isNotEmpty)
@@ -753,7 +779,7 @@ class ClientService {
   // CLIENTES
   // ============================================================
 
-  // Busca la ficha del cliente vinculado a la cuenta actual en tiempo real.
+  // Busca la ficha del cliente vinculado a la tienda activa de la cuenta actual en tiempo real.
   static Stream<Map<String, dynamic>?> clienteActual() {
     final usuarioId = uid;
 
@@ -762,17 +788,62 @@ class ClientService {
     }
 
     return _db
-        .collection('clientes')
-        .where('uid', isEqualTo: usuarioId)
+        .collection('usuarios')
+        .doc(usuarioId)
         .snapshots()
-        .map((resultado) {
-          final activos = resultado.docs
-              .where((d) => clienteEstaActivo(d.data()))
-              .toList();
-          if (activos.isEmpty) return null;
+        .asyncExpand((userSnap) {
+          final userData = userSnap.data() ?? const <String, dynamic>{};
+          final activeStoreAdminId =
+              userData['adminId']?.toString().trim() ?? '';
+          final preferredDocId =
+              userData['clienteDocId']?.toString().trim() ?? '';
 
-          final documento = activos.first;
-          return {...documento.data(), 'id': documento.id};
+          return _db
+              .collection('clientes')
+              .where('uid', isEqualTo: usuarioId)
+              .snapshots()
+              .map((resultado) {
+                final activos = resultado.docs
+                    .where((d) => clienteEstaActivo(d.data()))
+                    .toList();
+                if (activos.isEmpty) return null;
+
+                QueryDocumentSnapshot<Map<String, dynamic>>? seleccionado;
+
+                if (activeStoreAdminId.isNotEmpty) {
+                  final deTienda = activos
+                      .where(
+                        (d) => clientePerteneceATienda(
+                          d.data(),
+                          activeStoreAdminId,
+                        ),
+                      )
+                      .toList();
+                  if (deTienda.isNotEmpty) {
+                    if (preferredDocId.isNotEmpty) {
+                      for (final d in deTienda) {
+                        if (d.id == preferredDocId) {
+                          seleccionado = d;
+                          break;
+                        }
+                      }
+                    }
+                    seleccionado ??= deTienda.first;
+                  }
+                }
+
+                if (seleccionado == null && preferredDocId.isNotEmpty) {
+                  for (final d in activos) {
+                    if (d.id == preferredDocId) {
+                      seleccionado = d;
+                      break;
+                    }
+                  }
+                }
+
+                final documento = seleccionado ?? activos.first;
+                return {...documento.data(), 'id': documento.id};
+              });
         });
   }
 
@@ -887,17 +958,27 @@ class ClientService {
   // ============================================================
 
   // Obtiene las compras de un cliente específico en tiempo real directamente de Firestore.
-  static Stream<List<Map<String, dynamic>>> compras(String clienteId) {
+  // Si se indica `adminId`, filtra estrictamente las compras pertenecientes a ese emprendimiento.
+  static Stream<List<Map<String, dynamic>>> compras(
+    String clienteId, {
+    String? adminId,
+  }) {
     if (clienteId.trim().isEmpty) return Stream.value(const []);
+    final targetAdmin = adminId?.trim() ?? '';
 
     return _db
         .collection('compras')
         .where('clienteId', isEqualTo: clienteId.trim())
         .snapshots()
         .map((resultado) {
-          final lista = resultado.docs.map((documento) {
-            return {...documento.data(), 'id': documento.id};
-          }).toList();
+          final lista = resultado.docs
+              .map((documento) => {...documento.data(), 'id': documento.id})
+              .where((item) {
+                if (targetAdmin.isEmpty) return true;
+                final itemAdmin = item['adminId']?.toString().trim() ?? '';
+                return itemAdmin.isEmpty || itemAdmin == targetAdmin;
+              })
+              .toList();
 
           lista.sort((a, b) => fecha(b['fecha']).compareTo(fecha(a['fecha'])));
 
@@ -962,17 +1043,27 @@ class ClientService {
   // ============================================================
 
   // Obtiene los pagos de un cliente específico en tiempo real directamente de Firestore.
-  static Stream<List<Map<String, dynamic>>> pagos(String clienteId) {
+  // Si se indica `adminId`, filtra estrictamente los pagos pertenecientes a ese emprendimiento.
+  static Stream<List<Map<String, dynamic>>> pagos(
+    String clienteId, {
+    String? adminId,
+  }) {
     if (clienteId.trim().isEmpty) return Stream.value(const []);
+    final targetAdmin = adminId?.trim() ?? '';
 
     return _db
         .collection('pagos')
         .where('clienteId', isEqualTo: clienteId.trim())
         .snapshots()
         .map((resultado) {
-          final lista = resultado.docs.map((documento) {
-            return {...documento.data(), 'id': documento.id};
-          }).toList();
+          final lista = resultado.docs
+              .map((documento) => {...documento.data(), 'id': documento.id})
+              .where((item) {
+                if (targetAdmin.isEmpty) return true;
+                final itemAdmin = item['adminId']?.toString().trim() ?? '';
+                return itemAdmin.isEmpty || itemAdmin == targetAdmin;
+              })
+              .toList();
 
           lista.sort((a, b) => fecha(b['fecha']).compareTo(fecha(a['fecha'])));
 
@@ -1188,7 +1279,7 @@ class ClientService {
       String nombreEmp = 'el emprendimiento';
       try {
         final empDoc =
-            await _db.collection('Administradores').doc(targetAdminId).get();
+            await _db.collection('emprendedores').doc(targetAdminId).get();
         final nom = (empDoc.data()?['nombreEmprendimiento'] ??
                 empDoc.data()?['emprendimiento'] ??
                 '')

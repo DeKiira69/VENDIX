@@ -67,7 +67,7 @@ class PerfilFotoService {
         'fotoUrl': fotoUrl,
       }, SetOptions(merge: true));
     } else if (rolNormalizado == 'administrador' || rolNormalizado == 'admin') {
-      final docAdmin = _db.collection('Administradores').doc(usuarioId);
+      final docAdmin = _db.collection('emprendedores').doc(usuarioId);
       batch.set(docAdmin, {
         'fotoUrl': fotoUrl,
       }, SetOptions(merge: true));
@@ -93,7 +93,7 @@ class PerfilFotoService {
     final docCliente = _db.collection('clientes').doc(usuarioId);
     batch.set(docCliente, {'fotoUrl': null}, SetOptions(merge: true));
 
-    final docAdmin = _db.collection('Administradores').doc(usuarioId);
+    final docAdmin = _db.collection('emprendedores').doc(usuarioId);
     batch.set(docAdmin, {'fotoUrl': null}, SetOptions(merge: true));
 
     await batch.commit();

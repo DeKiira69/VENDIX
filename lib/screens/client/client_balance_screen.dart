@@ -35,13 +35,14 @@ class ClientBalanceScreen extends StatelessWidget {
           }
 
           final id = cliente['id'] as String;
+          final adminId = cliente['adminId']?.toString().trim() ?? '';
 
           return StreamBuilder<List<Map<String, dynamic>>>(
-            stream: ClientService.compras(id),
+            stream: ClientService.compras(id, adminId: adminId),
             initialData: const [],
             builder: (context, comprasSnapshot) {
               return StreamBuilder<List<Map<String, dynamic>>>(
-                stream: ClientService.pagos(id),
+                stream: ClientService.pagos(id, adminId: adminId),
                 initialData: const [],
                 builder: (context, pagosSnapshot) {
                   if (comprasSnapshot.hasError || pagosSnapshot.hasError) {

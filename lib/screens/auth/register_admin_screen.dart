@@ -409,7 +409,7 @@ class _RegisterAdminScreenState extends State<RegisterAdminScreen> {
     };
 
     // Colección principal de administradores con ID personalizado único (AdminNNN_NombreApellido)
-    lote.set(db.collection('Administradores').doc(idAdmin), datosAdmin);
+    lote.set(db.collection('emprendedores').doc(idAdmin), datosAdmin);
 
     // Colección general de usuarios para la resolución de roles en login
     lote.set(db.collection('usuarios').doc(uid), {

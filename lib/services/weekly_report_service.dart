@@ -254,7 +254,7 @@ class WeeklyReportService {
     };
 
     // 1. Actualizar Administradores/{adminId} (siempre permitido)
-    await _db.collection('Administradores').doc(adminId).set({
+    await _db.collection('emprendedores').doc(adminId).set({
       'ultimo_reporte_enviado': FieldValue.serverTimestamp(),
       'proximo_reporte_vence': Timestamp.fromDate(proximoVence),
       'ultimo_reporte_id': reporteId,
@@ -268,7 +268,7 @@ class WeeklyReportService {
     // 2. Guardar reporte estructurado en subcolección Administradores/{adminId}/reportes_semanales
     try {
       await _db
-          .collection('Administradores')
+          .collection('emprendedores')
           .doc(adminId)
           .collection('reportes_semanales')
           .doc(reporteId)
@@ -277,7 +277,7 @@ class WeeklyReportService {
       // Respaldo dentro del propio documento si las reglas aún no habilitan subcolecciones
       final respaldo = Map<String, dynamic>.from(payloadReporte)
         ..['enviado_en'] = Timestamp.fromDate(ahora);
-      await _db.collection('Administradores').doc(adminId).set({
+      await _db.collection('emprendedores').doc(adminId).set({
         'reportes_semanales_respaldo': FieldValue.arrayUnion([respaldo]),
       }, SetOptions(merge: true));
     }
@@ -290,7 +290,7 @@ class WeeklyReportService {
     String adminId,
   ) {
     return _db
-        .collection('Administradores')
+        .collection('emprendedores')
         .doc(adminId)
         .collection('reportes_semanales')
         .snapshots();
@@ -311,7 +311,7 @@ class WeeklyReportService {
 
     try {
       await _db
-          .collection('Administradores')
+          .collection('emprendedores')
           .doc(adminId)
           .collection('reportes_semanales')
           .doc(reporteId)
@@ -324,7 +324,7 @@ class WeeklyReportService {
       }, SetOptions(merge: true));
     } catch (_) {}
 
-    await _db.collection('Administradores').doc(adminId).set({
+    await _db.collection('emprendedores').doc(adminId).set({
       'ultimo_reporte_revisado': true,
       'ultimo_reporte_revisado_por': correoAgente,
       'ultimo_reporte_fecha_revision': FieldValue.serverTimestamp(),
@@ -349,7 +349,7 @@ class WeeklyReportService {
         'Recordatorio de Soporte: Tu reporte semanal de ventas está pendiente. Por favor envíalo desde la sección Secretarios.';
 
     // Guardar marca del último recordatorio en Administradores
-    await _db.collection('Administradores').doc(adminId).set({
+    await _db.collection('emprendedores').doc(adminId).set({
       'ultimo_recordatorio_reporte': FieldValue.serverTimestamp(),
       'ultimo_recordatorio_por': correoAgente,
       'mensaje_recordatorio_reporte': mensaje,

@@ -1,6 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
+import 'push_notification_service.dart';
+
 /// Servicio centralizado del módulo de Soporte Técnico.
 ///
 /// Responsabilidades:
@@ -20,10 +22,10 @@ class SupportService {
   static const String _claveInicialSoporte = '123456@';
 
   static const Map<String, String> cuentasSoporteAutorizadas = {
-    'susan@vendix.com': 'Susan · Soporte Técnico',
-    'henry@vendix.com': 'Henry · Soporte Técnico',
-    'cristian@vendix.com': 'Cristian · Soporte Técnico',
-    'ximena@vendix.com': 'Ximena · Soporte Técnico',
+    'susan@vendix.com': 'Susan · Administrador',
+    'henry@vendix.com': 'Henry · Administrador',
+    'cristian@vendix.com': 'Cristian · Administrador',
+    'ximena@vendix.com': 'Ximena · Administrador',
   };
 
   /// Verifica si un correo pertenece a las 4 cuentas oficiales de soporte.
@@ -32,10 +34,10 @@ class SupportService {
     return cuentasSoporteAutorizadas.containsKey(limpio);
   }
 
-  /// Devuelve el nombre visible del agente de soporte a partir de su correo.
+  /// Devuelve el nombre visible del agente administrador a partir de su correo.
   static String nombreAgentePorCorreo(String? correo) {
     final limpio = correo?.trim().toLowerCase() ?? '';
-    return cuentasSoporteAutorizadas[limpio] ?? 'Agente de Soporte';
+    return cuentasSoporteAutorizadas[limpio] ?? 'Administrador';
   }
 
   /// Verifica si un usuario autenticado + datos de Firestore tiene acceso
@@ -163,7 +165,9 @@ class SupportService {
     if (raw == 'pendiente' ||
         raw == 'requiere_actualizacion' ||
         raw == 'aprobado' ||
-        raw == 'rechazado') {
+        raw == 'rechazado' ||
+        raw == 'bloqueado' ||
+        raw == 'cancelado') {
       return raw;
     }
     return 'aprobado';
@@ -197,7 +201,7 @@ class SupportService {
 
   /// Stream en tiempo real de todas las solicitudes / emprendimientos.
   static Stream<QuerySnapshot<Map<String, dynamic>>> streamSolicitudes() {
-    return _db.collection('Administradores').snapshots();
+    return _db.collection('emprendedores').snapshots();
   }
 
   /// Resuelve el UID del emprendedor a partir de la solicitud o consultando `usuarios`.
@@ -272,7 +276,7 @@ class SupportService {
 
     // 1. Actualizar documento principal en Administradores
     lote.set(
-      _db.collection('Administradores').doc(adminDocId),
+      _db.collection('emprendedores').doc(adminDocId),
       {
         'estado_validacion': 'aprobado',
         'estado': true,
@@ -413,7 +417,7 @@ class SupportService {
 
     // 1. Actualizar Administradores
     lote.set(
-      _db.collection('Administradores').doc(adminDocId),
+      _db.collection('emprendedores').doc(adminDocId),
       {
         'estado_validacion': 'requiere_actualizacion',
         'estado': false,
@@ -550,7 +554,7 @@ class SupportService {
 
     // 1. Actualizar documento principal en Administradores
     lote.set(
-      _db.collection('Administradores').doc(adminDocId),
+      _db.collection('emprendedores').doc(adminDocId),
       {
         'estado_validacion': 'rechazado',
         'estado': false,
@@ -623,24 +627,289 @@ class SupportService {
       await loteAuditoria.commit();
     } catch (_) {}
 
+      if (emprendedorUid.isNotEmpty) {
+        try {
+          await _db
+              .collection('usuarios')
+              .doc(emprendedorUid)
+              .collection('notificaciones')
+              .add({
+            'tipo': 'emprendimiento_rechazado',
+            'estado': 'rechazado',
+            'adminId': adminDocId,
+            'titulo': 'Tu solicitud fue rechazada',
+            'mensaje': 'Motivo: $motivoLimpio',
+            'motivo': motivoLimpio,
+            'revisado_por': correoAgente,
+            'leida': false,
+            'creadoEn': FieldValue.serverTimestamp(),
+          });
+        } catch (_) {}
+      }
+    }
+
+  /// Bloquea/suspende temporalmente un emprendimiento aprobado o activo.
+  static Future<void> bloquearEmprendimiento({
+    required String adminDocId,
+    required Map<String, dynamic> dataSolicitud,
+    String motivo = '',
+  }) async {
+    final agente = FirebaseAuth.instance.currentUser;
+    if (agente == null || !esCorreoSoporte(agente.email)) {
+      throw Exception('No tienes permisos de Administrador para esta acción.');
+    }
+
+    final correoAgente = agente.email!.trim().toLowerCase();
+    final nombreAgente = nombreAgentePorCorreo(correoAgente);
+    final motivoLimpio = motivo.trim();
+    final emprendedorUid =
+        await _resolverUidEmprendedor(adminDocId, dataSolicitud);
+    final nombreEmprendimiento =
+        (dataSolicitud['nombreEmprendimiento'] ?? dataSolicitud['emprendimiento'] ?? '')
+            .toString()
+            .trim();
+
+    final lote = _db.batch();
+    lote.set(
+      _db.collection('emprendedores').doc(adminDocId),
+      {
+        'estado_validacion': 'bloqueado',
+        'activo': false,
+        'estado': false,
+        'motivo_bloqueo': motivoLimpio,
+        'bloqueado_por_uid': agente.uid,
+        'bloqueado_por_nombre': nombreAgente,
+        'fecha_bloqueo': FieldValue.serverTimestamp(),
+      },
+      SetOptions(merge: true),
+    );
+
     if (emprendedorUid.isNotEmpty) {
+      lote.set(
+        _db.collection('usuarios').doc(emprendedorUid),
+        {
+          'estado_validacion': 'bloqueado',
+          'activo': false,
+          'motivo_bloqueo': motivoLimpio,
+          'actualizadoEn': FieldValue.serverTimestamp(),
+        },
+        SetOptions(merge: true),
+      );
+    }
+
+    await lote.commit();
+
+    try {
+      final valRef =
+          _db.collection('validaciones_emprendimientos').doc(adminDocId);
+      final loteAuditoria = _db.batch();
+      loteAuditoria.set(valRef, {
+        'adminId': adminDocId,
+        'emprendedorUid': emprendedorUid,
+        'nombreEmprendimiento': nombreEmprendimiento,
+        'estado_validacion': 'bloqueado',
+        'activo': false,
+        'motivo_bloqueo': motivoLimpio,
+        'bloqueado_por_uid': agente.uid,
+        'bloqueado_por_nombre': nombreAgente,
+        'fecha_bloqueo': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+      loteAuditoria.set(valRef.collection('historial').doc(), {
+        'accion': 'bloqueado',
+        'adminId': adminDocId,
+        'emprendedorUid': emprendedorUid,
+        'motivo_bloqueo': motivoLimpio,
+        'revisado_por': correoAgente,
+        'revisado_por_uid': agente.uid,
+        'revisado_por_nombre': nombreAgente,
+        'fecha_revision': FieldValue.serverTimestamp(),
+      });
+      await loteAuditoria.commit();
+    } catch (_) {}
+
+    if (emprendedorUid.isNotEmpty) {
+      final textoMsg = motivoLimpio.isNotEmpty
+          ? 'Tu emprendimiento${nombreEmprendimiento.isNotEmpty ? ' "$nombreEmprendimiento"' : ''} fue bloqueado temporalmente. Motivo: $motivoLimpio'
+          : 'Tu emprendimiento${nombreEmprendimiento.isNotEmpty ? ' "$nombreEmprendimiento"' : ''} fue bloqueado temporalmente por el Administrador.';
       try {
         await _db
             .collection('usuarios')
             .doc(emprendedorUid)
             .collection('notificaciones')
             .add({
-          'tipo': 'emprendimiento_rechazado',
-          'estado': 'rechazado',
+          'tipo': 'emprendimiento_bloqueado',
+          'estado': 'bloqueado',
           'adminId': adminDocId,
-          'titulo': 'Tu solicitud fue rechazada',
-          'mensaje': 'Motivo: $motivoLimpio',
+          'titulo': 'Emprendimiento bloqueado',
+          'mensaje': textoMsg,
           'motivo': motivoLimpio,
           'revisado_por': correoAgente,
           'leida': false,
           'creadoEn': FieldValue.serverTimestamp(),
         });
       } catch (_) {}
+
+      try {
+        await PushNotificationService.enviarPushGenerica(
+          tipoEvento: 'emprendimiento_bloqueado',
+          destinatarioUids: [emprendedorUid],
+          titulo: 'Emprendimiento bloqueado',
+          mensaje: textoMsg,
+          data: {'adminId': adminDocId, 'tipo': 'emprendimiento_bloqueado'},
+        );
+      } catch (_) {}
     }
+  }
+
+  /// Desbloquea y reactiva un emprendimiento previamente bloqueado.
+  static Future<void> desbloquearEmprendimiento({
+    required String adminDocId,
+    required Map<String, dynamic> dataSolicitud,
+  }) async {
+    final agente = FirebaseAuth.instance.currentUser;
+    if (agente == null || !esCorreoSoporte(agente.email)) {
+      throw Exception('No tienes permisos de Administrador para esta acción.');
+    }
+
+    final correoAgente = agente.email!.trim().toLowerCase();
+    final nombreAgente = nombreAgentePorCorreo(correoAgente);
+    final emprendedorUid =
+        await _resolverUidEmprendedor(adminDocId, dataSolicitud);
+    final nombreEmprendimiento =
+        (dataSolicitud['nombreEmprendimiento'] ?? dataSolicitud['emprendimiento'] ?? '')
+            .toString()
+            .trim();
+
+    final lote = _db.batch();
+    lote.set(
+      _db.collection('emprendedores').doc(adminDocId),
+      {
+        'estado_validacion': 'aprobado',
+        'activo': true,
+        'estado': true,
+        'aprobado': true,
+        'motivo_bloqueo': '',
+        'desbloqueado_por_uid': agente.uid,
+        'desbloqueado_por_nombre': nombreAgente,
+        'fecha_desbloqueo': FieldValue.serverTimestamp(),
+      },
+      SetOptions(merge: true),
+    );
+
+    if (emprendedorUid.isNotEmpty) {
+      lote.set(
+        _db.collection('usuarios').doc(emprendedorUid),
+        {
+          'estado_validacion': 'aprobado',
+          'activo': true,
+          'estado': true,
+          'aprobado': true,
+          'motivo_bloqueo': '',
+          'actualizadoEn': FieldValue.serverTimestamp(),
+        },
+        SetOptions(merge: true),
+      );
+    }
+
+    await lote.commit();
+
+    try {
+      final valRef =
+          _db.collection('validaciones_emprendimientos').doc(adminDocId);
+      final loteAuditoria = _db.batch();
+      loteAuditoria.set(valRef, {
+        'adminId': adminDocId,
+        'emprendedorUid': emprendedorUid,
+        'nombreEmprendimiento': nombreEmprendimiento,
+        'estado_validacion': 'aprobado',
+        'activo': true,
+        'aprobado': true,
+        'motivo_bloqueo': '',
+        'desbloqueado_por_uid': agente.uid,
+        'desbloqueado_por_nombre': nombreAgente,
+        'fecha_desbloqueo': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+      loteAuditoria.set(valRef.collection('historial').doc(), {
+        'accion': 'desbloqueado',
+        'adminId': adminDocId,
+        'emprendedorUid': emprendedorUid,
+        'revisado_por': correoAgente,
+        'revisado_por_uid': agente.uid,
+        'revisado_por_nombre': nombreAgente,
+        'fecha_revision': FieldValue.serverTimestamp(),
+      });
+      await loteAuditoria.commit();
+    } catch (_) {}
+
+    if (emprendedorUid.isNotEmpty) {
+      final textoMsg =
+          'Tu emprendimiento${nombreEmprendimiento.isNotEmpty ? ' "$nombreEmprendimiento"' : ''} fue desbloqueado y ya puede operar normalmente.';
+      try {
+        await _db
+            .collection('usuarios')
+            .doc(emprendedorUid)
+            .collection('notificaciones')
+            .add({
+          'tipo': 'emprendimiento_desbloqueado',
+          'estado': 'aprobado',
+          'adminId': adminDocId,
+          'titulo': 'Emprendimiento reactivado',
+          'mensaje': textoMsg,
+          'revisado_por': correoAgente,
+          'leida': false,
+          'creadoEn': FieldValue.serverTimestamp(),
+        });
+      } catch (_) {}
+
+      try {
+        await PushNotificationService.enviarPushGenerica(
+          tipoEvento: 'emprendimiento_desbloqueado',
+          destinatarioUids: [emprendedorUid],
+          titulo: 'Emprendimiento reactivado',
+          mensaje: textoMsg,
+          data: {'adminId': adminDocId, 'tipo': 'emprendimiento_desbloqueado'},
+        );
+      } catch (_) {}
+    }
+  }
+
+  /// Permite al emprendedor cancelar voluntariamente su solicitud en espera (`pendiente` o `requiere_actualizacion`).
+  static Future<void> cancelarSolicitudEmprendimiento({
+    required String adminDocId,
+    String motivo = '',
+  }) async {
+    final usuario = FirebaseAuth.instance.currentUser;
+    if (usuario == null) {
+      throw Exception('Debes iniciar sesión para cancelar la solicitud.');
+    }
+
+    final motivoLimpio = motivo.trim();
+    final lote = _db.batch();
+    lote.set(
+      _db.collection('emprendedores').doc(adminDocId),
+      {
+        'estado_validacion': 'cancelado',
+        'activo': false,
+        'estado': false,
+        'aprobado': false,
+        'motivo_cancelacion': motivoLimpio,
+        'fecha_cancelacion': FieldValue.serverTimestamp(),
+      },
+      SetOptions(merge: true),
+    );
+
+    lote.set(
+      _db.collection('usuarios').doc(usuario.uid),
+      {
+        'rol': 'cliente',
+        'estado_validacion': 'cancelado',
+        'adminId': '',
+        'aprobado': false,
+        'actualizadoEn': FieldValue.serverTimestamp(),
+      },
+      SetOptions(merge: true),
+    );
+
+    await lote.commit();
   }
 }

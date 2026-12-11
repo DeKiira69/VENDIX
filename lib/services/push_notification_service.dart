@@ -99,7 +99,7 @@ class PushNotificationService {
   static Future<String> _resolverAdminUid(String adminId) async {
     if (adminId.trim().isEmpty) return '';
     try {
-      final doc = await _db.collection('Administradores').doc(adminId).get();
+      final doc = await _db.collection('emprendedores').doc(adminId).get();
       final d = doc.data() ?? {};
       return (d['uid'] ?? d['firebaseUid'] ?? '').toString().trim();
     } catch (_) {

@@ -5,7 +5,7 @@ import '../services/id_service.dart';
 
 class PrendaService {
   final CollectionReference _prendasRef =
-      FirebaseFirestore.instance.collection('prendas');
+      FirebaseFirestore.instance.collection('productos');
 
   String _resolverAdminId(String? adminId) {
     final directo = adminId?.trim() ?? '';

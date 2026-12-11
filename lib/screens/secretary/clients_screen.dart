@@ -1057,7 +1057,7 @@ class _ClientsScreenState extends State<ClientsScreen> {
 
     // Obtener productos activos del emprendimiento en Firestore
     final snapPrendas = await _db
-        .collection('prendas')
+        .collection('productos')
         .where('adminId', isEqualTo: adminIdActivo)
         .get();
     if (!mounted) return;

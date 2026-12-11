@@ -10,10 +10,10 @@ service cloud.firestore {
       return isAuthenticated() && adminId is string && adminId.size() > 0 && (
         adminId == request.auth.uid ||
         (
-          exists(/databases/$(database)/documents/Administradores/$(adminId)) &&
+          exists(/databases/$(database)/documents/emprendedores/$(adminId)) &&
           (
-            get(/databases/$(database)/documents/Administradores/$(adminId)).data.get('uid', '') == request.auth.uid ||
-            get(/databases/$(database)/documents/Administradores/$(adminId)).data.get('firebaseUid', '') == request.auth.uid
+            get(/databases/$(database)/documents/emprendedores/$(adminId)).data.get('uid', '') == request.auth.uid ||
+            get(/databases/$(database)/documents/emprendedores/$(adminId)).data.get('firebaseUid', '') == request.auth.uid
           )
         )
       );
@@ -83,10 +83,10 @@ service cloud.firestore {
     }
 
     // Colecciones operativas de Vendix
-    match /Administradores/{adminId} {
+    match /emprendedores/{adminId} {
       allow read, write: if isAuthenticated();
 
-      // Subcolección de reportes semanales hacia Soporte Técnico
+      // Subcolección de reportes semanales hacia Administrador
       match /reportes_semanales/{reporteId} {
         allow read, write: if isAuthenticated();
       }
@@ -118,7 +118,7 @@ service cloud.firestore {
       allow read, write: if isAuthenticated();
     }
 
-    match /prendas/{prendaId} {
+    match /productos/{productoId} {
       allow read, write: if isAuthenticated();
     }
 

@@ -136,7 +136,7 @@ class AdminMoreScreen extends StatelessWidget {
                       children: [
                         Text(
                           admin.nombreCompleto.isEmpty
-                              ? 'Administrador'
+                              ? 'Emprendedor'
                               : admin.nombreCompleto,
                           style: const TextStyle(
                             color: Colors.white,
@@ -263,7 +263,7 @@ class AdminMoreScreen extends StatelessWidget {
             // ─── Enviar reporte semanal a Soporte Técnico (ciclo de 7 días) ───
             StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
               stream: FirebaseFirestore.instance
-                  .collection('Administradores')
+                  .collection('emprendedores')
                   .doc(admin.id)
                   .snapshots(),
               builder: (context, snapAdmin) {

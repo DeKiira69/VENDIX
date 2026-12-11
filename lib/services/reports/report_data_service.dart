@@ -81,7 +81,7 @@ class ReportDataService {
 
     // 4. Catálogo de Productos e Inventario (aislado estrictamente por adminId)
     final prendasSnap = await _db
-        .collection('prendas')
+        .collection('productos')
         .where('adminId', isEqualTo: targetAdminId)
         .get();
     final prendasFiltradas =

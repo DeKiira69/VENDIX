@@ -692,7 +692,7 @@ class _QuickSalesScreenState extends State<QuickSalesScreen> {
             stream: adminIdActivo.trim().isEmpty
                 ? const Stream.empty()
                 : _db
-                    .collection('prendas')
+                    .collection('productos')
                     .where('adminId', isEqualTo: adminIdActivo.trim())
                     .snapshots(),
             builder: (context, snapPrendas) {

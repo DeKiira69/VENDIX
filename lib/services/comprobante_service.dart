@@ -103,7 +103,7 @@ class ComprobanteService {
   static Future<String> _resolverAdminUid(String adminId) async {
     if (adminId.trim().isEmpty) return '';
     try {
-      final doc = await _db.collection('Administradores').doc(adminId).get();
+      final doc = await _db.collection('emprendedores').doc(adminId).get();
       final data = doc.data() ?? {};
       return (data['uid'] ?? data['firebaseUid'] ?? '').toString().trim();
     } catch (_) {
@@ -115,7 +115,7 @@ class ComprobanteService {
   static Future<String> resolverNombreEmprendimiento(String adminId) async {
     if (adminId.trim().isEmpty) return 'Emprendimiento';
     try {
-      final doc = await _db.collection('Administradores').doc(adminId).get();
+      final doc = await _db.collection('emprendedores').doc(adminId).get();
       final data = doc.data() ?? {};
       final nombre = (data['nombreEmprendimiento'] ?? data['emprendimiento'] ?? '')
           .toString()

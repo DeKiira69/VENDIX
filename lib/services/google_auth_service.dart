@@ -272,7 +272,7 @@ class GoogleAuthService {
       }, SetOptions(merge: true));
 
       // 2. Guardar en 'Administradores' con identificador AdminNNN_NombreApellido
-      final docAdmin = _db.collection('Administradores').doc(idAdmin);
+      final docAdmin = _db.collection('emprendedores').doc(idAdmin);
       lote.set(docAdmin, {
         'id': idAdmin,
         'codigo': idAdmin,

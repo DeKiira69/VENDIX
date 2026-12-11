@@ -40,7 +40,7 @@ class _SupportDashboardScreenState extends State<SupportDashboardScreen> {
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
         content: const Text(
-          '¿Deseas cerrar tu sesión de Soporte Técnico?',
+          '¿Deseas cerrar tu sesión de Administrador?',
         ),
         actions: [
           TextButton(
@@ -96,6 +96,16 @@ class _SupportDashboardScreenState extends State<SupportDashboardScreen> {
         fg = const Color(0xFF2E7D32);
         texto = 'Aprobado';
         break;
+      case 'bloqueado':
+        bg = const Color(0xFFFDECEA);
+        fg = const Color(0xFFB71C1C);
+        texto = 'Bloqueado';
+        break;
+      case 'cancelado':
+        bg = const Color(0xFFECEFF1);
+        fg = const Color(0xFF546E7A);
+        texto = 'Cancelado';
+        break;
       case 'requiere_actualizacion':
         bg = const Color(0xFFFFF3E0);
         fg = const Color(0xFFE65100);
@@ -135,12 +145,12 @@ class _SupportDashboardScreenState extends State<SupportDashboardScreen> {
     required int conteo,
   }) {
     final activo = _filtroEstado == valor;
-    return Expanded(
-      child: GestureDetector(
-        onTap: () => setState(() => _filtroEstado = valor),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+    return GestureDetector(
+      onTap: () => setState(() => _filtroEstado = valor),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        constraints: const BoxConstraints(minWidth: 74),
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
           decoration: BoxDecoration(
             color: activo ? Colors.white : Colors.transparent,
             borderRadius: BorderRadius.circular(12),
@@ -179,8 +189,7 @@ class _SupportDashboardScreenState extends State<SupportDashboardScreen> {
             ],
           ),
         ),
-      ),
-    );
+      );
   }
 
   Widget _buildSeguimientoView(
@@ -580,7 +589,7 @@ class _SupportDashboardScreenState extends State<SupportDashboardScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const Text(
-                              'SOPORTE TÉCNICO VENDIX',
+                              'PANEL ADMINISTRADOR VENDIX',
                               style: TextStyle(
                                 color: Color(0xFFE6DCFA),
                                 fontSize: 10,
@@ -747,6 +756,7 @@ class _SupportDashboardScreenState extends State<SupportDashboardScreen> {
                     int countPendientes = 0;
                     int countCorregir = 0;
                     int countAprobados = 0;
+                    int countBloqueados = 0;
                     int countRechazados = 0;
 
                     for (final doc in todosDocs) {
@@ -756,9 +766,11 @@ class _SupportDashboardScreenState extends State<SupportDashboardScreen> {
                         countPendientes++;
                       } else if (est == 'requiere_actualizacion') {
                         countCorregir++;
+                      } else if (est == 'bloqueado') {
+                        countBloqueados++;
                       } else if (est == 'rechazado') {
                         countRechazados++;
-                      } else {
+                      } else if (est == 'aprobado') {
                         countAprobados++;
                       }
                     }
@@ -766,6 +778,7 @@ class _SupportDashboardScreenState extends State<SupportDashboardScreen> {
                     final filtrados = todosDocs.where((doc) {
                       final est =
                           SupportService.obtenerEstadoValidacion(doc.data());
+                      if (est == 'cancelado') return false;
                       return est == _filtroEstado;
                     }).toList();
 
@@ -783,29 +796,37 @@ class _SupportDashboardScreenState extends State<SupportDashboardScreen> {
                               color: const Color(0xFFF0EBF8),
                               borderRadius: BorderRadius.circular(15),
                             ),
-                            child: Row(
-                              children: [
-                                _buildTabFiltro(
-                                  valor: 'pendiente',
-                                  titulo: 'Pendientes',
-                                  conteo: countPendientes,
-                                ),
-                                _buildTabFiltro(
-                                  valor: 'requiere_actualizacion',
-                                  titulo: 'Corregir',
-                                  conteo: countCorregir,
-                                ),
-                                _buildTabFiltro(
-                                  valor: 'aprobado',
-                                  titulo: 'Aprobados',
-                                  conteo: countAprobados,
-                                ),
-                                _buildTabFiltro(
-                                  valor: 'rechazado',
-                                  titulo: 'Rechazados',
-                                  conteo: countRechazados,
-                                ),
-                              ],
+                            child: SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              child: Row(
+                                children: [
+                                  _buildTabFiltro(
+                                    valor: 'pendiente',
+                                    titulo: 'Pendientes',
+                                    conteo: countPendientes,
+                                  ),
+                                  _buildTabFiltro(
+                                    valor: 'requiere_actualizacion',
+                                    titulo: 'Corregir',
+                                    conteo: countCorregir,
+                                  ),
+                                  _buildTabFiltro(
+                                    valor: 'aprobado',
+                                    titulo: 'Aprobados',
+                                    conteo: countAprobados,
+                                  ),
+                                  _buildTabFiltro(
+                                    valor: 'bloqueado',
+                                    titulo: 'Bloqueados',
+                                    conteo: countBloqueados,
+                                  ),
+                                  _buildTabFiltro(
+                                    valor: 'rechazado',
+                                    titulo: 'Rechazados',
+                                    conteo: countRechazados,
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
@@ -833,7 +854,9 @@ class _SupportDashboardScreenState extends State<SupportDashboardScreen> {
                                                   ? 'No hay solicitudes por corregir'
                                                   : _filtroEstado == 'aprobado'
                                                       ? 'No hay emprendimientos aprobados'
-                                                      : 'No hay solicitudes rechazadas',
+                                                      : _filtroEstado == 'bloqueado'
+                                                          ? 'No hay cuentas bloqueadas'
+                                                          : 'No hay solicitudes rechazadas',
                                           style: const TextStyle(
                                             fontSize: 15,
                                             fontWeight: FontWeight.bold,

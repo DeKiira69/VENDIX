@@ -32,8 +32,13 @@ class ClientPurchasesScreen extends StatelessWidget {
             );
           }
 
+          final adminId = cliente['adminId']?.toString().trim() ?? '';
+
           return StreamBuilder<List<Map<String, dynamic>>>(
-            stream: ClientService.compras(cliente['id'] as String),
+            stream: ClientService.compras(
+              cliente['id'] as String,
+              adminId: adminId,
+            ),
             initialData: const [],
             builder: (context, comprasSnapshot) {
               if (comprasSnapshot.hasError) {

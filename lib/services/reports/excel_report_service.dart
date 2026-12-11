@@ -81,7 +81,7 @@ class ExcelReportService {
 
     sheet.appendRow([TextCellValue('VENDIX — REPORTE COMERCIAL CONSOLIDADO')]);
     sheet.appendRow([TextCellValue('Emprendimiento:'), TextCellValue(data.nombreEmprendimiento)]);
-    sheet.appendRow([TextCellValue('Generado por:'), TextCellValue('${data.generadoPorNombre} (Administrador)')]);
+    sheet.appendRow([TextCellValue('Generado por:'), TextCellValue('${data.generadoPorNombre} (Emprendedor)')]);
     sheet.appendRow([TextCellValue('Fecha y Hora (Ecuador):'), TextCellValue(_formatearFecha(data.fechaGeneracion))]);
     sheet.appendRow([TextCellValue('')]);
 

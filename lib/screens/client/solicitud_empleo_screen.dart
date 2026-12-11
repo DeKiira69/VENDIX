@@ -175,7 +175,7 @@ class _SolicitudEmpleoScreenState extends State<SolicitudEmpleoScreen> {
           // Lista de Emprendedores disponibles
           Expanded(
             child: StreamBuilder<QuerySnapshot>(
-              stream: FirebaseFirestore.instance.collection('Administradores').snapshots(),
+              stream: FirebaseFirestore.instance.collection('emprendedores').snapshots(),
               builder: (context, snapAdmins) {
                 if (snapAdmins.connectionState == ConnectionState.waiting) {
                   return const Center(child: CircularProgressIndicator());

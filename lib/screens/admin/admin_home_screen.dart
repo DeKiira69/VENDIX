@@ -16,6 +16,7 @@ import 'admin_profile_screen.dart';
 import '../../services/chat_service.dart';
 import '../../services/client_service.dart';
 import '../../services/perfil_foto_service.dart';
+import '../../widgets/emprendimiento_bloqueado_view.dart';
 import '../../widgets/store_location_map.dart';
 
 class AdminHomeScreen extends StatefulWidget {
@@ -96,7 +97,9 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
         // 3. Salida limpia al sistema operativo evitando pantalla negra o congelamiento
         await SystemNavigator.pop();
       },
-      child: Scaffold(
+      child: EmprendimientoBloqueadoGuard(
+        adminId: widget.admin.id,
+        child: Scaffold(
         backgroundColor: AppTheme.background,
         body: SafeArea(
           child: _footerIndex == 0
@@ -191,6 +194,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
             },
           ),
         ),
+      ),
       ),
     );
   }
@@ -956,7 +960,7 @@ class AdminStoreLocationScreen extends StatelessWidget {
     try {
       final db = FirebaseFirestore.instance;
       final batch = db.batch();
-      final docAdmin = db.collection('Administradores').doc(admin.id);
+      final docAdmin = db.collection('emprendedores').doc(admin.id);
       final currentUid = FirebaseAuth.instance.currentUser?.uid;
 
       final dir = (seleccion.address ?? direccionActual ?? '').trim();
@@ -1006,7 +1010,7 @@ class AdminStoreLocationScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
       stream: FirebaseFirestore.instance
-          .collection('Administradores')
+          .collection('emprendedores')
           .doc(admin.id)
           .snapshots(),
       builder: (context, snapshot) {

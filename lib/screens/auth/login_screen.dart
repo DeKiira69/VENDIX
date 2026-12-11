@@ -166,7 +166,7 @@ class _LoginScreenState extends State<LoginScreen> {
     try {
       final futures = <Future<dynamic>>[
         FirebaseFirestore.instance
-            .collection('Administradores')
+            .collection('emprendedores')
             .where('uid', isEqualTo: uid)
             .limit(1)
             .get(),

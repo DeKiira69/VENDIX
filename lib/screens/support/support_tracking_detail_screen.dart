@@ -28,6 +28,7 @@ class _SupportTrackingDetailScreenState
     extends State<SupportTrackingDetailScreen> {
   bool _enviandoRecordatorio = false;
   bool _descargandoExcel = false;
+  bool _procesandoBloqueo = false;
   String? _revisandoReporteId;
 
   String _fmtFecha(dynamic valor, {bool conHora = false}) {
@@ -422,7 +423,7 @@ class _SupportTrackingDetailScreenState
       ),
       body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
         stream: FirebaseFirestore.instance
-            .collection('Administradores')
+            .collection('emprendedores')
             .doc(widget.adminId)
             .snapshots(),
         builder: (context, snapAdmin) {
@@ -551,6 +552,178 @@ class _SupportTrackingDetailScreenState
                             ),
                           ),
                         ],
+                      ),
+                      const SizedBox(height: 10),
+                      Builder(
+                        builder: (context) {
+                          final estadoVal = SupportService.obtenerEstadoValidacion(adminData);
+                          final motivoBloqueo =
+                              adminData['motivo_bloqueo']?.toString().trim() ?? '';
+                          if (estadoVal == 'bloqueado') {
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Container(
+                                  margin: const EdgeInsets.only(bottom: 8),
+                                  padding: const EdgeInsets.all(10),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFFDECEA),
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: Text(
+                                    motivoBloqueo.isNotEmpty
+                                        ? 'Cuenta bloqueada · Motivo: $motivoBloqueo'
+                                        : 'Cuenta bloqueada actualmente.',
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: Color(0xFFB71C1C),
+                                    ),
+                                  ),
+                                ),
+                                OutlinedButton.icon(
+                                  onPressed: _procesandoBloqueo
+                                      ? null
+                                      : () async {
+                                          setState(() => _procesandoBloqueo = true);
+                                          try {
+                                            await SupportService.desbloquearEmprendimiento(
+                                              adminDocId: widget.adminId,
+                                              dataSolicitud: adminData,
+                                            );
+                                            if (!context.mounted) return;
+                                            ScaffoldMessenger.of(context).showSnackBar(
+                                              const SnackBar(
+                                                content: Text('Cuenta desbloqueada.'),
+                                                backgroundColor: AppTheme.green,
+                                              ),
+                                            );
+                                          } finally {
+                                            if (mounted) {
+                                              setState(() => _procesandoBloqueo = false);
+                                            }
+                                          }
+                                        },
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: AppTheme.green,
+                                    side: const BorderSide(color: AppTheme.green),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                  ),
+                                  icon: const Icon(Icons.lock_open_rounded, size: 17),
+                                  label: const Text('Desbloquear cuenta'),
+                                ),
+                              ],
+                            );
+                          }
+                          return SizedBox(
+                            width: double.infinity,
+                            child: OutlinedButton.icon(
+                              onPressed: _procesandoBloqueo
+                                  ? null
+                                  : () async {
+                                      final motivoCtrl = TextEditingController();
+                                      final chips = [
+                                        'Incumplimiento de políticas',
+                                        'Falta de reportes semanales',
+                                        'Actividad sospechosa',
+                                      ];
+                                      final ok = await showDialog<bool>(
+                                        context: context,
+                                        builder: (ctx) => StatefulBuilder(
+                                          builder: (ctx, setDlg) => AlertDialog(
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius: BorderRadius.circular(20),
+                                            ),
+                                            title: const Text(
+                                              'Bloquear cuenta',
+                                              style: TextStyle(fontWeight: FontWeight.bold),
+                                            ),
+                                            content: SingleChildScrollView(
+                                              child: Column(
+                                                mainAxisSize: MainAxisSize.min,
+                                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                                children: [
+                                                  const Text(
+                                                    'El emprendimiento quedará suspendido de inmediato y ni el emprendedor ni sus secretarios podrán operar hasta que sea desbloqueado.',
+                                                    style: TextStyle(fontSize: 13),
+                                                  ),
+                                                  const SizedBox(height: 10),
+                                                  Wrap(
+                                                    spacing: 6,
+                                                    runSpacing: 6,
+                                                    children: chips.map((c) {
+                                                      return ActionChip(
+                                                        label: Text(c, style: const TextStyle(fontSize: 11)),
+                                                        onPressed: () {
+                                                          motivoCtrl.text = c;
+                                                          setDlg(() {});
+                                                        },
+                                                      );
+                                                    }).toList(),
+                                                  ),
+                                                  const SizedBox(height: 10),
+                                                  TextField(
+                                                    controller: motivoCtrl,
+                                                    maxLines: 2,
+                                                    decoration: const InputDecoration(
+                                                      labelText: 'Motivo (opcional)',
+                                                      border: OutlineInputBorder(),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            actions: [
+                                              TextButton(
+                                                onPressed: () => Navigator.pop(ctx, false),
+                                                child: const Text('Cancelar'),
+                                              ),
+                                              FilledButton(
+                                                style: FilledButton.styleFrom(backgroundColor: Colors.red),
+                                                onPressed: () => Navigator.pop(ctx, true),
+                                                child: const Text('Bloquear cuenta'),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      );
+                                      final motivo = motivoCtrl.text.trim();
+                                      motivoCtrl.dispose();
+                                      if (ok != true || !mounted) return;
+                                      setState(() => _procesandoBloqueo = true);
+                                      try {
+                                        await SupportService.bloquearEmprendimiento(
+                                          adminDocId: widget.adminId,
+                                          dataSolicitud: adminData,
+                                          motivo: motivo,
+                                        );
+                                        if (!context.mounted) return;
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          const SnackBar(
+                                            content: Text('Cuenta bloqueada correctamente.'),
+                                            backgroundColor: Colors.red,
+                                          ),
+                                        );
+                                      } finally {
+                                        if (mounted) {
+                                          setState(() => _procesandoBloqueo = false);
+                                        }
+                                      }
+                                    },
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: Colors.red,
+                                side: const BorderSide(color: Colors.red),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                              icon: const Icon(Icons.block_rounded, size: 17),
+                              label: const Text('Bloquear cuenta'),
+                            ),
+                          );
+                        },
                       ),
                     ],
                   ),
@@ -682,7 +855,7 @@ class _SupportTrackingDetailScreenState
                                         const SizedBox(height: 2),
                                         Text(
                                           revisado
-                                              ? 'Revisado por ${rep['revisado_por'] ?? 'Soporte'}'
+                                              ? 'Revisado por ${rep['revisado_por'] ?? 'Administrador'}'
                                               : 'Pendiente de revisión',
                                           style: TextStyle(
                                             fontSize: 11.5,

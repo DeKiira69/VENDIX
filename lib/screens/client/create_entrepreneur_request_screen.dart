@@ -282,7 +282,7 @@ class _CreateEntrepreneurRequestScreenState
 
       // 3. Guardar/actualizar en Administradores
       lote.set(
-        db.collection('Administradores').doc(idAdmin),
+        db.collection('emprendedores').doc(idAdmin),
         {
           'id': idAdmin,
           'codigo': idAdmin,
@@ -374,8 +374,8 @@ class _CreateEntrepreneurRequestScreenState
         SnackBar(
           content: Text(
             widget.esCorreccion
-                ? 'Información actualizada y reenviada a Soporte Técnico.'
-                : 'Solicitud enviada a Soporte Técnico para revisión.',
+                ? 'Información actualizada y reenviada al Administrador.'
+                : 'Solicitud enviada al Administrador para revisión.',
           ),
           backgroundColor: AppTheme.violet,
           behavior: SnackBarBehavior.floating,
@@ -604,7 +604,7 @@ class _CreateEntrepreneurRequestScreenState
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               const Text(
-                                'Observación de Soporte Técnico',
+                                'Observación del Administrador',
                                 style: TextStyle(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 13,
@@ -661,7 +661,7 @@ class _CreateEntrepreneurRequestScreenState
                             ),
                             SizedBox(height: 3),
                             Text(
-                              'Completa todos los datos obligatorios para que Soporte Técnico valide tu negocio.',
+                              'Completa todos los datos obligatorios para que el Administrador valide tu negocio.',
                               style: TextStyle(
                                 color: Color(0xE6FFFFFF),
                                 fontSize: 12,
@@ -828,7 +828,7 @@ class _CreateEntrepreneurRequestScreenState
                 ),
                 const SizedBox(height: 4),
                 const Text(
-                  'Solo tú y Soporte Técnico podrán ver estos documentos para verificar tu identidad.',
+                  'Solo tú y el Administrador podrán ver estos documentos para verificar tu identidad.',
                   style: TextStyle(fontSize: 11.5, color: AppTheme.muted),
                 ),
                 const SizedBox(height: 10),

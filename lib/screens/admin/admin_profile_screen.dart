@@ -51,7 +51,7 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
       };
       final lote = db.batch();
       lote.set(
-        db.collection('Administradores').doc(widget.admin.id),
+        db.collection('emprendedores').doc(widget.admin.id),
         cambios,
         SetOptions(merge: true),
       );
@@ -289,7 +289,7 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
                                     // Sincronizar en Administradores y en usuarios
                                     final currentAuthUid = FirebaseAuth.instance.currentUser?.uid;
                                     batch.set(
-                                      db.collection('Administradores').doc(widget.admin.id),
+                                      db.collection('emprendedores').doc(widget.admin.id),
                                       actualizacion,
                                       SetOptions(merge: true),
                                     );
@@ -475,7 +475,7 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
 
     // Escuchar el documento del admin en Firestore para mantener datos en tiempo real
     return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-      stream: FirebaseFirestore.instance.collection('Administradores').doc(uid).snapshots(),
+      stream: FirebaseFirestore.instance.collection('emprendedores').doc(uid).snapshots(),
       builder: (context, snapshot) {
         final data = snapshot.data?.data() ?? {};
         final nombre = data['nombre']?.toString() ?? widget.admin.nombre;
@@ -594,7 +594,7 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
                         Icon(Icons.workspace_premium_rounded, color: Colors.amber, size: 16),
                         SizedBox(width: 5),
                         Text(
-                          'Emprendedor / Administrador',
+                          'Emprendedor',
                           style: TextStyle(
                             color: Colors.white,
                             fontSize: 12,

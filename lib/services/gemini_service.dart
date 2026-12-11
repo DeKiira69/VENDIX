@@ -192,7 +192,7 @@ class GeminiService {
 
       if (adminId.isNotEmpty) {
         try {
-          final snapAdmin = await db.collection('Administradores').doc(adminId).get();
+          final snapAdmin = await db.collection('emprendedores').doc(adminId).get();
           if (snapAdmin.exists) {
             final dataAdmin = snapAdmin.data();
             if (dataAdmin != null) {
@@ -240,7 +240,7 @@ class GeminiService {
       if (adminId.isNotEmpty) {
         try {
           final snapPrendas = await db
-              .collection('prendas')
+              .collection('productos')
               .where('adminId', isEqualTo: adminId)
               .limit(30)
               .get();

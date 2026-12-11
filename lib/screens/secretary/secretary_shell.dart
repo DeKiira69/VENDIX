@@ -13,6 +13,7 @@ import '../../models/chat_model.dart';
 import '../../services/chat_service.dart';
 import '../../services/client_service.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/emprendimiento_bloqueado_view.dart';
 
 class SecretaryShell extends StatefulWidget {
   final String? adminIdInicial;
@@ -211,7 +212,11 @@ class _SecretaryShellState extends State<SecretaryShell> {
         // 3. Salida limpia al sistema operativo sin pantalla negra ni congelamiento
         await SystemNavigator.pop();
       },
-      child: Scaffold(
+      child: ValueListenableBuilder<int>(
+        valueListenable: ClientService.sessionVersion,
+        builder: (context, _, _) => EmprendimientoBloqueadoGuard(
+          adminId: ClientService.activeAdminId,
+          child: Scaffold(
         backgroundColor: AppTheme.background,
         body: IndexedStack(index: _indiceActual, children: pantallas),
         bottomNavigationBar: ValueListenableBuilder<int>(
@@ -278,6 +283,8 @@ class _SecretaryShellState extends State<SecretaryShell> {
             );
           },
         ),
+      ),
+      ),
       ),
     );
   }

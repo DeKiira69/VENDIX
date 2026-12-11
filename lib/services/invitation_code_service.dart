@@ -56,7 +56,7 @@ class InvitationCodeService {
     if (adminId.isEmpty) return '';
     final db = FirebaseFirestore.instance;
 
-    final adminDoc = await db.collection('Administradores').doc(adminId).get();
+    final adminDoc = await db.collection('emprendedores').doc(adminId).get();
     final adminData = adminDoc.data();
     final codigoAdmin =
         adminData?['codigoLive']?.toString().trim().toUpperCase() ?? '';
@@ -69,12 +69,12 @@ class InvitationCodeService {
     // Verificar si el código quedó guardado previamente bajo el UID de Auth
     if (adminUid.isNotEmpty && adminUid != adminId) {
       final altAdminDoc =
-          await db.collection('Administradores').doc(adminUid).get();
+          await db.collection('emprendedores').doc(adminUid).get();
       final codigoAlt =
           altAdminDoc.data()?['codigoLive']?.toString().trim().toUpperCase() ??
               '';
       if (codigoAlt.isNotEmpty) {
-        await db.collection('Administradores').doc(adminId).set({
+        await db.collection('emprendedores').doc(adminId).set({
           'codigoLive': codigoAlt,
         }, SetOptions(merge: true));
         return codigoAlt;
@@ -84,7 +84,7 @@ class InvitationCodeService {
       final codigoUser =
           userDoc.data()?['codigoLive']?.toString().trim().toUpperCase() ?? '';
       if (codigoUser.isNotEmpty) {
-        await db.collection('Administradores').doc(adminId).set({
+        await db.collection('emprendedores').doc(adminId).set({
           'codigoLive': codigoUser,
         }, SetOptions(merge: true));
         return codigoUser;
@@ -93,7 +93,7 @@ class InvitationCodeService {
 
     // Si adminId era un UID de Auth, revisar si existe Administradores con uid == adminId
     final porUidSnap = await db
-        .collection('Administradores')
+        .collection('emprendedores')
         .where('uid', isEqualTo: adminId)
         .limit(1)
         .get();
@@ -105,7 +105,7 @@ class InvitationCodeService {
               .toUpperCase() ??
           '';
       if (codUid.isNotEmpty) {
-        await db.collection('Administradores').doc(adminId).set({
+        await db.collection('emprendedores').doc(adminId).set({
           'codigoLive': codUid,
         }, SetOptions(merge: true));
         return codUid;
@@ -128,7 +128,7 @@ class InvitationCodeService {
         final codigoSec =
             doc.data()['codigoLive']?.toString().trim().toUpperCase() ?? '';
         if (codigoSec.isNotEmpty) {
-          await db.collection('Administradores').doc(adminId).set({
+          await db.collection('emprendedores').doc(adminId).set({
             'codigoLive': codigoSec,
           }, SetOptions(merge: true));
           return codigoSec;
@@ -159,7 +159,7 @@ class InvitationCodeService {
     // Verificar que el código no colisione con otro emprendimiento
     for (int intento = 0; intento < 5; intento++) {
       final colAdmin = await db
-          .collection('Administradores')
+          .collection('emprendedores')
           .where('codigoLive', isEqualTo: nuevoCodigo)
           .limit(1)
           .get();
@@ -173,7 +173,7 @@ class InvitationCodeService {
     }
 
     final batch = db.batch();
-    batch.set(db.collection('Administradores').doc(adminId), {
+    batch.set(db.collection('emprendedores').doc(adminId), {
       'codigoLive': nuevoCodigo,
       'codigoActualizadoEn': FieldValue.serverTimestamp(),
     }, SetOptions(merge: true));

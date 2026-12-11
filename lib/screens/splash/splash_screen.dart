@@ -127,7 +127,7 @@ class _SplashScreenState extends State<SplashScreen> {
     // 3. RESPALDO EN COLECCIONES ESPECÍFICAS
     try {
       final adminQuery = await FirebaseFirestore.instance
-          .collection('Administradores')
+          .collection('emprendedores')
           .where('uid', isEqualTo: uid)
           .limit(1)
           .get();

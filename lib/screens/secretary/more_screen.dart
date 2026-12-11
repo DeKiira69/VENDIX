@@ -443,7 +443,7 @@ class _MoreScreenState extends State<MoreScreen> {
                 StreamBuilder<DocumentSnapshot>(
                   stream: adminIdActivo.isNotEmpty
                       ? FirebaseFirestore.instance
-                          .collection('Administradores')
+                          .collection('emprendedores')
                           .doc(adminIdActivo)
                           .snapshots()
                       : null,

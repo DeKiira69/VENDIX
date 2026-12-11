@@ -145,7 +145,7 @@ class _EnterCodeScreenState extends State<EnterCodeScreen> {
         adminNombre = dataSec['adminNombre']?.toString().trim() ?? '';
       } else {
         final queryAdmin = await db
-            .collection('Administradores')
+            .collection('emprendedores')
             .where('codigoLive', isEqualTo: codigo)
             .limit(1)
             .get();
@@ -209,7 +209,7 @@ class _EnterCodeScreenState extends State<EnterCodeScreen> {
               adminNombre.isEmpty ||
               adminAuthUid.isEmpty)) {
         try {
-          final adminDoc = await db.collection('Administradores').doc(adminId).get();
+          final adminDoc = await db.collection('emprendedores').doc(adminId).get();
           if (adminDoc.exists) {
             final adminData = adminDoc.data() ?? {};
             if (adminAuthUid.isEmpty) {

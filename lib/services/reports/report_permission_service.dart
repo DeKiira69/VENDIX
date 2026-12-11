@@ -64,7 +64,7 @@ class ReportPermissionService {
         if (adminId.isEmpty) {
           // Intentar resolver desde Administradores
           final adminSnap = await _db
-              .collection('Administradores')
+              .collection('emprendedores')
               .where('uid', isEqualTo: uid)
               .limit(1)
               .get();
@@ -77,7 +77,7 @@ class ReportPermissionService {
 
         String nombreEmp = data['nombreEmprendimiento']?.toString() ?? '';
         if (nombreEmp.isEmpty) {
-          final adminDoc = await _db.collection('Administradores').doc(adminId).get();
+          final adminDoc = await _db.collection('emprendedores').doc(adminId).get();
           if (adminDoc.exists) {
             nombreEmp = adminDoc.data()?['nombreEmprendimiento']?.toString() ?? 'Mi Emprendimiento';
           } else {
@@ -124,7 +124,7 @@ class ReportPermissionService {
         // Obtener nombre del negocio
         String nombreEmp = data['nombreEmprendimiento']?.toString() ?? '';
         if (nombreEmp.isEmpty) {
-          final adminDoc = await _db.collection('Administradores').doc(adminId).get();
+          final adminDoc = await _db.collection('emprendedores').doc(adminId).get();
           if (adminDoc.exists) {
             nombreEmp = adminDoc.data()?['nombreEmprendimiento']?.toString() ?? 'Emprendimiento';
           } else {

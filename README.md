@@ -18,19 +18,20 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/DeKiira69/VENDIX/releases/download/v1.5.3/VENDIX_release.apk">
-    <img src="https://img.shields.io/badge/📲_Descargar_APK-v1.5.3-00C853?style=for-the-badge&logo=android&logoColor=white" alt="Descargar APK" />
+  <a href="https://github.com/DeKiira69/VENDIX/releases/download/v1.6.0/VENDIX_release.apk">
+    <img src="https://img.shields.io/badge/📲_Descargar_APK-v1.6.0-00C853?style=for-the-badge&logo=android&logoColor=white" alt="Descargar APK" />
   </a>
 </p>
 
 ---
 
-## 🆕 Novedades de la versión v1.5.3
+## 🆕 Novedades y Correcciones de la versión v1.6.0
 
-- **Chat interno en tiempo real (`chats/{adminId}_{clienteUid}`):** Conversación compartida entre la clienta, el emprendedor y los secretarios activos autorizados, diferenciando roles y contadores de mensajes no leídos.
-- **Burbuja unificada en Cliente (`ClientChatbotSheet`):** Pestañas segmentadas para alternar entre **Asistente Vendix (IA)** y **Chat** directo con el emprendimiento.
-- **Notificaciones Push de Chat y Enrutamiento:** Evento `notificarMensajeChat` en `PushNotificationService`, `ChatNotificationRouter` (`navigatorKey` en `MaterialApp`), más reglas `firestore.rules` y `functions/`.
-- **Mantiene todo lo de `v1.5.2`:** Aislamiento estricto del catálogo por `adminId`, terminología «Productos» y modo privacidad ("ojito").
+- **Corrección de mezcla de saldos multi-tienda:** Aislamiento estricto por `(clienteId + adminId)` para que un mismo cliente vinculado a varios emprendimientos mantenga fichas, compras, pagos y saldo pendiente totalmente separados por tienda.
+- **Aislamiento total de `productos` por emprendimiento (`adminId`):** Ningún producto creado en una tienda aparece en otra (catálogo, ventas rápidas, reportes y Gemini).
+- **Bloqueo y desbloqueo de cuentas de Emprendedor:** Nuevo botón **«Bloquear cuenta»** / **«Desbloquear cuenta»** y filtro `Bloqueados` desde el panel de Administrador, con bloqueo en tiempo real (`EmprendimientoBloqueadoGuard`) que impide operar a emprendedor y secretarios manteniendo su acceso como Cliente.
+- **Opción «Cancelar espera» para Emprendedores:** Permite cancelar voluntariamente solicitudes pendientes o por corregir conservando el acceso como Cliente para postularse de nuevo cuando se desee.
+- **Renombrado de colecciones y roles:** Colecciones `Administradores` → `emprendedores` y `prendas` → `productos` (con actualización en `firestore.rules`), y unificación de roles visibles en UI y reportes (*Administrador*, *Emprendedor*, *Secretario*, *Cliente*, *Productos*).
 
 ---
 

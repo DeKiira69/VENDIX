@@ -167,7 +167,7 @@ class PdfReportService {
   }
 
   static pw.Widget _buildDocumentBanner(ReportData data, bool esAdmin) {
-    final rolTexto = esAdmin ? 'Administrador' : 'Secretario';
+    final rolTexto = esAdmin ? 'Emprendedor' : 'Secretario';
     final titulo = esAdmin
         ? 'REPORTE COMERCIAL CONSOLIDADO'
         : 'REPORTE OPERATIVO DE VENTAS';
