@@ -72,9 +72,9 @@ class ChatService {
     }
 
     try {
-      // 1. Buscar datos en Administradores/{adminId}
+      // 1. Buscar datos en emprendedores/{adminId}
       final docAdmin =
-          await _db.collection('Administradores').doc(canonicalAdminId).get();
+          await _db.collection('emprendedores').doc(canonicalAdminId).get();
       if (docAdmin.exists) {
         final d = docAdmin.data() ?? const <String, dynamic>{};
         administradorUid =
@@ -86,7 +86,7 @@ class ChatService {
       } else {
         // Fallback: adminId podría ser el UID de Firebase Auth del admin
         final snapPorUid = await _db
-            .collection('Administradores')
+            .collection('emprendedores')
             .where('uid', isEqualTo: canonicalAdminId)
             .limit(1)
             .get();
