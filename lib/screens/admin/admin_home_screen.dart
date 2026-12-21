@@ -100,7 +100,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
       child: EmprendimientoBloqueadoGuard(
         adminId: widget.admin.id,
         child: Scaffold(
-        backgroundColor: AppTheme.background,
+        backgroundColor: AppTheme.bg(context),
         body: SafeArea(
           child: _footerIndex == 0
               ? _buildHomeContent()
@@ -120,10 +120,13 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
         ),
         bottomNavigationBar: Container(
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: AppTheme.surface(context),
+            border: Border(
+              top: BorderSide(color: AppTheme.borderOf(context), width: 1),
+            ),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.05),
+                color: AppTheme.shadowColor(context),
                 blurRadius: 10,
                 offset: const Offset(0, -2),
               ),
@@ -140,7 +143,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                   seleccionado
                       ? Icons.chat_bubble_rounded
                       : Icons.chat_bubble_outline_rounded,
-                  color: seleccionado ? AppTheme.violet : null,
+                  color: seleccionado ? AppTheme.accent(context) : null,
                 );
                 if (noLeidos <= 0) return icon;
                 return Badge(
@@ -156,45 +159,93 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                 );
               }
 
-              return NavigationBar(
-                backgroundColor: Colors.white,
-                indicatorColor: const Color(0xFFF0E8FC),
-                selectedIndex: _footerIndex,
-                onDestinationSelected: (indice) {
-                  setState(() => _footerIndex = indice);
-                },
-                destinations: [
-                  const NavigationDestination(
-                    icon: Icon(Icons.home_outlined),
-                    selectedIcon: Icon(Icons.home, color: AppTheme.violet),
-                    label: 'Inicio',
+              return Container(
+                decoration: BoxDecoration(
+                  color: AppTheme.surface(context),
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(24),
                   ),
-                  const NavigationDestination(
-                    icon: Icon(Icons.flash_on_outlined),
-                    selectedIcon: Icon(Icons.flash_on, color: AppTheme.violet),
-                    label: 'Ventas',
+                  border: Border(
+                    top: BorderSide(color: AppTheme.borderOf(context), width: 1),
                   ),
-                  NavigationDestination(
-                    icon: iconoChat(false),
-                    selectedIcon: iconoChat(true),
-                    label: 'Chat',
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppTheme.shadowColor(context),
+                      blurRadius: 16,
+                      offset: const Offset(0, -4),
+                    ),
+                  ],
+                ),
+                child: ClipRRect(
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(24),
                   ),
-                  const NavigationDestination(
-                    icon: Icon(Icons.badge_outlined),
-                    selectedIcon: Icon(Icons.badge, color: AppTheme.violet),
-                    label: 'Equipo',
+                  child: NavigationBarTheme(
+                    data: NavigationBarThemeData(
+                      height: 68,
+                      backgroundColor: AppTheme.surface(context),
+                      indicatorColor: AppTheme.accentSoft(context),
+                      labelTextStyle: WidgetStateProperty.resolveWith((states) {
+                        final selected = states.contains(WidgetState.selected);
+                        return TextStyle(
+                          fontSize: 11,
+                          fontWeight:
+                              selected ? FontWeight.w700 : FontWeight.w500,
+                          color: selected
+                              ? AppTheme.accent(context)
+                              : AppTheme.textMuted(context),
+                        );
+                      }),
+                      iconTheme: WidgetStateProperty.resolveWith((states) {
+                        final selected = states.contains(WidgetState.selected);
+                        return IconThemeData(
+                          size: 22,
+                          color: selected
+                              ? AppTheme.accent(context)
+                              : AppTheme.textMuted(context),
+                        );
+                      }),
+                    ),
+                    child: NavigationBar(
+                      selectedIndex: _footerIndex,
+                      onDestinationSelected: (indice) {
+                        setState(() => _footerIndex = indice);
+                      },
+                      destinations: [
+                        const NavigationDestination(
+                          icon: Icon(Icons.home_outlined),
+                          selectedIcon: Icon(Icons.home_rounded),
+                          label: 'Inicio',
+                        ),
+                        const NavigationDestination(
+                          icon: Icon(Icons.flash_on_outlined),
+                          selectedIcon: Icon(Icons.flash_on_rounded),
+                          label: 'Ventas',
+                        ),
+                        NavigationDestination(
+                          icon: iconoChat(false),
+                          selectedIcon: iconoChat(true),
+                          label: 'Chat',
+                        ),
+                        const NavigationDestination(
+                          icon: Icon(Icons.badge_outlined),
+                          selectedIcon: Icon(Icons.badge_rounded),
+                          label: 'Equipo',
+                        ),
+                        const NavigationDestination(
+                          icon: Icon(Icons.person_outline),
+                          selectedIcon: Icon(Icons.person_rounded),
+                          label: 'Perfil',
+                        ),
+                      ],
+                    ),
                   ),
-                  const NavigationDestination(
-                    icon: Icon(Icons.person_outline),
-                    selectedIcon: Icon(Icons.person, color: AppTheme.violet),
-                    label: 'Perfil',
-                  ),
-                ],
+                ),
               );
             },
           ),
         ),
-      ),
+        ),
       ),
     );
   }
@@ -206,177 +257,205 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     final finHoy = inicioHoy.add(const Duration(days: 1));
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(18, 14, 18, 20),
+      padding: const EdgeInsets.only(bottom: 24),
       children: [
-        // Top Bar
-        Row(
-          children: [
-            if (Navigator.canPop(context)) ...[
-              InkWell(
-                onTap: () => Navigator.maybePop(context),
-                borderRadius: BorderRadius.circular(20),
-                child: Container(
-                  padding: const EdgeInsets.all(8),
+        // Cabecera minimalista curva con gradiente VendiX
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 22),
+          decoration: BoxDecoration(
+            gradient: AppTheme.brandGradient(context),
+            borderRadius: const BorderRadius.vertical(
+              bottom: Radius.circular(30),
+            ),
+          ),
+          child: Row(
+            children: [
+              if (Navigator.canPop(context)) ...[
+                InkWell(
+                  onTap: () => Navigator.maybePop(context),
+                  borderRadius: BorderRadius.circular(14),
+                  child: Container(
+                    padding: const EdgeInsets.all(9),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: const Icon(
+                      Icons.arrow_back_ios_new,
+                      size: 16,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+              ] else ...[
+                Container(
+                  padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF0E9FC),
-                    borderRadius: BorderRadius.circular(12),
+                    color: Colors.white.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(14),
                   ),
                   child: const Icon(
-                    Icons.arrow_back_ios_new,
-                    size: 16,
-                    color: AppTheme.violet,
+                    Icons.storefront_rounded,
+                    size: 20,
+                    color: Colors.white,
                   ),
                 ),
-              ),
-              const SizedBox(width: 12),
-            ] else ...[
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF0E9FC),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Icon(
-                  Icons.storefront_rounded,
-                  size: 18,
-                  color: AppTheme.violet,
-                ),
-              ),
-              const SizedBox(width: 12),
-            ],
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'PANEL DE ADMIN (EMPRENDEDOR)',
-                    style: TextStyle(
-                      color: AppTheme.violet,
-                      fontSize: 10,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 1.2,
+                const SizedBox(width: 12),
+              ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'EMPRENDEDOR',
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.8),
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.3,
+                      ),
                     ),
-                  ),
-                  Text(
-                    '${_saludo()}, ${widget.admin.nombre}',
-                    style: const TextStyle(
-                      color: AppTheme.dark,
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
+                    const SizedBox(height: 3),
+                    Text(
+                      '${_saludo()}, ${widget.admin.nombre}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 21,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.3,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            StreamBuilder<int>(
-              stream: ChatService.streamTotalNoLeidosEmprendimiento(
-                widget.admin.id,
-              ),
-              builder: (context, unreadSnap) {
-                final noLeidos = unreadSnap.data ?? 0;
-                return Padding(
-                  padding: const EdgeInsets.only(right: 10),
-                  child: InkWell(
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => StoreChatsListScreen(
-                            adminId: widget.admin.id,
-                            rolUsuario: ChatRol.admin,
-                            nombreUsuario: widget.admin.nombreCompleto,
-                            nombreEmprendimiento:
-                                widget.admin.nombreEmprendimiento,
+              StreamBuilder<int>(
+                stream: ChatService.streamTotalNoLeidosEmprendimiento(
+                  widget.admin.id,
+                ),
+                builder: (context, unreadSnap) {
+                  final noLeidos = unreadSnap.data ?? 0;
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 10),
+                    child: InkWell(
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => StoreChatsListScreen(
+                              adminId: widget.admin.id,
+                              rolUsuario: ChatRol.admin,
+                              nombreUsuario: widget.admin.nombreCompleto,
+                              nombreEmprendimiento:
+                                  widget.admin.nombreEmprendimiento,
+                            ),
                           ),
-                        ),
-                      );
-                    },
-                    borderRadius: BorderRadius.circular(14),
-                    child: Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(9),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFF0E9FC),
-                            borderRadius: BorderRadius.circular(12),
+                        );
+                      },
+                      borderRadius: BorderRadius.circular(14),
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(9),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.16),
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: const Icon(
+                              Icons.chat_bubble_outline_rounded,
+                              size: 19,
+                              color: Colors.white,
+                            ),
                           ),
-                          child: const Icon(
-                            Icons.chat_bubble_outline_rounded,
-                            size: 19,
-                            color: AppTheme.violet,
-                          ),
-                        ),
-                        if (noLeidos > 0)
-                          Positioned(
-                            top: -5,
-                            right: -5,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 5,
-                                vertical: 1.5,
-                              ),
-                              constraints: const BoxConstraints(
-                                minWidth: 18,
-                                minHeight: 18,
-                              ),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFE03E7D),
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(
-                                  color: Colors.white,
-                                  width: 1.5,
+                          if (noLeidos > 0)
+                            Positioned(
+                              top: -5,
+                              right: -5,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 5,
+                                  vertical: 1.5,
                                 ),
-                              ),
-                              alignment: Alignment.center,
-                              child: Text(
-                                noLeidos > 99 ? '99+' : '$noLeidos',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 9.5,
-                                  fontWeight: FontWeight.bold,
+                                constraints: const BoxConstraints(
+                                  minWidth: 18,
+                                  minHeight: 18,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFE03E7D),
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
+                                    color: Colors.white,
+                                    width: 1.5,
+                                  ),
+                                ),
+                                alignment: Alignment.center,
+                                child: Text(
+                                  noLeidos > 99 ? '99+' : '$noLeidos',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                      ],
-                    ),
-                  ),
-                );
-              },
-            ),
-            InkWell(
-              onTap: () => setState(() => _footerIndex = 4),
-              borderRadius: BorderRadius.circular(20),
-              child: StreamBuilder<String?>(
-                stream: PerfilFotoService.fotoStream(widget.admin.id),
-                builder: (context, fotoSnap) {
-                  final foto = fotoSnap.data;
-                  if (foto != null && foto.isNotEmpty) {
-                    return CircleAvatar(
-                      radius: 20,
-                      backgroundColor: AppTheme.violet,
-                      backgroundImage: NetworkImage(foto),
-                    );
-                  }
-                  return CircleAvatar(
-                    radius: 20,
-                    backgroundColor: AppTheme.violet,
-                    child: Text(
-                      widget.admin.iniciales,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 12,
+                        ],
                       ),
                     ),
                   );
                 },
               ),
-            ),
-          ],
+              InkWell(
+                onTap: () => setState(() => _footerIndex = 4),
+                borderRadius: BorderRadius.circular(22),
+                child: Container(
+                  padding: const EdgeInsets.all(2),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.45),
+                      width: 1.5,
+                    ),
+                  ),
+                  child: StreamBuilder<String?>(
+                    stream: PerfilFotoService.fotoStream(widget.admin.id),
+                    builder: (context, fotoSnap) {
+                      final foto = fotoSnap.data;
+                      if (foto != null && foto.isNotEmpty) {
+                        return CircleAvatar(
+                          radius: 19,
+                          backgroundColor: Colors.white.withValues(alpha: 0.22),
+                          backgroundImage: NetworkImage(foto),
+                        );
+                      }
+                      return CircleAvatar(
+                        radius: 19,
+                        backgroundColor: Colors.white.withValues(alpha: 0.22),
+                        child: Text(
+                          widget.admin.iniciales,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
-        const SizedBox(height: 16),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(18, 18, 18, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
 
         // Live Banner en Tiempo Real desde Firestore
         StreamBuilder<QuerySnapshot>(
@@ -399,9 +478,10 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(
                 color: hayLive
-                    ? const Color(0xFFF0E9FC)
-                    : const Color(0xFFF5F3F8),
+                    ? AppTheme.accentSoft(context)
+                    : AppTheme.surfaceAlt(context),
                 borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppTheme.borderOf(context)),
               ),
               child: Row(
                 children: [
@@ -409,7 +489,9 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                     width: 8,
                     height: 8,
                     decoration: BoxDecoration(
-                      color: hayLive ? AppTheme.green : AppTheme.muted,
+                      color: hayLive
+                          ? AppTheme.greenOf(context)
+                          : AppTheme.textMuted(context),
                       shape: BoxShape.circle,
                     ),
                   ),
@@ -417,7 +499,9 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                   Text(
                     hayLive ? 'EN VIVO AHORA' : 'SIN LIVE ACTIVO',
                     style: TextStyle(
-                      color: hayLive ? AppTheme.violet : AppTheme.muted,
+                      color: hayLive
+                          ? AppTheme.accent(context)
+                          : AppTheme.textMuted(context),
                       fontWeight: FontWeight.bold,
                       fontSize: 11,
                       letterSpacing: 0.5,
@@ -426,7 +510,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                   const Spacer(),
                   Text(
                     detalleLive,
-                    style: const TextStyle(color: AppTheme.muted, fontSize: 11),
+                    style: TextStyle(color: AppTheme.textMuted(context), fontSize: 11),
                   ),
                 ],
               ),
@@ -438,12 +522,12 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text(
+            Text(
               'Resumen de hoy',
               style: TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.bold,
-                color: AppTheme.dark,
+                color: AppTheme.textPrimary(context),
               ),
             ),
             IconButton(
@@ -453,7 +537,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
               visualDensity: VisualDensity.compact,
               constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
               padding: EdgeInsets.zero,
-              color: AppTheme.violet,
+              color: AppTheme.accent(context),
               onPressed: () => setState(
                 () => _mostrarImportes = !_mostrarImportes,
               ),
@@ -474,10 +558,6 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
             return StreamBuilder<QuerySnapshot>(
               stream: db.collection('clientes').snapshots(),
               builder: (context, snapClientes) {
-                final storeIds = <String>{
-                  widget.admin.id,
-                  ...ClientService.activeStoreIds,
-                };
                 final misClientesIds = (snapClientes.data?.docs ?? [])
                     .where((d) {
                       final data = d.data() as Map<String, dynamic>;
@@ -498,6 +578,10 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                       stream: db.collection('pagos').snapshots(),
                       builder: (context, snapPagos) {
                         final docsPagos = snapPagos.data?.docs ?? [];
+                        final idsTienda = <String>{
+                          widget.admin.id,
+                          ...ClientService.activeStoreIds,
+                        };
 
                         double totalVendidoHoy = 0;
                         int prendasVendidasHoy = 0;
@@ -505,12 +589,10 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
 
                         for (final doc in docsCompras) {
                           final d = doc.data() as Map<String, dynamic>;
+                          final admId = d['adminId']?.toString().trim() ?? '';
                           final cId = d['clienteId']?.toString() ?? '';
-                          final admId = d['adminId']?.toString() ?? '';
-
-                          // Pertenece a este admin si coincide cualquiera de sus IDs o si es de una de sus clientas
                           final pertenece =
-                              (admId.isNotEmpty && storeIds.contains(admId)) ||
+                              (admId.isNotEmpty && idsTienda.contains(admId)) ||
                               misClientesIds.contains(cId);
 
                           if (!pertenece) continue;
@@ -539,11 +621,10 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
 
                     for (final doc in docsPagos) {
                       final d = doc.data() as Map<String, dynamic>;
+                      final admId = d['adminId']?.toString().trim() ?? '';
                       final cId = d['clienteId']?.toString() ?? '';
-                      final admId = d['adminId']?.toString() ?? '';
-
                       final pertenece =
-                          (admId.isNotEmpty && storeIds.contains(admId)) ||
+                          (admId.isNotEmpty && idsTienda.contains(admId)) ||
                           misClientesIds.contains(cId);
 
                       if (!pertenece) continue;
@@ -577,7 +658,10 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                                 valor: _mostrarImportes
                                     ? '\$${totalVendidoHoy.toStringAsFixed(2)}'
                                     : _mascaraImporte(totalVendidoHoy),
-                                colorValor: AppTheme.dark,
+                                colorValor: AppTheme.textPrimary(context),
+                                icon: Icons.trending_up_rounded,
+                                iconBg: AppTheme.accentSoft(context),
+                                iconColor: AppTheme.accent(context),
                               ),
                             ),
                             const SizedBox(width: 12),
@@ -585,7 +669,10 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                               child: _buildMetricCard(
                                 titulo: 'Productos Vendidos',
                                 valor: '$prendasVendidasHoy',
-                                colorValor: AppTheme.violet,
+                                colorValor: AppTheme.accent(context),
+                                icon: Icons.checkroom_outlined,
+                                iconBg: AppTheme.pinkSoft(context),
+                                iconColor: const Color(0xFFD84A75),
                               ),
                             ),
                           ],
@@ -595,11 +682,14 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                           children: [
                             Expanded(
                               child: _buildMetricCard(
-                                titulo: 'Cobrado (Efectivo/Transf)',
+                                titulo: 'Cobrado Hoy',
                                 valor: _mostrarImportes
                                     ? '\$${cobradoHoy.toStringAsFixed(2)}'
                                     : _mascaraImporte(cobradoHoy),
-                                colorValor: AppTheme.green,
+                                colorValor: AppTheme.greenOf(context),
+                                icon: Icons.account_balance_wallet_outlined,
+                                iconBg: AppTheme.greenSoft(context),
+                                iconColor: AppTheme.greenOf(context),
                               ),
                             ),
                             const SizedBox(width: 12),
@@ -610,6 +700,9 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                                     ? '\$${porCobrar.toStringAsFixed(2)}'
                                     : _mascaraImporte(porCobrar),
                                 colorValor: const Color(0xFFD84A75),
+                                icon: Icons.pending_actions_rounded,
+                                iconBg: AppTheme.orangeSoft(context),
+                                iconColor: AppTheme.orangeOf(context),
                               ),
                             ),
                           ],
@@ -656,14 +749,18 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
         ),
         const SizedBox(height: 24),
 
-        // Accesos Rápidos
-        const Text(
-          'Accesos Rápidos',
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.bold,
-            color: AppTheme.dark,
-          ),
+        // Accesos Rápidos en cuadrícula moderna 2x2
+        Row(
+          children: [
+            Text(
+              'Accesos Rápidos',
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w800,
+                color: AppTheme.textPrimary(context),
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 12),
 
@@ -673,151 +770,92 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
           ),
           builder: (context, unreadSnap) {
             final noLeidos = unreadSnap.data ?? 0;
-            return Container(
-              margin: const EdgeInsets.only(bottom: 10),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: noLeidos > 0
-                      ? AppTheme.violet.withValues(alpha: 0.45)
-                      : AppTheme.border,
-                  width: noLeidos > 0 ? 1.3 : 1,
-                ),
-              ),
-              child: ListTile(
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => StoreChatsListScreen(
-                        adminId: widget.admin.id,
-                        rolUsuario: ChatRol.admin,
-                        nombreUsuario: widget.admin.nombreCompleto,
-                        nombreEmprendimiento:
-                            widget.admin.nombreEmprendimiento,
-                      ),
-                    ),
-                  );
-                },
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 4,
-                ),
-                leading: Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF3ECFC),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Icon(
-                    Icons.forum_outlined,
-                    color: AppTheme.violet,
-                    size: 20,
-                  ),
-                ),
-                title: const Text(
-                  'Mensajes de Clientas',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 13.5,
-                    color: AppTheme.dark,
-                  ),
-                ),
-                subtitle: Text(
-                  noLeidos > 0
-                      ? '$noLeidos mensaje${noLeidos == 1 ? '' : 's'} sin leer'
-                      : 'Chat en vivo compartido con tu equipo',
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: noLeidos > 0 ? AppTheme.violet : AppTheme.muted,
-                    fontWeight:
-                        noLeidos > 0 ? FontWeight.w600 : FontWeight.w400,
-                  ),
-                ),
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (noLeidos > 0) ...[
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 7,
-                          vertical: 2.5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFE03E7D),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Text(
-                          noLeidos > 99 ? '99+' : '$noLeidos',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                          ),
+            return GridView.count(
+              crossAxisCount: 2,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              crossAxisSpacing: 12,
+              mainAxisSpacing: 12,
+              childAspectRatio: 1.38,
+              children: [
+                _buildQuickAccessGridCard(
+                  icon: Icons.forum_outlined,
+                  iconBg: AppTheme.accentSoft(context),
+                  iconColor: AppTheme.accent(context),
+                  title: 'Mensajes',
+                  subtitle: noLeidos > 0
+                      ? '$noLeidos sin leer'
+                      : 'Chat en vivo',
+                  badgeCount: noLeidos,
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => StoreChatsListScreen(
+                          adminId: widget.admin.id,
+                          rolUsuario: ChatRol.admin,
+                          nombreUsuario: widget.admin.nombreCompleto,
+                          nombreEmprendimiento:
+                              widget.admin.nombreEmprendimiento,
                         ),
                       ),
-                      const SizedBox(width: 8),
-                    ],
-                    const Icon(
-                      Icons.arrow_forward_ios,
-                      size: 14,
-                      color: AppTheme.muted,
-                    ),
-                  ],
+                    );
+                  },
                 ),
-              ),
+                _buildQuickAccessGridCard(
+                  icon: Icons.people_outline,
+                  iconBg: AppTheme.accentSoft(context),
+                  iconColor: AppTheme.accent(context),
+                  title: 'Clientas',
+                  subtitle: 'Saldos y compras',
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const ClientsScreen()),
+                    );
+                  },
+                ),
+                _buildQuickAccessGridCard(
+                  icon: Icons.checkroom_outlined,
+                  iconBg: AppTheme.pinkSoft(context),
+                  iconColor: const Color(0xFFD84A75),
+                  title: 'Productos',
+                  subtitle: 'Catálogo y precios',
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const ClothingPricesScreen(),
+                      ),
+                    );
+                  },
+                ),
+                _buildQuickAccessGridCard(
+                  icon: Icons.bar_chart_outlined,
+                  iconBg: AppTheme.greenSoft(context),
+                  iconColor: AppTheme.greenOf(context),
+                  title: 'Estadísticas',
+                  subtitle: 'Rendimiento del live',
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const StatisticsScreen(),
+                      ),
+                    );
+                  },
+                ),
+              ],
             );
           },
         ),
-
-        _buildQuickAccessTile(
-          icon: Icons.people_outline,
-          iconBg: const Color(0xFFF0E9FC),
-          iconColor: AppTheme.violet,
-          title: 'Administrar Clientas',
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const ClientsScreen()),
-            );
-          },
-        ),
-        const SizedBox(height: 10),
-
-        _buildQuickAccessTile(
-          icon: Icons.checkroom_outlined,
-          iconBg: const Color(0xFFFDECEF),
-          iconColor: const Color(0xFFD84A75),
-          title: 'Productos y Precios de Hoy',
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const ClothingPricesScreen()),
-            );
-          },
-        ),
-        const SizedBox(height: 10),
-
-        _buildQuickAccessTile(
-          icon: Icons.bar_chart_outlined,
-          iconBg: const Color(0xFFE6F5F2),
-          iconColor: const Color(0xFF2A9D8F),
-          title: 'Estadísticas del Live',
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const StatisticsScreen()),
-            );
-          },
-        ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 12),
 
         // Gestión de Secretarios (Exclusivo Administrador)
         Container(
           decoration: BoxDecoration(
-            color: const Color(0xFFFFF9E6),
-            border: Border.all(color: const Color(0xFFFFE082), width: 1.2),
+            color: AppTheme.amberSoft(context),
+            border: Border.all(color: AppTheme.amberBorder(context), width: 1.2),
             borderRadius: BorderRadius.circular(16),
           ),
           child: ListTile(
@@ -840,19 +878,23 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                 size: 20,
               ),
             ),
-            title: const Text(
+            title: Text(
               'Gestión de Secretarios',
               style: TextStyle(
                 fontWeight: FontWeight.bold,
                 fontSize: 13,
-                color: Color(0xFF5D4037),
+                color: AppTheme.isDark(context)
+                    ? const Color(0xFFFFD180)
+                    : const Color(0xFF5D4037),
               ),
             ),
-            subtitle: const Text(
+            subtitle: Text(
               'Aprobar solicitudes y ver equipo activo',
               style: TextStyle(
                 fontSize: 10,
-                color: Color(0xFF8D6E63),
+                color: AppTheme.isDark(context)
+                    ? const Color(0xFFD7B78A)
+                    : const Color(0xFF8D6E63),
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -863,6 +905,9 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
             ),
           ),
         ),
+            ],
+          ),
+        ),
       ],
     );
   }
@@ -871,28 +916,43 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     required String titulo,
     required String valor,
     required Color colorValor,
+    required IconData icon,
+    required Color iconBg,
+    required Color iconColor,
   }) {
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.border),
-      ),
+      decoration: AppTheme.cardDecoration(context, radius: 20, elevated: true),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: iconBg,
+              borderRadius: BorderRadius.circular(11),
+            ),
+            child: Icon(icon, size: 18, color: iconColor),
+          ),
+          const SizedBox(height: 12),
           Text(
             titulo,
-            style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w500,
+              color: AppTheme.textMuted(context),
+            ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 4),
           Text(
             valor,
             style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
+              fontSize: 22,
+              fontWeight: FontWeight.w800,
               color: colorValor,
+              letterSpacing: -0.3,
             ),
           ),
         ],
@@ -900,38 +960,102 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     );
   }
 
-  Widget _buildQuickAccessTile({
+  Widget _buildQuickAccessGridCard({
     required IconData icon,
     required Color iconBg,
     required Color iconColor,
     required String title,
+    required String subtitle,
     required VoidCallback onTap,
+    int badgeCount = 0,
   }) {
     return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.border),
+      decoration: AppTheme.cardDecoration(
+        context,
+        radius: 18,
+        borderColor: badgeCount > 0
+            ? AppTheme.accent(context).withValues(alpha: 0.45)
+            : null,
+        borderWidth: badgeCount > 0 ? 1.3 : 1,
       ),
-      child: ListTile(
+      child: InkWell(
         onTap: onTap,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-        leading: Container(
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: iconBg,
-            borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(18),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(9),
+                    decoration: BoxDecoration(
+                      color: iconBg,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(icon, color: iconColor, size: 20),
+                  ),
+                  if (badgeCount > 0)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 2.5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE03E7D),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        badgeCount > 99 ? '99+' : '$badgeCount',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    )
+                  else
+                    Icon(
+                      Icons.arrow_forward_ios_rounded,
+                      size: 13,
+                      color: AppTheme.textMuted(context),
+                    ),
+                ],
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13.5,
+                      color: AppTheme.textPrimary(context),
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: badgeCount > 0
+                          ? AppTheme.accent(context)
+                          : AppTheme.textMuted(context),
+                      fontWeight:
+                          badgeCount > 0 ? FontWeight.w600 : FontWeight.w400,
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
-          child: Icon(icon, color: iconColor, size: 20),
-        ),
-        title: Text(
-          title,
-          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
-        ),
-        trailing: const Icon(
-          Icons.arrow_forward_ios,
-          size: 14,
-          color: AppTheme.muted,
         ),
       ),
     );
@@ -1016,11 +1140,11 @@ class AdminStoreLocationScreen extends StatelessWidget {
       builder: (context, snapshot) {
         if (snapshot.hasError) {
           return Scaffold(
-            backgroundColor: AppTheme.background,
+            backgroundColor: AppTheme.bg(context),
             appBar: AppBar(
               title: const Text('Mi ubicación'),
-              backgroundColor: Colors.white,
-              foregroundColor: AppTheme.violet,
+              backgroundColor: AppTheme.surface(context),
+              foregroundColor: AppTheme.accent(context),
             ),
             body: const Center(
               child: Text('No se pudo cargar la ubicación de la tienda.'),
@@ -1029,11 +1153,11 @@ class AdminStoreLocationScreen extends StatelessWidget {
         }
         if (!snapshot.hasData) {
           return Scaffold(
-            backgroundColor: AppTheme.background,
+            backgroundColor: AppTheme.bg(context),
             appBar: AppBar(
               title: const Text('Mi ubicación'),
-              backgroundColor: Colors.white,
-              foregroundColor: AppTheme.violet,
+              backgroundColor: AppTheme.surface(context),
+              foregroundColor: AppTheme.accent(context),
             ),
             body: const Center(child: CircularProgressIndicator()),
           );
@@ -1092,11 +1216,11 @@ class AdminStoreLocationScreen extends StatelessWidget {
         final lng = longitud ?? 0.0;
 
         return Scaffold(
-          backgroundColor: AppTheme.background,
+          backgroundColor: AppTheme.bg(context),
           appBar: AppBar(
             title: const Text('Mi ubicación'),
-            backgroundColor: Colors.white,
-            foregroundColor: AppTheme.violet,
+            backgroundColor: AppTheme.surface(context),
+            foregroundColor: AppTheme.accent(context),
             actions: [
               IconButton(
                 icon: const Icon(Icons.edit_location_alt_rounded),
@@ -1146,13 +1270,13 @@ class AdminStoreLocationScreen extends StatelessWidget {
                           color: AppTheme.muted,
                         ),
                         const SizedBox(height: 14),
-                        const Text(
+                        Text(
                           'Aún no has registrado la ubicación de tu tienda.',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 16,
-                            color: AppTheme.dark,
+                            color: AppTheme.textPrimary(context),
                           ),
                         ),
                         const SizedBox(height: 8),
@@ -1197,18 +1321,18 @@ class AdminStoreLocationScreen extends StatelessWidget {
                   children: [
                     if (direccion.isNotEmpty)
                       Container(
-                        color: Colors.white,
+                        color: AppTheme.surface(context),
                         padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Icon(Icons.location_on, color: AppTheme.violet),
+                            Icon(Icons.location_on, color: AppTheme.accent(context)),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
                                 direccion,
-                                style: const TextStyle(
-                                  color: AppTheme.dark,
+                                style: TextStyle(
+                                  color: AppTheme.textPrimary(context),
                                   fontWeight: FontWeight.w500,
                                 ),
                               ),

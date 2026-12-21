@@ -208,7 +208,7 @@ class _StoreQrDialogState extends State<StoreQrDialog> {
 
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: Colors.white,
+      backgroundColor: AppTheme.surface(context),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -222,13 +222,16 @@ class _StoreQrDialogState extends State<StoreQrDialog> {
                 width: 38,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: Colors.grey.shade300,
+                  color: AppTheme.borderOf(sheetCtx),
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
               const SizedBox(height: 10),
               ListTile(
-                leading: const Icon(Icons.download_rounded, color: AppTheme.violet),
+                leading: Icon(
+                  Icons.download_rounded,
+                  color: AppTheme.accent(sheetCtx),
+                ),
                 title: const Text(
                   'Descargar QR (PNG)',
                   style: TextStyle(fontWeight: FontWeight.w600),
@@ -243,7 +246,10 @@ class _StoreQrDialogState extends State<StoreQrDialog> {
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.share_rounded, color: AppTheme.violet),
+                leading: Icon(
+                  Icons.share_rounded,
+                  color: AppTheme.accent(sheetCtx),
+                ),
                 title: const Text(
                   'Compartir QR',
                   style: TextStyle(fontWeight: FontWeight.w600),
@@ -285,11 +291,11 @@ class _StoreQrDialogState extends State<StoreQrDialog> {
       insetPadding: const EdgeInsets.symmetric(horizontal: 22, vertical: 24),
       child: Container(
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppTheme.surface(context),
           borderRadius: BorderRadius.circular(24),
           boxShadow: [
             BoxShadow(
-              color: AppTheme.violet.withValues(alpha: 0.18),
+              color: AppTheme.shadowColor(context),
               blurRadius: 24,
               offset: const Offset(0, 10),
             ),
@@ -373,12 +379,12 @@ class _StoreQrDialogState extends State<StoreQrDialog> {
                                 size: 40,
                               ),
                               const SizedBox(height: 10),
-                              const Text(
+                              Text(
                                 'No se pudo obtener el código de invitación.',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   fontWeight: FontWeight.w600,
-                                  color: AppTheme.dark,
+                                  color: AppTheme.textPrimary(context),
                                 ),
                               ),
                               const SizedBox(height: 12),
@@ -412,25 +418,25 @@ class _StoreQrDialogState extends State<StoreQrDialog> {
                                 vertical: 4,
                               ),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFF0E9FC),
+                                color: AppTheme.accentSoft(context),
                                 borderRadius: BorderRadius.circular(20),
                               ),
-                              child: const Row(
+                              child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Icon(
                                     Icons.qr_code_2_rounded,
                                     size: 14,
-                                    color: AppTheme.violet,
+                                    color: AppTheme.accent(context),
                                   ),
-                                  SizedBox(width: 5),
+                                  const SizedBox(width: 5),
                                   Text(
                                     'INVITACIÓN VENDIX',
                                     style: TextStyle(
                                       fontSize: 10,
                                       fontWeight: FontWeight.bold,
                                       letterSpacing: 0.9,
-                                      color: AppTheme.violet,
+                                      color: AppTheme.accent(context),
                                     ),
                                   ),
                                 ],
@@ -440,7 +446,7 @@ class _StoreQrDialogState extends State<StoreQrDialog> {
                             IconButton(
                               onPressed: () => Navigator.of(context).pop(),
                               icon: const Icon(Icons.close_rounded, size: 20),
-                              color: AppTheme.muted,
+                              color: AppTheme.textMuted(context),
                               visualDensity: VisualDensity.compact,
                             ),
                           ],
@@ -451,19 +457,19 @@ class _StoreQrDialogState extends State<StoreQrDialog> {
                           textAlign: TextAlign.center,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
-                            color: AppTheme.dark,
+                            color: AppTheme.textPrimary(context),
                           ),
                         ),
                         const SizedBox(height: 4),
-                        const Text(
+                        Text(
                           'Comparte este QR para que tus clientes se asocien a tu tienda.',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 12,
-                            color: AppTheme.muted,
+                            color: AppTheme.textMuted(context),
                           ),
                         ),
                         const SizedBox(height: 14),
@@ -614,10 +620,10 @@ class _StoreQrDialogState extends State<StoreQrDialog> {
                             vertical: 9,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF7F4FC),
+                            color: AppTheme.surfaceAlt(context),
                             borderRadius: BorderRadius.circular(14),
                             border: Border.all(
-                              color: AppTheme.violet.withValues(alpha: 0.2),
+                              color: AppTheme.accent(context).withValues(alpha: 0.24),
                             ),
                           ),
                           child: Row(
@@ -626,23 +632,23 @@ class _StoreQrDialogState extends State<StoreQrDialog> {
                               Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Text(
+                                  Text(
                                     'CÓDIGO DE INVITACIÓN',
                                     style: TextStyle(
                                       fontSize: 9,
                                       fontWeight: FontWeight.bold,
                                       letterSpacing: 0.9,
-                                      color: AppTheme.muted,
+                                      color: AppTheme.textMuted(context),
                                     ),
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
                                     codigo,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 20,
                                       fontWeight: FontWeight.bold,
                                       letterSpacing: 2.2,
-                                      color: AppTheme.violet,
+                                      color: AppTheme.accent(context),
                                     ),
                                   ),
                                 ],
@@ -660,8 +666,8 @@ class _StoreQrDialogState extends State<StoreQrDialog> {
                                 icon: const Icon(Icons.copy_rounded, size: 18),
                                 tooltip: 'Copiar código',
                                 style: IconButton.styleFrom(
-                                  backgroundColor: const Color(0xFFEBE2FA),
-                                  foregroundColor: AppTheme.violet,
+                                  backgroundColor: AppTheme.accentSoft(context),
+                                  foregroundColor: AppTheme.accent(context),
                                 ),
                               ),
                             ],

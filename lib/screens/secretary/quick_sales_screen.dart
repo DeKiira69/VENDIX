@@ -348,17 +348,17 @@ class _QuickSalesScreenState extends State<QuickSalesScreen> {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF1EAFE),
+                  color: AppTheme.accentSoft(dialogContext),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.shopping_bag_outlined,
-                  color: AppTheme.violet,
+                  color: AppTheme.accent(dialogContext),
                   size: 22,
                 ),
               ),
               const SizedBox(width: 10),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -367,12 +367,15 @@ class _QuickSalesScreenState extends State<QuickSalesScreen> {
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
-                        color: AppTheme.dark,
+                        color: AppTheme.textPrimary(dialogContext),
                       ),
                     ),
                     Text(
                       'Todas las clientas con pedidos',
-                      style: TextStyle(fontSize: 11, color: AppTheme.muted),
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: AppTheme.textMuted(dialogContext),
+                      ),
                     ),
                   ],
                 ),
@@ -403,9 +406,9 @@ class _QuickSalesScreenState extends State<QuickSalesScreen> {
                       margin: const EdgeInsets.only(bottom: 10),
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFAF8FC),
+                        color: AppTheme.surfaceAlt(dialogContext),
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: AppTheme.border),
+                        border: Border.all(color: AppTheme.borderOf(dialogContext)),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -415,18 +418,18 @@ class _QuickSalesScreenState extends State<QuickSalesScreen> {
                             children: [
                               Text(
                                 nombreCliente,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 13,
-                                  color: AppTheme.dark,
+                                  color: AppTheme.textPrimary(dialogContext),
                                 ),
                               ),
                               Text(
                                 '\$${subtotalCliente.toStringAsFixed(2)}',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 13,
-                                  color: AppTheme.violet,
+                                  color: AppTheme.accent(dialogContext),
                                 ),
                               ),
                             ],
@@ -439,18 +442,18 @@ class _QuickSalesScreenState extends State<QuickSalesScreen> {
                                       '${e.key.nombre} x${e.value} (\$${(e.key.precio * e.value).toStringAsFixed(0)})',
                                 )
                                 .join(' · '),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 11,
-                              color: AppTheme.muted,
+                              color: AppTheme.textMuted(dialogContext),
                             ),
                           ),
                           const SizedBox(height: 3),
                           Text(
                             '$prendasCliente ${prendasCliente == 1 ? 'producto' : 'productos'} agregados',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.w600,
-                              color: Color(0xFF8E62D6),
+                              color: AppTheme.accent(dialogContext),
                             ),
                           ),
                         ],
@@ -464,28 +467,28 @@ class _QuickSalesScreenState extends State<QuickSalesScreen> {
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
+                          Text(
                             'Total a registrar',
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
                               fontSize: 13,
-                              color: AppTheme.dark,
+                              color: AppTheme.textPrimary(dialogContext),
                             ),
                           ),
                           Text(
                             '$totalPrendas productos · $totalClientes clientas',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 11,
-                              color: AppTheme.muted,
+                              color: AppTheme.textMuted(dialogContext),
                             ),
                           ),
                         ],
                       ),
                       Text(
                         '\$${totalDinero.toStringAsFixed(2)}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.bold,
-                          color: AppTheme.violet,
+                          color: AppTheme.accent(dialogContext),
                           fontSize: 20,
                         ),
                       ),
@@ -586,9 +589,9 @@ class _QuickSalesScreenState extends State<QuickSalesScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.background,
+      backgroundColor: AppTheme.bg(context),
       appBar: AppBar(
-        backgroundColor: AppTheme.background,
+        backgroundColor: AppTheme.bg(context),
         elevation: 0,
         automaticallyImplyLeading: false,
         leading: (widget.onVolver != null || Navigator.canPop(context))
@@ -607,20 +610,20 @@ class _QuickSalesScreenState extends State<QuickSalesScreen> {
                     child: Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF0E9FC),
+                        color: AppTheme.accentSoft(context),
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.arrow_back_ios_new,
                         size: 16,
-                        color: AppTheme.violet,
+                        color: AppTheme.accent(context),
                       ),
                     ),
                   ),
                 ),
               )
             : null,
-        title: const Column(
+        title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
@@ -628,17 +631,17 @@ class _QuickSalesScreenState extends State<QuickSalesScreen> {
               style: TextStyle(
                 fontSize: 10,
                 letterSpacing: 1.5,
-                color: AppTheme.violet,
+                color: AppTheme.accent(context),
                 fontWeight: FontWeight.bold,
               ),
             ),
-            SizedBox(height: 3),
+            const SizedBox(height: 3),
             Text(
               'Ventas del live',
               style: TextStyle(
                 fontWeight: FontWeight.bold,
                 fontSize: 21,
-                color: AppTheme.dark,
+                color: AppTheme.textPrimary(context),
               ),
             ),
           ],
@@ -751,20 +754,20 @@ class _QuickSalesScreenState extends State<QuickSalesScreen> {
                                   )
                                 : null,
                             filled: true,
-                            fillColor: Colors.white,
+                            fillColor: AppTheme.surface(context),
                             contentPadding: const EdgeInsets.symmetric(vertical: 12),
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(14),
-                              borderSide: BorderSide(color: AppTheme.border),
+                              borderSide: BorderSide(color: AppTheme.borderOf(context)),
                             ),
                             enabledBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(14),
-                              borderSide: BorderSide(color: AppTheme.border),
+                              borderSide: BorderSide(color: AppTheme.borderOf(context)),
                             ),
                             focusedBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(14),
-                              borderSide: const BorderSide(
-                                color: AppTheme.violet,
+                              borderSide: BorderSide(
+                                color: AppTheme.accent(context),
                                 width: 1.5,
                               ),
                             ),
@@ -777,8 +780,8 @@ class _QuickSalesScreenState extends State<QuickSalesScreen> {
                         width: double.infinity,
                         padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
                         decoration: BoxDecoration(
-                          color: Colors.white,
-                          border: Border(bottom: BorderSide(color: AppTheme.border)),
+                          color: AppTheme.surface(context),
+                          border: Border(bottom: BorderSide(color: AppTheme.borderOf(context))),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -792,20 +795,20 @@ class _QuickSalesScreenState extends State<QuickSalesScreen> {
                                         : 'Pedido de ${_clienteSeleccionadoNombre.split(' ').first}',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w600,
-                                      color: AppTheme.muted,
+                                      color: AppTheme.textMuted(context),
                                     ),
                                   ),
                                 ),
                                 if (cId != null && _pedidoActual.isNotEmpty)
                                   Text(
                                     '${_pedidoActual.length} prod. · $cantidadActual u.',
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.bold,
-                                      color: AppTheme.violet,
+                                      color: AppTheme.accent(context),
                                     ),
                                   ),
                               ],
@@ -821,10 +824,10 @@ class _QuickSalesScreenState extends State<QuickSalesScreen> {
                                           imagenesPorId,
                                         ),
                                 style: FilledButton.styleFrom(
-                                  backgroundColor: const Color(0xFFF1EAFE),
-                                  foregroundColor: AppTheme.violet,
-                                  disabledBackgroundColor: const Color(0xFFF3F1F6),
-                                  disabledForegroundColor: AppTheme.muted,
+                                  backgroundColor: AppTheme.accentSoft(context),
+                                  foregroundColor: AppTheme.accent(context),
+                                  disabledBackgroundColor: AppTheme.surfaceAlt(context),
+                                  disabledForegroundColor: AppTheme.textMuted(context),
                                   elevation: 0,
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 14,
@@ -832,8 +835,8 @@ class _QuickSalesScreenState extends State<QuickSalesScreen> {
                                   ),
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(13),
-                                    side: const BorderSide(
-                                      color: Color(0xFFDCCBFA),
+                                    side: BorderSide(
+                                      color: AppTheme.accent(context).withValues(alpha: 0.3),
                                     ),
                                   ),
                                 ),
@@ -874,9 +877,9 @@ class _QuickSalesScreenState extends State<QuickSalesScreen> {
                                         vertical: 6,
                                       ),
                                       decoration: BoxDecoration(
-                                        color: AppTheme.background,
+                                        color: AppTheme.surfaceAlt(context),
                                         borderRadius: BorderRadius.circular(11),
-                                        border: Border.all(color: AppTheme.border),
+                                        border: Border.all(color: AppTheme.borderOf(context)),
                                       ),
                                       child: Row(
                                         children: [
@@ -889,17 +892,17 @@ class _QuickSalesScreenState extends State<QuickSalesScreen> {
                                                   prenda.nombre,
                                                   maxLines: 1,
                                                   overflow: TextOverflow.ellipsis,
-                                                  style: const TextStyle(
+                                                  style: TextStyle(
                                                     fontSize: 12,
                                                     fontWeight: FontWeight.w600,
-                                                    color: AppTheme.dark,
+                                                    color: AppTheme.textPrimary(context),
                                                   ),
                                                 ),
                                                 Text(
                                                   '\$${prenda.precio.toStringAsFixed(2)} c/u',
-                                                  style: const TextStyle(
+                                                  style: TextStyle(
                                                     fontSize: 10,
-                                                    color: AppTheme.muted,
+                                                    color: AppTheme.textMuted(context),
                                                   ),
                                                 ),
                                               ],
@@ -917,17 +920,17 @@ class _QuickSalesScreenState extends State<QuickSalesScreen> {
                                                   padding:
                                                       const EdgeInsets.all(5),
                                                   decoration: BoxDecoration(
-                                                    color: Colors.white,
+                                                    color: AppTheme.surface(context),
                                                     borderRadius:
                                                         BorderRadius.circular(8),
                                                     border: Border.all(
-                                                      color: AppTheme.border,
+                                                      color: AppTheme.borderOf(context),
                                                     ),
                                                   ),
-                                                  child: const Icon(
+                                                  child: Icon(
                                                     Icons.remove,
                                                     size: 14,
-                                                    color: AppTheme.violet,
+                                                    color: AppTheme.accent(context),
                                                   ),
                                                 ),
                                               ),
@@ -938,10 +941,10 @@ class _QuickSalesScreenState extends State<QuickSalesScreen> {
                                                 ),
                                                 child: Text(
                                                   '$cantidad',
-                                                  style: const TextStyle(
+                                                  style: TextStyle(
                                                     fontSize: 13,
                                                     fontWeight: FontWeight.bold,
-                                                    color: AppTheme.dark,
+                                                    color: AppTheme.textPrimary(context),
                                                   ),
                                                 ),
                                               ),
@@ -954,14 +957,14 @@ class _QuickSalesScreenState extends State<QuickSalesScreen> {
                                                   padding:
                                                       const EdgeInsets.all(5),
                                                   decoration: BoxDecoration(
-                                                    color: const Color(0xFFF1EAFE),
+                                                    color: AppTheme.accentSoft(context),
                                                     borderRadius:
                                                         BorderRadius.circular(8),
                                                   ),
-                                                  child: const Icon(
+                                                  child: Icon(
                                                     Icons.add,
                                                     size: 14,
-                                                    color: AppTheme.violet,
+                                                    color: AppTheme.accent(context),
                                                   ),
                                                 ),
                                               ),
@@ -970,10 +973,10 @@ class _QuickSalesScreenState extends State<QuickSalesScreen> {
                                           const SizedBox(width: 10),
                                           Text(
                                             '\$${subtotal.toStringAsFixed(2)}',
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               fontSize: 12,
                                               fontWeight: FontWeight.bold,
-                                              color: AppTheme.violet,
+                                              color: AppTheme.accent(context),
                                             ),
                                           ),
                                         ],
@@ -1041,7 +1044,7 @@ class _QuickSalesScreenState extends State<QuickSalesScreen> {
                                   final dineroTotal = _totalPendiente(id);
 
                                   return Material(
-                                    color: Colors.white,
+                                    color: AppTheme.surface(context),
                                     borderRadius: BorderRadius.circular(15),
                                     child: InkWell(
                                       onTap: () {
@@ -1057,8 +1060,8 @@ class _QuickSalesScreenState extends State<QuickSalesScreen> {
                                           borderRadius: BorderRadius.circular(15),
                                           border: Border.all(
                                             color: seleccionado
-                                                ? AppTheme.violet
-                                                : AppTheme.border,
+                                                ? AppTheme.accent(context)
+                                                : AppTheme.borderOf(context),
                                             width: seleccionado ? 1.4 : 1,
                                           ),
                                         ),
@@ -1078,8 +1081,8 @@ class _QuickSalesScreenState extends State<QuickSalesScreen> {
                                                           ? Icons.radio_button_checked
                                                           : Icons.radio_button_unchecked,
                                                       color: seleccionado
-                                                          ? AppTheme.violet
-                                                          : AppTheme.muted,
+                                                          ? AppTheme.accent(context)
+                                                          : AppTheme.textMuted(context),
                                                       size: 18,
                                                     ),
                                                     const SizedBox(width: 7),
@@ -1094,18 +1097,18 @@ class _QuickSalesScreenState extends State<QuickSalesScreen> {
                                                             nombre,
                                                             maxLines: 2,
                                                             overflow: TextOverflow.ellipsis,
-                                                            style: const TextStyle(
+                                                            style: TextStyle(
                                                               fontSize: 11,
                                                               fontWeight: FontWeight.bold,
-                                                              color: AppTheme.dark,
+                                                              color: AppTheme.textPrimary(context),
                                                             ),
                                                           ),
                                                           const SizedBox(height: 4),
                                                           Text(
                                                             '$prendasTotales productos',
-                                                            style: const TextStyle(
+                                                            style: TextStyle(
                                                               fontSize: 9,
-                                                              color: AppTheme.muted,
+                                                              color: AppTheme.textMuted(context),
                                                             ),
                                                           ),
                                                         ],
@@ -1118,7 +1121,7 @@ class _QuickSalesScreenState extends State<QuickSalesScreen> {
                                             Container(
                                               width: 1,
                                               height: 76,
-                                              color: AppTheme.border,
+                                              color: AppTheme.borderOf(context),
                                             ),
                                             Expanded(
                                               flex: 6,
@@ -1138,10 +1141,10 @@ class _QuickSalesScreenState extends State<QuickSalesScreen> {
                                                         Flexible(
                                                           child: Text(
                                                             '\$${dineroTotal.toStringAsFixed(0)}',
-                                                            style: const TextStyle(
+                                                            style: TextStyle(
                                                               fontSize: 15,
                                                               fontWeight: FontWeight.bold,
-                                                              color: AppTheme.violet,
+                                                              color: AppTheme.accent(context),
                                                             ),
                                                           ),
                                                         ),
@@ -1154,12 +1157,12 @@ class _QuickSalesScreenState extends State<QuickSalesScreen> {
                                                               : null,
                                                           borderRadius:
                                                               BorderRadius.circular(12),
-                                                          child: const Padding(
-                                                            padding: EdgeInsets.all(2),
+                                                          child: Padding(
+                                                            padding: const EdgeInsets.all(2),
                                                             child: Icon(
                                                               Icons.chevron_right,
                                                               size: 19,
-                                                              color: AppTheme.violet,
+                                                              color: AppTheme.accent(context),
                                                             ),
                                                           ),
                                                         ),
@@ -1182,9 +1185,7 @@ class _QuickSalesScreenState extends State<QuickSalesScreen> {
                                                               bottom: 3,
                                                             ),
                                                             decoration: BoxDecoration(
-                                                              color: const Color(
-                                                                0xFFF1EEF5,
-                                                              ),
+                                                              color: AppTheme.surfaceAlt(context),
                                                               borderRadius:
                                                                   BorderRadius.circular(6),
                                                             ),
@@ -1202,9 +1203,9 @@ class _QuickSalesScreenState extends State<QuickSalesScreen> {
                                                                     maxLines: 1,
                                                                     overflow: TextOverflow
                                                                         .ellipsis,
-                                                                    style: const TextStyle(
+                                                                    style: TextStyle(
                                                                       fontSize: 8,
-                                                                      color: AppTheme.dark,
+                                                                      color: AppTheme.textPrimary(context),
                                                                     ),
                                                                   ),
                                                                 ),
@@ -1215,15 +1216,14 @@ class _QuickSalesScreenState extends State<QuickSalesScreen> {
                                                                         entrada.key,
                                                                         id,
                                                                       ),
-                                                                  child: const Padding(
-                                                                    padding: EdgeInsets.all(
+                                                                  child: Padding(
+                                                                    padding: const EdgeInsets.all(
                                                                       2,
                                                                     ),
                                                                     child: Icon(
                                                                       Icons.remove,
                                                                       size: 10,
-                                                                      color:
-                                                                          AppTheme.violet,
+                                                                      color: AppTheme.accent(context),
                                                                     ),
                                                                   ),
                                                                 ),

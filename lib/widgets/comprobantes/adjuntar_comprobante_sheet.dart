@@ -116,7 +116,7 @@ class _AdjuntarComprobanteSheetState extends State<AdjuntarComprobanteSheet> {
   Future<void> _abrirSelectorOrigenImagen() async {
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
-      backgroundColor: Colors.white,
+      backgroundColor: AppTheme.surface(context),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -127,13 +127,13 @@ class _AdjuntarComprobanteSheetState extends State<AdjuntarComprobanteSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text(
+              Text(
                 'Fotografía del comprobante',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
-                  color: AppTheme.dark,
+                  color: AppTheme.textPrimary(ctx),
                 ),
               ),
               const SizedBox(height: 14),
@@ -141,14 +141,17 @@ class _AdjuntarComprobanteSheetState extends State<AdjuntarComprobanteSheet> {
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
                 ),
-                tileColor: const Color(0xFFF6F2FC),
-                leading: const Icon(
+                tileColor: AppTheme.accentSoft(ctx),
+                leading: Icon(
                   Icons.camera_alt_outlined,
-                  color: AppTheme.violet,
+                  color: AppTheme.accent(ctx),
                 ),
-                title: const Text(
+                title: Text(
                   'Tomar foto con la cámara',
-                  style: TextStyle(fontWeight: FontWeight.w600),
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.textPrimary(ctx),
+                  ),
                 ),
                 onTap: () => Navigator.pop(ctx, ImageSource.camera),
               ),
@@ -157,14 +160,17 @@ class _AdjuntarComprobanteSheetState extends State<AdjuntarComprobanteSheet> {
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
                 ),
-                tileColor: const Color(0xFFF6F2FC),
-                leading: const Icon(
+                tileColor: AppTheme.accentSoft(ctx),
+                leading: Icon(
                   Icons.photo_library_outlined,
-                  color: AppTheme.violet,
+                  color: AppTheme.accent(ctx),
                 ),
-                title: const Text(
+                title: Text(
                   'Elegir desde la galería',
-                  style: TextStyle(fontWeight: FontWeight.w600),
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.textPrimary(ctx),
+                  ),
                 ),
                 onTap: () => Navigator.pop(ctx, ImageSource.gallery),
               ),
@@ -241,9 +247,9 @@ class _AdjuntarComprobanteSheetState extends State<AdjuntarComprobanteSheet> {
         top: 14,
         bottom: MediaQuery.of(context).viewInsets.bottom + 20,
       ),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      decoration: BoxDecoration(
+        color: AppTheme.surface(context),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       ),
       child: SingleChildScrollView(
         child: Form(
@@ -254,19 +260,22 @@ class _AdjuntarComprobanteSheetState extends State<AdjuntarComprobanteSheet> {
             children: [
               Row(
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       'Adjuntar comprobante',
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
-                        color: AppTheme.dark,
+                        color: AppTheme.textPrimary(context),
                       ),
                     ),
                   ),
                   IconButton(
                     onPressed: _enviando ? null : () => Navigator.pop(context),
-                    icon: const Icon(Icons.close_rounded, color: AppTheme.muted),
+                    icon: Icon(
+                      Icons.close_rounded,
+                      color: AppTheme.textMuted(context),
+                    ),
                   ),
                 ],
               ),
@@ -278,15 +287,15 @@ class _AdjuntarComprobanteSheetState extends State<AdjuntarComprobanteSheet> {
                   ),
                   margin: const EdgeInsets.only(bottom: 10),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFE8F5E9),
+                    color: AppTheme.greenSoft(context),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
                     'Respaldo para el pago ${widget.pagoIdPreseleccionado}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      color: AppTheme.green,
+                      color: AppTheme.greenOf(context),
                     ),
                   ),
                 ),
@@ -299,12 +308,12 @@ class _AdjuntarComprobanteSheetState extends State<AdjuntarComprobanteSheet> {
                 child: Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFAF8FC),
+                    color: AppTheme.surfaceAlt(context),
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
                       color: _errorImagen != null
                           ? Colors.red
-                          : AppTheme.violet.withValues(alpha: 0.45),
+                          : AppTheme.accent(context).withValues(alpha: 0.45),
                       width: 1.4,
                     ),
                   ),
@@ -321,38 +330,38 @@ class _AdjuntarComprobanteSheetState extends State<AdjuntarComprobanteSheet> {
                               ),
                             ),
                             const SizedBox(height: 8),
-                            const Text(
+                            Text(
                               'Toca para cambiar la fotografía',
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
-                                color: AppTheme.violet,
+                                color: AppTheme.accent(context),
                               ),
                             ),
                           ],
                         )
-                      : const Column(
+                      : Column(
                           children: [
                             Icon(
                               Icons.add_photo_alternate_outlined,
-                              color: AppTheme.violet,
+                              color: AppTheme.accent(context),
                               size: 32,
                             ),
-                            SizedBox(height: 8),
+                            const SizedBox(height: 8),
                             Text(
                               'Fotografía del comprobante',
                               style: TextStyle(
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.bold,
-                                color: AppTheme.dark,
+                                color: AppTheme.textPrimary(context),
                               ),
                             ),
-                            SizedBox(height: 2),
+                            const SizedBox(height: 2),
                             Text(
                               'Cámara o galería del dispositivo',
                               style: TextStyle(
                                 fontSize: 12,
-                                color: AppTheme.muted,
+                                color: AppTheme.textMuted(context),
                               ),
                             ),
                           ],
@@ -373,12 +382,12 @@ class _AdjuntarComprobanteSheetState extends State<AdjuntarComprobanteSheet> {
               const SizedBox(height: 16),
 
               // Monto pagado
-              const Text(
+              Text(
                 'Monto pagado (\$)',
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: AppTheme.dark,
+                  color: AppTheme.textPrimary(context),
                 ),
               ),
               const SizedBox(height: 6),
@@ -392,14 +401,14 @@ class _AdjuntarComprobanteSheetState extends State<AdjuntarComprobanteSheet> {
                   hintText: '25.00',
                   prefixText: '\$ ',
                   filled: true,
-                  fillColor: Colors.white,
+                  fillColor: AppTheme.surfaceAlt(context),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: AppTheme.border),
+                    borderSide: BorderSide(color: AppTheme.borderOf(context)),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: AppTheme.border),
+                    borderSide: BorderSide(color: AppTheme.borderOf(context)),
                   ),
                 ),
                 validator: (v) {
@@ -415,12 +424,12 @@ class _AdjuntarComprobanteSheetState extends State<AdjuntarComprobanteSheet> {
               const SizedBox(height: 16),
 
               // Método de pago
-              const Text(
+              Text(
                 'Método de pago',
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: AppTheme.dark,
+                  color: AppTheme.textPrimary(context),
                 ),
               ),
               const SizedBox(height: 6),
@@ -441,8 +450,8 @@ class _AdjuntarComprobanteSheetState extends State<AdjuntarComprobanteSheet> {
                               : Icons.radio_button_off,
                           size: 20,
                           color: seleccionado
-                              ? AppTheme.dark
-                              : AppTheme.muted,
+                              ? AppTheme.accent(context)
+                              : AppTheme.textMuted(context),
                         ),
                         const SizedBox(width: 10),
                         Text(
@@ -452,7 +461,7 @@ class _AdjuntarComprobanteSheetState extends State<AdjuntarComprobanteSheet> {
                             fontWeight: seleccionado
                                 ? FontWeight.w600
                                 : FontWeight.normal,
-                            color: AppTheme.dark,
+                            color: AppTheme.textPrimary(context),
                           ),
                         ),
                       ],
@@ -463,12 +472,12 @@ class _AdjuntarComprobanteSheetState extends State<AdjuntarComprobanteSheet> {
               const SizedBox(height: 12),
 
               // Observación opcional
-              const Text(
+              Text(
                 'Observación (opcional)',
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: AppTheme.dark,
+                  color: AppTheme.textPrimary(context),
                 ),
               ),
               const SizedBox(height: 6),
@@ -480,14 +489,14 @@ class _AdjuntarComprobanteSheetState extends State<AdjuntarComprobanteSheet> {
                 decoration: InputDecoration(
                   hintText: 'Información adicional del pago...',
                   filled: true,
-                  fillColor: Colors.white,
+                  fillColor: AppTheme.surfaceAlt(context),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: AppTheme.border),
+                    borderSide: BorderSide(color: AppTheme.borderOf(context)),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: AppTheme.border),
+                    borderSide: BorderSide(color: AppTheme.borderOf(context)),
                   ),
                 ),
               ),
@@ -497,14 +506,14 @@ class _AdjuntarComprobanteSheetState extends State<AdjuntarComprobanteSheet> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF3EDFC),
+                  color: AppTheme.accentSoft(context),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Text(
+                child: Text(
                   'El emprendimiento deberá verificar el pago antes de actualizar tu saldo.',
                   style: TextStyle(
                     fontSize: 12,
-                    color: AppTheme.violet,
+                    color: AppTheme.accent(context),
                     fontWeight: FontWeight.w600,
                   ),
                 ),

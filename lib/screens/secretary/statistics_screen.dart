@@ -38,10 +38,11 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.background,
+      backgroundColor: AppTheme.bg(context),
       appBar: AppBar(
         title: const Text('Estadísticas'),
-        backgroundColor: AppTheme.background,
+        backgroundColor: AppTheme.bg(context),
+        foregroundColor: AppTheme.textPrimary(context),
         elevation: 0,
         automaticallyImplyLeading: false,
         leading: (widget.onVolver != null || Navigator.canPop(context))
@@ -60,13 +61,13 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                     child: Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF0E9FC),
+                        color: AppTheme.accentSoft(context),
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.arrow_back_ios_new,
                         size: 16,
-                        color: AppTheme.violet,
+                        color: AppTheme.accent(context),
                       ),
                     ),
                   ),
@@ -646,24 +647,27 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
         decoration: BoxDecoration(
-          color: activo ? AppTheme.violet : Colors.white,
+          color: activo ? AppTheme.violet : AppTheme.surface(context),
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: activo ? AppTheme.violet : AppTheme.border,
+            color: activo ? AppTheme.violet : AppTheme.borderOf(context),
           ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             if (icono != null) ...[
-              Icon(icono,
-                  size: 14, color: activo ? Colors.white : AppTheme.muted),
+              Icon(
+                icono,
+                size: 14,
+                color: activo ? Colors.white : AppTheme.textMuted(context),
+              ),
               const SizedBox(width: 5),
             ],
             Text(
               label,
               style: TextStyle(
-                color: activo ? Colors.white : AppTheme.dark,
+                color: activo ? Colors.white : AppTheme.textPrimary(context),
                 fontWeight: activo ? FontWeight.bold : FontWeight.normal,
                 fontSize: 13,
               ),
@@ -752,17 +756,16 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
   }) {
     return Container(
       padding: const EdgeInsets.all(15),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppTheme.border),
-      ),
+      decoration: AppTheme.cardDecoration(context, radius: 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Icon(icono, color: color, size: 27),
-          Text(titulo, style: TextStyle(color: AppTheme.muted, fontSize: 12)),
+          Text(
+            titulo,
+            style: TextStyle(color: AppTheme.textMuted(context), fontSize: 12),
+          ),
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
@@ -785,17 +788,16 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
   }) {
     return Container(
       padding: const EdgeInsets.all(15),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppTheme.border),
-      ),
+      decoration: AppTheme.cardDecoration(context, radius: 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Icon(icono, color: color, size: 27),
-          Text(titulo, style: TextStyle(color: AppTheme.muted, fontSize: 12)),
+          Text(
+            titulo,
+            style: TextStyle(color: AppTheme.textMuted(context), fontSize: 12),
+          ),
           Text(
             '$valor',
             style: TextStyle(
@@ -816,17 +818,13 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
     return Container(
       width: ancho,
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.border),
-      ),
+      decoration: AppTheme.cardDecoration(context, radius: 16),
       child: Row(
         children: [
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.1),
+              color: color.withValues(alpha: 0.14),
               borderRadius: BorderRadius.circular(10),
             ),
             child: Icon(icono, color: color, size: 20),
@@ -836,9 +834,13 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(titulo,
-                    style:
-                        const TextStyle(color: AppTheme.muted, fontSize: 11)),
+                Text(
+                  titulo,
+                  style: TextStyle(
+                    color: AppTheme.textMuted(context),
+                    fontSize: 11,
+                  ),
+                ),
                 const SizedBox(height: 2),
                 Text(
                   valor,
@@ -857,17 +859,17 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
 
   Widget _tituloSeccion(String titulo) => Text(
         titulo,
-        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+        style: TextStyle(
+          fontSize: 18,
+          fontWeight: FontWeight.bold,
+          color: AppTheme.textPrimary(context),
+        ),
       );
 
   Widget _tarjetaBlanca({required Widget child}) {
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppTheme.border),
-      ),
+      decoration: AppTheme.cardDecoration(context, radius: 18),
       child: child,
     );
   }

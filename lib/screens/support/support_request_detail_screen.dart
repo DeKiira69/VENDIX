@@ -240,9 +240,9 @@ class _SupportRequestDetailScreenState
               top: 16,
               bottom: MediaQuery.of(sheetCtx).viewInsets.bottom + 22,
             ),
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+            decoration: BoxDecoration(
+              color: AppTheme.surface(sheetCtx),
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
             ),
             child: SingleChildScrollView(
               child: Column(
@@ -254,7 +254,7 @@ class _SupportRequestDetailScreenState
                       width: 42,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: Colors.grey.shade300,
+                        color: AppTheme.borderOf(sheetCtx),
                         borderRadius: BorderRadius.circular(4),
                       ),
                     ),
@@ -292,15 +292,15 @@ class _SupportRequestDetailScreenState
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: activo ? Colors.white : AppTheme.dark,
+                            color: activo ? Colors.white : AppTheme.textPrimary(sheetCtx),
                           ),
                         ),
                         selected: activo,
                         selectedColor: colorAccion,
                         checkmarkColor: Colors.white,
-                        backgroundColor: const Color(0xFFF7F4FC),
+                        backgroundColor: AppTheme.surfaceAlt(sheetCtx),
                         side: BorderSide(
-                          color: activo ? colorAccion : AppTheme.border,
+                          color: activo ? colorAccion : AppTheme.borderOf(sheetCtx),
                         ),
                         onSelected: (val) {
                           setModalState(() {
@@ -316,12 +316,12 @@ class _SupportRequestDetailScreenState
                     }).toList(),
                   ),
                   const SizedBox(height: 14),
-                  const Text(
+                  Text(
                     'Comentario adicional (opcional si elegiste un motivo rápido)',
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      color: AppTheme.dark,
+                      color: AppTheme.textPrimary(sheetCtx),
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -338,10 +338,10 @@ class _SupportRequestDetailScreenState
                     decoration: InputDecoration(
                       hintText: 'Detalles adicionales para el emprendedor...',
                       filled: true,
-                      fillColor: const Color(0xFFFAF8FC),
+                      fillColor: AppTheme.surfaceAlt(sheetCtx),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
-                        borderSide: const BorderSide(color: AppTheme.border),
+                        borderSide: BorderSide(color: AppTheme.borderOf(sheetCtx)),
                       ),
                     ),
                   ),
@@ -453,151 +453,6 @@ class _SupportRequestDetailScreenState
     }
   }
 
-  Future<void> _mostrarDialogoBloqueo(Map<String, dynamic> dataActual) async {
-    final motivoCtrl = TextEditingController();
-    final chips = [
-      'Incumplimiento de políticas',
-      'Falta de reportes semanales',
-      'Actividad sospechosa',
-      'Solicitud temporal del dueño',
-    ];
-
-    final confirmar = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setStateDlg) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: const Row(
-            children: [
-              Icon(Icons.block_rounded, color: Colors.red),
-              SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  'Bloquear cuenta',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17),
-                ),
-              ),
-            ],
-          ),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Text(
-                  'El emprendimiento quedará suspendido de inmediato y ni el emprendedor ni sus secretarios podrán operar hasta que sea desbloqueado.',
-                  style: TextStyle(fontSize: 13, color: AppTheme.dark, height: 1.35),
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: chips.map((c) {
-                    return ActionChip(
-                      label: Text(c, style: const TextStyle(fontSize: 11.5)),
-                      onPressed: () {
-                        motivoCtrl.text = c;
-                        setStateDlg(() {});
-                      },
-                    );
-                  }).toList(),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: motivoCtrl,
-                  maxLines: 3,
-                  decoration: InputDecoration(
-                    labelText: 'Motivo de bloqueo (opcional)',
-                    hintText: 'Describe brevemente la razón del bloqueo...',
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancelar'),
-            ),
-            FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: Colors.red),
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Bloquear cuenta'),
-            ),
-          ],
-        ),
-      ),
-    );
-
-    final motivo = motivoCtrl.text.trim();
-    motivoCtrl.dispose();
-    if (confirmar != true || !mounted) return;
-
-    setState(() => _procesando = true);
-    try {
-      await SupportService.bloquearEmprendimiento(
-        adminDocId: widget.adminDocId,
-        dataSolicitud: dataActual,
-        motivo: motivo,
-      );
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Cuenta bloqueada correctamente.'),
-          backgroundColor: Colors.red,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-      Navigator.pop(context);
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error al bloquear cuenta: $e'),
-            backgroundColor: Colors.red,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _procesando = false);
-    }
-  }
-
-  Future<void> _desbloquear(Map<String, dynamic> dataActual) async {
-    setState(() => _procesando = true);
-    try {
-      await SupportService.desbloquearEmprendimiento(
-        adminDocId: widget.adminDocId,
-        dataSolicitud: dataActual,
-      );
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Cuenta desbloqueada y reactivada.'),
-          backgroundColor: AppTheme.green,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-      Navigator.pop(context);
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error al desbloquear cuenta: $e'),
-            backgroundColor: Colors.red,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _procesando = false);
-    }
-  }
-
   Widget _badgeEstado(String estado) {
     Color bg;
     Color fg;
@@ -611,18 +466,6 @@ class _SupportRequestDetailScreenState
         texto = 'Aprobado';
         icono = Icons.verified_rounded;
         break;
-      case 'bloqueado':
-        bg = const Color(0xFFFDECEA);
-        fg = const Color(0xFFB71C1C);
-        texto = 'Bloqueado';
-        icono = Icons.block_rounded;
-        break;
-      case 'cancelado':
-        bg = const Color(0xFFECEFF1);
-        fg = const Color(0xFF546E7A);
-        texto = 'Cancelado';
-        icono = Icons.do_not_disturb_on_outlined;
-        break;
       case 'requiere_actualizacion':
         bg = const Color(0xFFFFF3E0);
         fg = const Color(0xFFE65100);
@@ -634,6 +477,18 @@ class _SupportRequestDetailScreenState
         fg = const Color(0xFFC62828);
         texto = 'Rechazado';
         icono = Icons.cancel_rounded;
+        break;
+      case 'bloqueado':
+        bg = const Color(0xFFFFEBEE);
+        fg = const Color(0xFFB71C1C);
+        texto = 'Bloqueado';
+        icono = Icons.block_rounded;
+        break;
+      case 'cancelado':
+        bg = const Color(0xFFECEFF1);
+        fg = const Color(0xFF546E7A);
+        texto = 'Cancelado';
+        icono = Icons.cancel_schedule_send_rounded;
         break;
       default:
         bg = const Color(0xFFF0E9FC);
@@ -685,19 +540,19 @@ class _SupportRequestDetailScreenState
               children: [
                 Text(
                   etiqueta,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
-                    color: AppTheme.muted,
+                    color: AppTheme.textMuted(context),
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   valor.isNotEmpty ? valor : 'No registrado',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
-                    color: AppTheme.dark,
+                    color: AppTheme.textPrimary(context),
                   ),
                 ),
               ],
@@ -722,19 +577,19 @@ class _SupportRequestDetailScreenState
         child: Container(
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
-            color: const Color(0xFFFAF8FC),
+            color: AppTheme.surfaceAlt(context),
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: AppTheme.border),
+            border: Border.all(color: AppTheme.borderOf(context)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
                 titulo,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
-                  color: AppTheme.dark,
+                  color: AppTheme.textPrimary(context),
                 ),
               ),
               const SizedBox(height: 6),
@@ -821,16 +676,252 @@ class _SupportRequestDetailScreenState
     );
   }
 
+  Future<void> _confirmarBloquearCuenta(
+    Map<String, dynamic> dataActual,
+    String nombreNegocio,
+  ) async {
+    if (_procesando) return;
+    final motivoCtrl = TextEditingController();
+    final seleccionados = <String>{};
+
+    final confirmado = await showDialog<bool>(
+      context: context,
+      builder: (dialogCtx) => StatefulBuilder(
+        builder: (dialogCtx, setDialogState) => AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          title: const Row(
+            children: [
+              Icon(Icons.block_rounded, color: Color(0xFFC62828), size: 24),
+              SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Bloquear cuenta',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFFC62828),
+                    fontSize: 17,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'El emprendimiento "$nombreNegocio" quedará suspendido de inmediato. Ni el emprendedor ni sus secretarios podrán operar hasta que sea desbloqueado.',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: AppTheme.textPrimary(dialogCtx),
+                    height: 1.4,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'Motivo rápido (opcional):',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.textMuted(dialogCtx),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: const [
+                    'Incumplimiento de políticas',
+                    'Falta de reportes semanales',
+                    'Actividad sospechosa',
+                    'Solicitud temporal del dueño',
+                  ].map((m) {
+                    final sel = seleccionados.contains(m);
+                    return FilterChip(
+                      label: Text(
+                        m,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: sel ? Colors.white : AppTheme.textPrimary(dialogCtx),
+                        ),
+                      ),
+                      selected: sel,
+                      selectedColor: const Color(0xFFC62828),
+                      checkmarkColor: Colors.white,
+                      onSelected: (v) {
+                        setDialogState(() {
+                          if (v) {
+                            seleccionados.add(m);
+                          } else {
+                            seleccionados.remove(m);
+                          }
+                        });
+                      },
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: motivoCtrl,
+                  maxLines: 3,
+                  minLines: 2,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: InputDecoration(
+                    labelText: 'Motivo del bloqueo (opcional)',
+                    hintText: 'Escribe una nota o razón de la suspensión...',
+                    filled: true,
+                    fillColor: AppTheme.surfaceAlt(dialogCtx),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogCtx, false),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton.icon(
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFFC62828),
+              ),
+              onPressed: () => Navigator.pop(dialogCtx, true),
+              icon: const Icon(Icons.block_rounded, size: 17),
+              label: const Text('Bloquear cuenta'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (confirmado != true || !mounted) {
+      motivoCtrl.dispose();
+      return;
+    }
+
+    final partes = [
+      ...seleccionados,
+      if (motivoCtrl.text.trim().isNotEmpty) motivoCtrl.text.trim(),
+    ];
+    final motivoFinal = partes.join(' · ');
+    motivoCtrl.dispose();
+
+    setState(() => _procesando = true);
+    try {
+      await SupportService.bloquearEmprendimiento(
+        adminDocId: widget.adminDocId,
+        dataSolicitud: dataActual,
+        motivo: motivoFinal,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Cuenta bloqueada correctamente.'),
+          backgroundColor: Color(0xFFC62828),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('No se pudo bloquear: $e'),
+            backgroundColor: Colors.red,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _procesando = false);
+    }
+  }
+
+  Future<void> _confirmarDesbloquearCuenta(
+    Map<String, dynamic> dataActual,
+    String nombreNegocio,
+  ) async {
+    if (_procesando) return;
+    final confirmado = await showDialog<bool>(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Row(
+          children: [
+            Icon(Icons.lock_open_rounded, color: AppTheme.green, size: 24),
+            SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'Desbloquear cuenta',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17),
+              ),
+            ),
+          ],
+        ),
+        content: Text(
+          '¿Deseas desbloquear el emprendimiento "$nombreNegocio"? El emprendedor y sus secretarios podrán operar nuevamente.',
+          style: const TextStyle(fontSize: 13, height: 1.4),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogCtx, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton.icon(
+            style: FilledButton.styleFrom(backgroundColor: AppTheme.green),
+            onPressed: () => Navigator.pop(dialogCtx, true),
+            icon: const Icon(Icons.lock_open_rounded, size: 17),
+            label: const Text('Desbloquear cuenta'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmado != true || !mounted) return;
+    setState(() => _procesando = true);
+    try {
+      await SupportService.desbloquearEmprendimiento(
+        adminDocId: widget.adminDocId,
+        dataSolicitud: dataActual,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Cuenta desbloqueada correctamente.'),
+          backgroundColor: AppTheme.green,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('No se pudo desbloquear: $e'),
+            backgroundColor: Colors.red,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _procesando = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final puedeAprobar = _cumplePoliticas && _esNegocioLegal && !_procesando;
 
     return Scaffold(
-      backgroundColor: AppTheme.background,
+      backgroundColor: AppTheme.bg(context),
       appBar: AppBar(
         title: const Text('Revisión de Solicitud'),
-        backgroundColor: AppTheme.background,
-        foregroundColor: AppTheme.dark,
+        backgroundColor: AppTheme.bg(context),
+        foregroundColor: AppTheme.textPrimary(context),
         elevation: 0,
       ),
       body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
@@ -868,6 +959,10 @@ class _SupportRequestDetailScreenState
               data['revisado_por_nombre']?.toString().trim() ?? '';
           final fechaRevision = _formatearFecha(data['fecha_revision']);
           final motivoRechazo = data['motivo_rechazo']?.toString().trim() ?? '';
+          final motivoBloqueo = data['motivo_bloqueo']?.toString().trim() ?? '';
+          final bloqueadoPor =
+              data['bloqueado_por_nombre']?.toString().trim() ?? '';
+          final fechaBloqueo = _formatearFecha(data['fecha_bloqueo']);
 
           return SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(18, 8, 18, 32),
@@ -877,11 +972,7 @@ class _SupportRequestDetailScreenState
                 // 1. Datos del emprendimiento y emprendedor
                 Container(
                   padding: const EdgeInsets.all(18),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: AppTheme.border),
-                  ),
+                  decoration: AppTheme.cardDecoration(context, radius: 20),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -891,12 +982,12 @@ class _SupportRequestDetailScreenState
                             width: 48,
                             height: 48,
                             decoration: BoxDecoration(
-                              color: const Color(0xFFF0E8FC),
+                              color: AppTheme.accentSoft(context),
                               borderRadius: BorderRadius.circular(14),
                             ),
-                            child: const Icon(
+                            child: Icon(
                               Icons.storefront_rounded,
-                              color: AppTheme.violet,
+                              color: AppTheme.accent(context),
                               size: 26,
                             ),
                           ),
@@ -907,18 +998,18 @@ class _SupportRequestDetailScreenState
                               children: [
                                 Text(
                                   nombreNegocio,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 18,
                                     fontWeight: FontWeight.bold,
-                                    color: AppTheme.dark,
+                                    color: AppTheme.textPrimary(context),
                                   ),
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
                                   'ID: ${widget.adminDocId}',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 11.5,
-                                    color: AppTheme.muted,
+                                    color: AppTheme.textMuted(context),
                                   ),
                                 ),
                               ],
@@ -928,7 +1019,7 @@ class _SupportRequestDetailScreenState
                       ),
                       const SizedBox(height: 12),
                       _badgeEstado(estado),
-                      const Divider(height: 24, color: AppTheme.border),
+                      Divider(height: 24, color: AppTheme.borderOf(context)),
                       _filaDato(
                         Icons.person_outline,
                         'Emprendedor',
@@ -996,51 +1087,47 @@ class _SupportRequestDetailScreenState
                 // 2. Visor de fotos de la cédula (Frontal y Reverso con zoom)
                 Container(
                   padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: AppTheme.border),
-                  ),
+                  decoration: AppTheme.cardDecoration(context, radius: 20),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Row(
+                      Row(
                         children: [
                           Icon(
                             Icons.credit_card_rounded,
-                            color: AppTheme.violet,
+                            color: AppTheme.accent(context),
                             size: 20,
                           ),
-                          SizedBox(width: 8),
+                          const SizedBox(width: 8),
                           Text(
                             'Fotos de la cédula de identidad',
                             style: TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.bold,
-                              color: AppTheme.dark,
+                              color: AppTheme.textPrimary(context),
                             ),
                           ),
                         ],
                       ),
                       const SizedBox(height: 4),
-                      const Text(
+                      Text(
                         'Toca cualquier foto para abrirla en pantalla completa y hacer zoom.',
-                        style: TextStyle(fontSize: 12, color: AppTheme.muted),
+                        style: TextStyle(fontSize: 12, color: AppTheme.textMuted(context)),
                       ),
                       const SizedBox(height: 12),
                       if (cedulaFrontalUrl.isEmpty && cedulaReversoUrl.isEmpty)
                         Container(
                           padding: const EdgeInsets.all(14),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFFAF8FC),
+                            color: AppTheme.surfaceAlt(context),
                             borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: AppTheme.border),
+                            border: Border.all(color: AppTheme.borderOf(context)),
                           ),
-                          child: const Text(
+                          child: Text(
                             'Este registro fue creado antes del requisito de fotos de cédula (sin fotos adjuntas).',
                             style: TextStyle(
                               fontSize: 12.5,
-                              color: AppTheme.muted,
+                              color: AppTheme.textMuted(context),
                             ),
                           ),
                         )
@@ -1069,44 +1156,44 @@ class _SupportRequestDetailScreenState
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       color: estado == 'rechazado'
-                          ? const Color(0xFFFFF5F5)
+                          ? AppTheme.redSoft(context)
                           : (estado == 'requiere_actualizacion'
-                              ? const Color(0xFFFFF8E1)
-                              : const Color(0xFFF4FAF5)),
+                              ? AppTheme.amberSoft(context)
+                              : AppTheme.greenSoft(context)),
                       borderRadius: BorderRadius.circular(18),
                       border: Border.all(
                         color: estado == 'rechazado'
-                            ? const Color(0xFFFFCDD2)
+                            ? AppTheme.redOf(context).withValues(alpha: 0.35)
                             : (estado == 'requiere_actualizacion'
-                                ? const Color(0xFFFFCC80)
-                                : const Color(0xFFC8E6C9)),
+                                ? AppTheme.amberBorder(context)
+                                : AppTheme.greenOf(context).withValues(alpha: 0.35)),
                       ),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'Última revisión de Administrador',
+                        Text(
+                          'Última revisión del administrador',
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.bold,
-                            color: AppTheme.dark,
+                            color: AppTheme.textPrimary(context),
                           ),
                         ),
                         const SizedBox(height: 6),
                         Text(
                           'Agente: ${revisadoPorNombre.isNotEmpty ? revisadoPorNombre : revisadoPor} ($revisadoPor)',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12.5,
-                            color: AppTheme.dark,
+                            color: AppTheme.textPrimary(context),
                           ),
                         ),
                         const SizedBox(height: 2),
                         Text(
                           'Fecha: $fechaRevision',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
-                            color: AppTheme.muted,
+                            color: AppTheme.textMuted(context),
                           ),
                         ),
                         if (motivoRechazo.isNotEmpty) ...[
@@ -1132,36 +1219,32 @@ class _SupportRequestDetailScreenState
                 // 4. Checklist obligatorio de validación
                 Container(
                   padding: const EdgeInsets.all(18),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: AppTheme.border),
-                  ),
+                  decoration: AppTheme.cardDecoration(context, radius: 20),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Row(
+                      Row(
                         children: [
                           Icon(
                             Icons.fact_check_outlined,
-                            color: AppTheme.violet,
+                            color: AppTheme.accent(context),
                             size: 20,
                           ),
-                          SizedBox(width: 8),
+                          const SizedBox(width: 8),
                           Text(
                             'Criterios obligatorios de validación',
                             style: TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.bold,
-                              color: AppTheme.dark,
+                              color: AppTheme.textPrimary(context),
                             ),
                           ),
                         ],
                       ),
                       const SizedBox(height: 4),
-                      const Text(
+                      Text(
                         'Marca ambas casillas para habilitar el botón de aprobación.',
-                        style: TextStyle(fontSize: 12, color: AppTheme.muted),
+                        style: TextStyle(fontSize: 12, color: AppTheme.textMuted(context)),
                       ),
                       const SizedBox(height: 10),
                       CheckboxListTile(
@@ -1173,20 +1256,20 @@ class _SupportRequestDetailScreenState
                         activeColor: AppTheme.violet,
                         contentPadding: EdgeInsets.zero,
                         controlAffinity: ListTileControlAffinity.leading,
-                        title: const Text(
+                        title: Text(
                           'Cumplimiento de políticas de la empresa',
                           style: TextStyle(
                             fontWeight: FontWeight.w600,
                             fontSize: 13.5,
-                            color: AppTheme.dark,
+                            color: AppTheme.textPrimary(context),
                           ),
                         ),
-                        subtitle: const Text(
+                        subtitle: Text(
                           'Confirmo que el emprendimiento respeta las políticas internas de VendiX.',
-                          style: TextStyle(fontSize: 12, color: AppTheme.muted),
+                          style: TextStyle(fontSize: 12, color: AppTheme.textMuted(context)),
                         ),
                       ),
-                      const Divider(height: 12, color: AppTheme.border),
+                      Divider(height: 12, color: AppTheme.borderOf(context)),
                       CheckboxListTile(
                         value: _esNegocioLegal,
                         onChanged: _procesando
@@ -1196,17 +1279,17 @@ class _SupportRequestDetailScreenState
                         activeColor: AppTheme.violet,
                         contentPadding: EdgeInsets.zero,
                         controlAffinity: ListTileControlAffinity.leading,
-                        title: const Text(
+                        title: Text(
                           'Verificación de negocio legal',
                           style: TextStyle(
                             fontWeight: FontWeight.w600,
                             fontSize: 13.5,
-                            color: AppTheme.dark,
+                            color: AppTheme.textPrimary(context),
                           ),
                         ),
-                        subtitle: const Text(
+                        subtitle: Text(
                           'Confirmo que se trata de un negocio legal y lícito.',
-                          style: TextStyle(fontSize: 12, color: AppTheme.muted),
+                          style: TextStyle(fontSize: 12, color: AppTheme.textMuted(context)),
                         ),
                       ),
                     ],
@@ -1215,51 +1298,82 @@ class _SupportRequestDetailScreenState
 
                 const SizedBox(height: 20),
 
+                // 5. Bloqueo / Desbloqueo para emprendimientos aprobados o bloqueados
                 if (estado == 'bloqueado') ...[
                   Container(
-                    margin: const EdgeInsets.only(bottom: 12),
-                    padding: const EdgeInsets.all(14),
+                    padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFDECEA),
-                      borderRadius: BorderRadius.circular(14),
+                      color: AppTheme.redSoft(context),
+                      borderRadius: BorderRadius.circular(18),
                       border: Border.all(
-                        color: Colors.red.withValues(alpha: 0.35),
+                        color: AppTheme.redOf(context).withValues(alpha: 0.35),
                       ),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Row(
+                        Row(
                           children: [
-                            Icon(Icons.block_rounded, color: Colors.red, size: 18),
-                            SizedBox(width: 8),
+                            Icon(
+                              Icons.block_rounded,
+                              color: AppTheme.redOf(context),
+                              size: 20,
+                            ),
+                            const SizedBox(width: 8),
                             Text(
-                              'Cuenta bloqueada',
+                              'Emprendimiento bloqueado',
                               style: TextStyle(
+                                fontSize: 14,
                                 fontWeight: FontWeight.bold,
-                                color: Color(0xFFB71C1C),
+                                color: AppTheme.redOf(context),
                               ),
                             ),
                           ],
                         ),
-                        if ((data['motivo_bloqueo']?.toString().trim() ?? '')
-                            .isNotEmpty) ...[
+                        if (bloqueadoPor.isNotEmpty) ...[
                           const SizedBox(height: 6),
                           Text(
-                            'Motivo: ${data['motivo_bloqueo']}',
-                            style: const TextStyle(
+                            'Bloqueado por: $bloqueadoPor',
+                            style: TextStyle(
                               fontSize: 12.5,
-                              color: AppTheme.dark,
+                              color: AppTheme.textPrimary(context),
                             ),
                           ),
                         ],
+                        if (fechaBloqueo != 'Sin fecha registrada') ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            'Fecha: $fechaBloqueo',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppTheme.textMuted(context),
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 6),
+                        Text(
+                          motivoBloqueo.isNotEmpty
+                              ? 'Motivo: $motivoBloqueo'
+                              : 'Sin motivo especificado.',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: AppTheme.redOf(context),
+                          ),
+                        ),
                       ],
                     ),
                   ),
+                  const SizedBox(height: 12),
                   SizedBox(
                     height: 52,
                     child: FilledButton.icon(
-                      onPressed: _procesando ? null : () => _desbloquear(data),
+                      onPressed: _procesando
+                          ? null
+                          : () => _confirmarDesbloquearCuenta(
+                                data,
+                                nombreNegocio,
+                              ),
                       style: FilledButton.styleFrom(
                         backgroundColor: AppTheme.green,
                         foregroundColor: Colors.white,
@@ -1277,17 +1391,16 @@ class _SupportRequestDetailScreenState
                       ),
                     ),
                   ),
-                  const SizedBox(height: 10),
-                ],
-                if (estado == 'aprobado') ...[
+                  const SizedBox(height: 14),
+                ] else if (estado == 'aprobado') ...[
                   SizedBox(
-                    height: 50,
+                    height: 52,
                     child: FilledButton.icon(
                       onPressed: _procesando
                           ? null
-                          : () => _mostrarDialogoBloqueo(data),
+                          : () => _confirmarBloquearCuenta(data, nombreNegocio),
                       style: FilledButton.styleFrom(
-                        backgroundColor: Colors.red,
+                        backgroundColor: const Color(0xFFC62828),
                         foregroundColor: Colors.white,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14),
@@ -1298,14 +1411,15 @@ class _SupportRequestDetailScreenState
                         'Bloquear cuenta',
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
-                          fontSize: 14,
+                          fontSize: 15,
                         ),
                       ),
                     ),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 14),
                 ],
-                // 5. Botones de decisión: Aprobar, Solicitar actualización, Rechazar
+
+                // 6. Botones de decisión: Aprobar, Solicitar actualización, Rechazar
                 SizedBox(
                   height: 52,
                   child: FilledButton.icon(

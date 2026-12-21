@@ -166,7 +166,7 @@ class _MisComprobantesScreenState extends State<MisComprobantesScreen> {
         duration: const Duration(milliseconds: 160),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
-          color: activo ? const Color(0xFFF0E9FC) : Colors.transparent,
+          color: activo ? AppTheme.accentSoft(context) : Colors.transparent,
           borderRadius: BorderRadius.circular(12),
         ),
         child: Text(
@@ -174,7 +174,7 @@ class _MisComprobantesScreenState extends State<MisComprobantesScreen> {
           style: TextStyle(
             fontSize: 13,
             fontWeight: activo ? FontWeight.bold : FontWeight.w500,
-            color: activo ? AppTheme.dark : AppTheme.muted,
+            color: activo ? AppTheme.accent(context) : AppTheme.textMuted(context),
           ),
         ),
       ),
@@ -184,11 +184,11 @@ class _MisComprobantesScreenState extends State<MisComprobantesScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.background,
+      backgroundColor: AppTheme.bg(context),
       appBar: AppBar(
         title: const Text('Mis comprobantes'),
-        backgroundColor: AppTheme.background,
-        foregroundColor: AppTheme.dark,
+        backgroundColor: AppTheme.bg(context),
+        foregroundColor: AppTheme.textPrimary(context),
         elevation: 0,
       ),
       body: StreamBuilder<Map<String, dynamic>?>(
@@ -212,11 +212,11 @@ class _MisComprobantesScreenState extends State<MisComprobantesScreen> {
           final adminId = cliente['adminId']?.toString().trim() ?? '';
 
           return StreamBuilder<List<Map<String, dynamic>>>(
-            stream: ClientService.compras(clienteId),
+            stream: ClientService.compras(clienteId, adminId: adminId),
             initialData: const [],
             builder: (context, comprasSnap) {
               return StreamBuilder<List<Map<String, dynamic>>>(
-                stream: ClientService.pagos(clienteId),
+                stream: ClientService.pagos(clienteId, adminId: adminId),
                 initialData: const [],
                 builder: (context, pagosSnap) {
                   final compras = comprasSnap.data ?? [];
@@ -341,7 +341,7 @@ class _MisComprobantesScreenState extends State<MisComprobantesScreen> {
                                     );
                                   },
                                   style: FilledButton.styleFrom(
-                                    backgroundColor: AppTheme.dark,
+                                    backgroundColor: AppTheme.violet,
                                     foregroundColor: Colors.white,
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(24),
@@ -374,16 +374,12 @@ class _MisComprobantesScreenState extends State<MisComprobantesScreen> {
                               if (filtrados.isEmpty)
                                 Container(
                                   padding: const EdgeInsets.all(24),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white,
-                                    borderRadius: BorderRadius.circular(16),
-                                    border: Border.all(color: AppTheme.border),
-                                  ),
-                                  child: const Text(
+                                  decoration: AppTheme.cardDecoration(context, radius: 16),
+                                  child: Text(
                                     'No hay comprobantes registrados en esta categoría.',
                                     textAlign: TextAlign.center,
                                     style: TextStyle(
-                                      color: AppTheme.muted,
+                                      color: AppTheme.textMuted(context),
                                       fontSize: 13,
                                     ),
                                   ),
@@ -418,11 +414,7 @@ class _MisComprobantesScreenState extends State<MisComprobantesScreen> {
 
                                   return Container(
                                     margin: const EdgeInsets.only(bottom: 10),
-                                    decoration: BoxDecoration(
-                                      color: Colors.white,
-                                      borderRadius: BorderRadius.circular(16),
-                                      border: Border.all(color: AppTheme.border),
-                                    ),
+                                    decoration: AppTheme.cardDecoration(context, radius: 16),
                                     child: InkWell(
                                       borderRadius: BorderRadius.circular(16),
                                       onTap: () => _abrirVisorZoom(comp),
@@ -439,14 +431,14 @@ class _MisComprobantesScreenState extends State<MisComprobantesScreen> {
                                                   height: 40,
                                                   decoration: BoxDecoration(
                                                     color:
-                                                        const Color(0xFFF0E9FC),
+                                                        AppTheme.accentSoft(context),
                                                     borderRadius:
                                                         BorderRadius.circular(
                                                             12),
                                                   ),
-                                                  child: const Icon(
+                                                  child: Icon(
                                                     Icons.receipt_long_outlined,
-                                                    color: AppTheme.violet,
+                                                    color: AppTheme.accent(context),
                                                     size: 20,
                                                   ),
                                                 ),
@@ -459,19 +451,19 @@ class _MisComprobantesScreenState extends State<MisComprobantesScreen> {
                                                     children: [
                                                       Text(
                                                         metodo,
-                                                        style: const TextStyle(
+                                                        style: TextStyle(
                                                           fontWeight:
                                                               FontWeight.bold,
                                                           fontSize: 13.5,
-                                                          color: AppTheme.dark,
+                                                          color: AppTheme.textPrimary(context),
                                                         ),
                                                       ),
                                                       const SizedBox(height: 2),
                                                       Text(
                                                         '$fecha · $id',
-                                                        style: const TextStyle(
+                                                        style: TextStyle(
                                                           fontSize: 11.5,
-                                                          color: AppTheme.muted,
+                                                          color: AppTheme.textMuted(context),
                                                         ),
                                                       ),
                                                       const SizedBox(height: 3),
@@ -489,10 +481,10 @@ class _MisComprobantesScreenState extends State<MisComprobantesScreen> {
                                                 ),
                                                 Text(
                                                   '\$${monto.toStringAsFixed(2)}',
-                                                  style: const TextStyle(
+                                                  style: TextStyle(
                                                     fontWeight: FontWeight.bold,
                                                     fontSize: 14.5,
-                                                    color: AppTheme.dark,
+                                                    color: AppTheme.textPrimary(context),
                                                   ),
                                                 ),
                                               ],
@@ -506,15 +498,15 @@ class _MisComprobantesScreenState extends State<MisComprobantesScreen> {
                                                     const EdgeInsets.all(10),
                                                 decoration: BoxDecoration(
                                                   color:
-                                                      const Color(0xFFFFF5F5),
+                                                      AppTheme.redSoft(context),
                                                   borderRadius:
                                                       BorderRadius.circular(10),
                                                 ),
                                                 child: Text(
                                                   'Motivo: $motivo',
-                                                  style: const TextStyle(
+                                                  style: TextStyle(
                                                     fontSize: 12,
-                                                    color: Color(0xFFC62828),
+                                                    color: AppTheme.redOf(context),
                                                     fontWeight: FontWeight.w600,
                                                   ),
                                                 ),

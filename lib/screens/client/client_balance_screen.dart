@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../services/client_service.dart';
 import '../../services/comprobante_service.dart';
+import '../../theme/app_theme.dart';
 import '../../widgets/comprobantes/adjuntar_comprobante_sheet.dart';
 import 'mis_comprobantes_screen.dart';
 
@@ -16,33 +17,35 @@ class ClientBalanceScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SafeArea(
-      child: StreamBuilder<Map<String, dynamic>?>(
-        stream: ClientService.clienteActual(),
-        builder: (context, clienteSnapshot) {
-          if (clienteSnapshot.hasError) {
-            return const Center(child: Text('Error al cargar tu perfil.'));
-          }
+      child: ValueListenableBuilder<int>(
+        valueListenable: ClientService.sessionVersion,
+        builder: (context, _, _) => StreamBuilder<Map<String, dynamic>?>(
+          stream: ClientService.clienteActual(),
+          builder: (context, clienteSnapshot) {
+            if (clienteSnapshot.hasError) {
+              return const Center(child: Text('Error al cargar tu perfil.'));
+            }
 
-          if (!clienteSnapshot.hasData) {
-            return const Center(child: CircularProgressIndicator());
-          }
+            if (!clienteSnapshot.hasData) {
+              return const Center(child: CircularProgressIndicator());
+            }
 
-          final cliente = clienteSnapshot.data;
-          if (cliente == null) {
-            return const Center(
-              child: Text('Tu cuenta todavía no está vinculada a un cliente.'),
-            );
-          }
+            final cliente = clienteSnapshot.data;
+            if (cliente == null) {
+              return const Center(
+                child: Text('Tu cuenta todavía no está vinculada a un cliente.'),
+              );
+            }
 
-          final id = cliente['id'] as String;
-          final adminId = cliente['adminId']?.toString().trim() ?? '';
+            final id = cliente['id'] as String;
+            final adminId = cliente['adminId']?.toString().trim() ?? '';
 
-          return StreamBuilder<List<Map<String, dynamic>>>(
-            stream: ClientService.compras(id, adminId: adminId),
-            initialData: const [],
-            builder: (context, comprasSnapshot) {
-              return StreamBuilder<List<Map<String, dynamic>>>(
-                stream: ClientService.pagos(id, adminId: adminId),
+            return StreamBuilder<List<Map<String, dynamic>>>(
+              stream: ClientService.compras(id, adminId: adminId),
+              initialData: const [],
+              builder: (context, comprasSnapshot) {
+                return StreamBuilder<List<Map<String, dynamic>>>(
+                  stream: ClientService.pagos(id, adminId: adminId),
                 initialData: const [],
                 builder: (context, pagosSnapshot) {
                   if (comprasSnapshot.hasError || pagosSnapshot.hasError) {
@@ -110,20 +113,27 @@ class ClientBalanceScreen extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.all(24),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFFFF0E9),
+                          color: AppTheme.orangeSoft(context),
                           borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: AppTheme.orangeOf(context)
+                                .withValues(alpha: 0.22),
+                          ),
                         ),
                         child: Column(
                           children: [
-                            const Text(
+                            Text(
                               'Saldo pendiente',
-                              style: TextStyle(color: naranja),
+                              style: TextStyle(
+                                color: AppTheme.orangeOf(context),
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                             const SizedBox(height: 8),
                             Text(
                               ClientService.dinero(saldo),
-                              style: const TextStyle(
-                                color: naranja,
+                              style: TextStyle(
+                                color: AppTheme.orangeOf(context),
                                 fontSize: 32,
                                 fontWeight: FontWeight.bold,
                               ),
@@ -133,9 +143,9 @@ class ClientBalanceScreen extends StatelessWidget {
                               saldo == 0
                                   ? 'Tu cuenta está al día'
                                   : 'Consulta con la tienda si tienes dudas',
-                              style: const TextStyle(
-                                color: naranja,
-                                fontSize: 11,
+                              style: TextStyle(
+                                color: AppTheme.orangeOf(context),
+                                fontSize: 11.5,
                               ),
                             ),
                           ],
@@ -145,14 +155,24 @@ class ClientBalanceScreen extends StatelessWidget {
 
                       Container(
                         padding: const EdgeInsets.all(18),
-                        decoration: _tarjeta(),
+                        decoration: AppTheme.cardDecoration(context, radius: 18),
                         child: Column(
                           children: [
-                            _fila('Total de compras', totalComprado),
+                            _fila(context, 'Total de compras', totalComprado),
                             const Divider(height: 25),
-                            _fila('Total pagado', totalPagado, color: verde),
+                            _fila(
+                              context,
+                              'Total pagado',
+                              totalPagado,
+                              color: AppTheme.greenOf(context),
+                            ),
                             const Divider(height: 25),
-                            _fila('Saldo pendiente', saldo, color: naranja),
+                            _fila(
+                              context,
+                              'Saldo pendiente',
+                              saldo,
+                              color: AppTheme.orangeOf(context),
+                            ),
                           ],
                         ),
                       ),
@@ -161,17 +181,23 @@ class ClientBalanceScreen extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF0E8FC),
+                          color: AppTheme.accentSoft(context),
                           borderRadius: BorderRadius.circular(15),
                         ),
-                        child: const Row(
+                        child: Row(
                           children: [
-                            Icon(Icons.check_circle_outline, color: violeta),
-                            SizedBox(width: 10),
+                            Icon(
+                              Icons.check_circle_outline,
+                              color: AppTheme.accent(context),
+                            ),
+                            const SizedBox(width: 10),
                             Expanded(
                               child: Text(
                                 'Tus pagos se reflejarán aquí cuando la tienda los registre.',
-                                style: TextStyle(fontSize: 12),
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: AppTheme.textPrimary(context),
+                                ),
                               ),
                             ),
                           ],
@@ -254,17 +280,18 @@ class ClientBalanceScreen extends StatelessWidget {
                           return Container(
                             margin: const EdgeInsets.only(bottom: 8),
                             padding: const EdgeInsets.all(14),
-                            decoration: _tarjeta(),
+                            decoration: AppTheme.cardDecoration(context, radius: 17),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
                                 Row(
                                   children: [
-                                    const CircleAvatar(
-                                      backgroundColor: Color(0xFFE6F6EE),
+                                    CircleAvatar(
+                                      backgroundColor:
+                                          AppTheme.greenSoft(context),
                                       child: Icon(
                                         Icons.check,
-                                        color: verde,
+                                        color: AppTheme.greenOf(context),
                                         size: 19,
                                       ),
                                     ),
@@ -396,19 +423,33 @@ class ClientBalanceScreen extends StatelessWidget {
             },
           );
         },
+        ),
       ),
     );
   }
 
-  static Widget _fila(String titulo, double monto, {Color? color}) {
+  static Widget _fila(
+    BuildContext context,
+    String titulo,
+    double monto, {
+    Color? color,
+  }) {
     return Row(
       children: [
-        Expanded(child: Text(titulo, style: const TextStyle(fontSize: 12))),
+        Expanded(
+          child: Text(
+            titulo,
+            style: TextStyle(
+              fontSize: 12.5,
+              color: AppTheme.textMuted(context),
+            ),
+          ),
+        ),
         Text(
           ClientService.dinero(monto),
           style: TextStyle(
             fontWeight: FontWeight.bold,
-            color: color ?? const Color(0xFF241B35),
+            color: color ?? AppTheme.textPrimary(context),
           ),
         ),
       ],
@@ -465,10 +506,4 @@ class ClientBalanceScreen extends StatelessWidget {
       ),
     );
   }
-
-  static BoxDecoration _tarjeta() => BoxDecoration(
-    color: Colors.white,
-    borderRadius: BorderRadius.circular(17),
-    border: Border.all(color: const Color(0xFFECE6F0)),
-  );
 }

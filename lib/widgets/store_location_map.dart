@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 import 'package:geolocator/geolocator.dart' as geo;
 
 import '../secrets.dart';
+import '../theme/app_theme.dart';
 
 const String kMapboxAccessToken = String.fromEnvironment(
   'ACCESS_TOKEN',
@@ -497,7 +498,7 @@ class _StoreLocationPickerPageState extends State<StoreLocationPickerPage> {
                   ],
                 ),
                 filled: true,
-                fillColor: Colors.white,
+                fillColor: AppTheme.surface(context),
                 isDense: true,
                 contentPadding: const EdgeInsets.symmetric(
                   horizontal: 14,
@@ -505,25 +506,25 @@ class _StoreLocationPickerPageState extends State<StoreLocationPickerPage> {
                 ),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: Color(0xFFE5DCF5)),
+                  borderSide: BorderSide(color: AppTheme.borderOf(context)),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: Color(0xFFE5DCF5)),
+                  borderSide: BorderSide(color: AppTheme.borderOf(context)),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: _violeta, width: 1.5),
+                  borderSide: BorderSide(color: AppTheme.accent(context), width: 1.5),
                 ),
               ),
             ),
           ),
-          const Padding(
-            padding: EdgeInsets.fromLTRB(16, 0, 16, 6),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
             child: Text(
               'Usa el GPS en tiempo real, busca una dirección o mueve el mapa para posicionar el pin en la entrada de la tienda.',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 11, color: Colors.black54),
+              style: TextStyle(fontSize: 11, color: AppTheme.textMuted(context)),
             ),
           ),
           Expanded(
@@ -562,8 +563,8 @@ class _StoreLocationPickerPageState extends State<StoreLocationPickerPage> {
                         right: 16,
                         child: FloatingActionButton.small(
                           heroTag: 'fab_gps_picker_${identityHashCode(this)}',
-                          backgroundColor: Colors.white,
-                          foregroundColor: _violeta,
+                          backgroundColor: AppTheme.surface(context),
+                          foregroundColor: AppTheme.accent(context),
                           elevation: 3,
                           tooltip: 'Mi ubicación actual (GPS en tiempo real)',
                           onPressed: _obteniendoGps
@@ -898,7 +899,7 @@ class _StoreLocationAddressFieldState extends State<StoreLocationAddressField> {
                   height: 18,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
-              : const Icon(Icons.map_outlined, color: Color(0xFF6C4AB6)),
+              : Icon(Icons.map_outlined, color: AppTheme.accent(context)),
         ),
       ),
     );

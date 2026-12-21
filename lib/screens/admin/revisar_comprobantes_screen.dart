@@ -51,12 +51,12 @@ class _RevisarComprobantesScreenState extends State<RevisarComprobantesScreen> {
           duration: const Duration(milliseconds: 160),
           padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
           decoration: BoxDecoration(
-            color: activo ? Colors.white : Colors.transparent,
+            color: activo ? AppTheme.surface(context) : Colors.transparent,
             borderRadius: BorderRadius.circular(12),
             boxShadow: activo
                 ? [
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.05),
+                      color: AppTheme.shadowColor(context),
                       blurRadius: 5,
                       offset: const Offset(0, 2),
                     ),
@@ -73,7 +73,7 @@ class _RevisarComprobantesScreenState extends State<RevisarComprobantesScreen> {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
-                  color: activo ? AppTheme.violet : AppTheme.muted,
+                  color: activo ? AppTheme.accent(context) : AppTheme.textMuted(context),
                 ),
               ),
               const SizedBox(height: 2),
@@ -82,7 +82,7 @@ class _RevisarComprobantesScreenState extends State<RevisarComprobantesScreen> {
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w800,
-                  color: activo ? AppTheme.dark : AppTheme.muted,
+                  color: activo ? AppTheme.textPrimary(context) : AppTheme.textMuted(context),
                 ),
               ),
             ],
@@ -95,11 +95,11 @@ class _RevisarComprobantesScreenState extends State<RevisarComprobantesScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.background,
+      backgroundColor: AppTheme.bg(context),
       appBar: AppBar(
         title: const Text('Comprobantes de pago'),
-        backgroundColor: AppTheme.background,
-        foregroundColor: AppTheme.dark,
+        backgroundColor: AppTheme.bg(context),
+        foregroundColor: AppTheme.textPrimary(context),
         elevation: 0,
       ),
       body: StreamBuilder<List<Map<String, dynamic>>>(
@@ -126,8 +126,9 @@ class _RevisarComprobantesScreenState extends State<RevisarComprobantesScreen> {
                 child: Container(
                   padding: const EdgeInsets.all(4),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF0EBF8),
+                    color: AppTheme.surfaceAlt(context),
                     borderRadius: BorderRadius.circular(15),
+                    border: Border.all(color: AppTheme.borderOf(context)),
                   ),
                   child: Row(
                     children: [
@@ -174,7 +175,7 @@ class _RevisarComprobantesScreenState extends State<RevisarComprobantesScreen> {
                           final fecha = _fmtFecha(comp['creadoEn']);
 
                           return Material(
-                            color: Colors.white,
+                            color: AppTheme.surface(context),
                             borderRadius: BorderRadius.circular(16),
                             child: InkWell(
                               borderRadius: BorderRadius.circular(16),
@@ -193,7 +194,7 @@ class _RevisarComprobantesScreenState extends State<RevisarComprobantesScreen> {
                                 padding: const EdgeInsets.all(14),
                                 decoration: BoxDecoration(
                                   borderRadius: BorderRadius.circular(16),
-                                  border: Border.all(color: AppTheme.border),
+                                  border: Border.all(color: AppTheme.borderOf(context)),
                                 ),
                                 child: Row(
                                   children: [
@@ -201,12 +202,12 @@ class _RevisarComprobantesScreenState extends State<RevisarComprobantesScreen> {
                                       width: 42,
                                       height: 42,
                                       decoration: BoxDecoration(
-                                        color: const Color(0xFFF0E9FC),
+                                        color: AppTheme.accentSoft(context),
                                         borderRadius: BorderRadius.circular(12),
                                       ),
-                                      child: const Icon(
+                                      child: Icon(
                                         Icons.receipt_long_outlined,
-                                        color: AppTheme.violet,
+                                        color: AppTheme.accent(context),
                                         size: 21,
                                       ),
                                     ),
@@ -220,10 +221,10 @@ class _RevisarComprobantesScreenState extends State<RevisarComprobantesScreen> {
                                             clienteNombre,
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               fontWeight: FontWeight.bold,
                                               fontSize: 14,
-                                              color: AppTheme.dark,
+                                              color: AppTheme.textPrimary(context),
                                             ),
                                           ),
                                           const SizedBox(height: 2),
@@ -231,9 +232,9 @@ class _RevisarComprobantesScreenState extends State<RevisarComprobantesScreen> {
                                             '$metodo · $fecha · $id',
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               fontSize: 11.5,
-                                              color: AppTheme.muted,
+                                              color: AppTheme.textMuted(context),
                                             ),
                                           ),
                                           const SizedBox(height: 3),
@@ -245,8 +246,8 @@ class _RevisarComprobantesScreenState extends State<RevisarComprobantesScreen> {
                                               fontSize: 11,
                                               fontWeight: FontWeight.w600,
                                               color: pagoId.isNotEmpty
-                                                  ? AppTheme.green
-                                                  : const Color(0xFFD98200),
+                                                  ? AppTheme.greenOf(context)
+                                                  : AppTheme.orangeOf(context),
                                             ),
                                           ),
                                         ],
@@ -259,15 +260,15 @@ class _RevisarComprobantesScreenState extends State<RevisarComprobantesScreen> {
                                       children: [
                                         Text(
                                           '\$${monto.toStringAsFixed(2)}',
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontWeight: FontWeight.bold,
                                             fontSize: 14.5,
-                                            color: AppTheme.violet,
+                                            color: AppTheme.accent(context),
                                           ),
                                         ),
-                                        const Icon(
+                                        Icon(
                                           Icons.chevron_right_rounded,
-                                          color: AppTheme.muted,
+                                          color: AppTheme.textMuted(context),
                                           size: 18,
                                         ),
                                       ],
@@ -444,7 +445,7 @@ class _RevisarComprobanteDetalleScreenState
 
     final pagoIdElegido = await showModalBottomSheet<String>(
       context: context,
-      backgroundColor: Colors.white,
+      backgroundColor: AppTheme.surface(context),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
@@ -455,18 +456,18 @@ class _RevisarComprobanteDetalleScreenState
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text(
+              Text(
                 'Seleccionar pago existente',
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
-                  color: AppTheme.dark,
+                  color: AppTheme.textPrimary(ctx),
                 ),
               ),
               const SizedBox(height: 4),
-              const Text(
+              Text(
                 'Se vinculará el comprobante sin duplicar el abono ni descontar el saldo dos veces.',
-                style: TextStyle(fontSize: 12, color: AppTheme.muted),
+                style: TextStyle(fontSize: 12, color: AppTheme.textMuted(ctx)),
               ),
               const SizedBox(height: 12),
               Flexible(
@@ -627,11 +628,11 @@ class _RevisarComprobanteDetalleScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.background,
+      backgroundColor: AppTheme.bg(context),
       appBar: AppBar(
         title: const Text('Revisar comprobante'),
-        backgroundColor: AppTheme.background,
-        foregroundColor: AppTheme.dark,
+        backgroundColor: AppTheme.bg(context),
+        foregroundColor: AppTheme.textPrimary(context),
         elevation: 0,
       ),
       body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
@@ -675,45 +676,41 @@ class _RevisarComprobanteDetalleScreenState
                 // Card 1: Datos principales
                 Container(
                   padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: AppTheme.border),
-                  ),
+                  decoration: AppTheme.cardDecoration(context, radius: 18),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'Cliente',
-                        style: TextStyle(fontSize: 12, color: AppTheme.muted),
+                        style: TextStyle(fontSize: 12, color: AppTheme.textMuted(context)),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         clienteNombre,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.bold,
-                          color: AppTheme.dark,
+                          color: AppTheme.textPrimary(context),
                         ),
                       ),
-                      const Divider(height: 22, color: AppTheme.border),
+                      Divider(height: 22, color: AppTheme.borderOf(context)),
                       Row(
                         children: [
-                          const Expanded(
+                          Expanded(
                             child: Text(
                               'Monto informado',
                               style: TextStyle(
                                 fontSize: 13,
-                                color: AppTheme.muted,
+                                color: AppTheme.textMuted(context),
                               ),
                             ),
                           ),
                           Text(
                             '\$${monto.toStringAsFixed(2)}',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.bold,
-                              color: AppTheme.violet,
+                              color: AppTheme.accent(context),
                             ),
                           ),
                         ],
@@ -721,9 +718,9 @@ class _RevisarComprobanteDetalleScreenState
                       const SizedBox(height: 6),
                       Text(
                         '$metodo · $fecha',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
-                          color: AppTheme.muted,
+                          color: AppTheme.textMuted(context),
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -739,10 +736,10 @@ class _RevisarComprobanteDetalleScreenState
                         const SizedBox(height: 6),
                         Text(
                           'Pago vinculado: $pagoId',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: AppTheme.dark,
+                            color: AppTheme.textPrimary(context),
                           ),
                         ),
                       ],
@@ -754,11 +751,7 @@ class _RevisarComprobanteDetalleScreenState
                 // Card 2: Imagen adjuntada con zoom
                 Container(
                   padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: AppTheme.border),
-                  ),
+                  decoration: AppTheme.cardDecoration(context, radius: 18),
                   child: Column(
                     children: [
                       if (url.isNotEmpty)
@@ -846,28 +839,24 @@ class _RevisarComprobanteDetalleScreenState
                   const SizedBox(height: 14),
                   Container(
                     padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppTheme.border),
-                    ),
+                    decoration: AppTheme.cardDecoration(context, radius: 16),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           'Observación del cliente',
                           style: TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.bold,
-                            color: AppTheme.dark,
+                            color: AppTheme.textPrimary(context),
                           ),
                         ),
                         const SizedBox(height: 4),
                         Text(
                           obs,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13,
-                            color: AppTheme.dark,
+                            color: AppTheme.textPrimary(context),
                           ),
                         ),
                       ],
@@ -880,16 +869,18 @@ class _RevisarComprobanteDetalleScreenState
                   Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFFF5F5),
+                      color: AppTheme.redSoft(context),
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: const Color(0xFFFFCDD2)),
+                      border: Border.all(
+                        color: AppTheme.redOf(context).withValues(alpha: 0.35),
+                      ),
                     ),
                     child: Text(
                       'Motivo de rechazo: $motivoRechazo',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: Color(0xFFC62828),
+                        color: AppTheme.redOf(context),
                       ),
                     ),
                   ),
@@ -961,9 +952,9 @@ class _RevisarComprobanteDetalleScreenState
                             ? null
                             : () => _vincularAPagoExistente(data),
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: AppTheme.violet,
-                          side: const BorderSide(color: AppTheme.border),
-                          backgroundColor: Colors.white,
+                          foregroundColor: AppTheme.accent(context),
+                          side: BorderSide(color: AppTheme.borderOf(context)),
+                          backgroundColor: AppTheme.surface(context),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(14),
                           ),

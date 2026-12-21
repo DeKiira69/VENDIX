@@ -121,10 +121,11 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.background,
+      backgroundColor: AppTheme.bg(context),
       appBar: AppBar(
         title: const Text('Pagos y abonos'),
-        backgroundColor: AppTheme.background,
+        backgroundColor: AppTheme.bg(context),
+        foregroundColor: AppTheme.textPrimary(context),
         elevation: 0,
         automaticallyImplyLeading: false,
         leading: Navigator.canPop(context)
@@ -137,13 +138,13 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
                     child: Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF0E9FC),
+                        color: AppTheme.accentSoft(context),
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.arrow_back_ios_new,
                         size: 16,
-                        color: AppTheme.violet,
+                        color: AppTheme.accent(context),
                       ),
                     ),
                   ),
@@ -178,9 +179,16 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
                 .where('clienteId', isEqualTo: _clienteSeleccionadoId)
                 .snapshots(),
             builder: (context, snapCompras) {
+              final storeIds = ClientService.activeStoreIds;
               double totalComprado = 0;
               for (final doc in snapCompras.data?.docs ?? []) {
                 final d = doc.data() as Map<String, dynamic>;
+                final admId = d['adminId']?.toString().trim() ?? '';
+                if (admId.isNotEmpty &&
+                    admId != adminIdActivo &&
+                    !storeIds.contains(admId)) {
+                  continue;
+                }
                 totalComprado += _toDouble(d['total'] ?? d['subtotal']);
               }
 
@@ -189,13 +197,20 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
                     .where('clienteId', isEqualTo: _clienteSeleccionadoId)
                     .snapshots(),
                 builder: (context, snapPagos) {
+                  final pagosDocsFiltrados = (snapPagos.data?.docs ?? []).where((doc) {
+                    final d = doc.data() as Map<String, dynamic>;
+                    final admId = d['adminId']?.toString().trim() ?? '';
+                    return admId.isEmpty ||
+                        admId == adminIdActivo ||
+                        storeIds.contains(admId);
+                  }).toList();
                   double totalPagado = 0;
-                  for (final doc in snapPagos.data?.docs ?? []) {
+                  for (final doc in pagosDocsFiltrados) {
                     final d = doc.data() as Map<String, dynamic>;
                     totalPagado += _toDouble(d['monto']);
                   }
                   final deuda = (totalComprado - totalPagado).clamp(0.0, double.infinity);
-                  final pagos = (snapPagos.data?.docs ?? []).toList()
+                  final pagos = pagosDocsFiltrados
                     ..sort((a, b) {
                       final ta = (a.data() as Map<String, dynamic>)['fecha'];
                       final tb = (b.data() as Map<String, dynamic>)['fecha'];
@@ -225,14 +240,14 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
                               decoration: InputDecoration(
                                 prefixIcon: const Icon(Icons.person_outline),
                                 filled: true,
-                                fillColor: AppTheme.background,
+                                fillColor: AppTheme.surfaceAlt(context),
                                 border: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(12),
-                                  borderSide: BorderSide(color: AppTheme.border),
+                                  borderSide: BorderSide(color: AppTheme.borderOf(context)),
                                 ),
                                 enabledBorder: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(12),
-                                  borderSide: BorderSide(color: AppTheme.border),
+                                  borderSide: BorderSide(color: AppTheme.borderOf(context)),
                                 ),
                               ),
                               items: clientes.map((doc) {
@@ -269,10 +284,7 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
                       // Resumen de deuda
                       Container(
                         padding: const EdgeInsets.all(18),
-                        decoration: BoxDecoration(
-                          color: Colors.white, borderRadius: BorderRadius.circular(18),
-                          border: Border.all(color: AppTheme.border),
-                        ),
+                        decoration: AppTheme.cardDecoration(context, radius: 18),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -322,33 +334,39 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
                               enabled: deuda > 0,
                               keyboardType: const TextInputType.numberWithOptions(decimal: true),
                               onChanged: (_) => setState(() {}),
-                              decoration: InputDecoration(
-                                labelText: 'Monto del abono',
-                                hintText: 'Ej. 10.00',
-                                prefixText: '\$ ',
-                                prefixIcon: const Icon(Icons.attach_money),
-                                filled: true,
-                                fillColor: AppTheme.background,
-                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: AppTheme.border)),
+                                decoration: InputDecoration(
+                                  labelText: 'Monto del abono',
+                                  hintText: 'Ej. 10.00',
+                                  prefixText: '\$ ',
+                                  prefixIcon: const Icon(Icons.attach_money),
+                                  filled: true,
+                                  fillColor: AppTheme.surfaceAlt(context),
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                    borderSide: BorderSide(color: AppTheme.borderOf(context)),
+                                  ),
+                                ),
                               ),
-                            ),
-                            if (_montoIngresado > deuda && deuda > 0) ...[
-                              const SizedBox(height: 6),
-                              const Text('El monto supera el saldo pendiente.', style: TextStyle(color: AppTheme.orange, fontSize: 12)),
-                            ],
-                            const SizedBox(height: 14),
-                            TextField(
-                              controller: _observacionController,
-                              enabled: deuda > 0,
-                              maxLines: 2,
-                              decoration: InputDecoration(
-                                labelText: 'Observación (opcional)',
-                                hintText: 'Ej. Abono en efectivo',
-                                prefixIcon: const Icon(Icons.notes),
-                                filled: true,
-                                fillColor: AppTheme.background,
-                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: AppTheme.border)),
-                              ),
+                              if (_montoIngresado > deuda && deuda > 0) ...[
+                                const SizedBox(height: 6),
+                                Text('El monto supera el saldo pendiente.', style: TextStyle(color: AppTheme.orangeOf(context), fontSize: 12)),
+                              ],
+                              const SizedBox(height: 14),
+                              TextField(
+                                controller: _observacionController,
+                                enabled: deuda > 0,
+                                maxLines: 2,
+                                decoration: InputDecoration(
+                                  labelText: 'Observación (opcional)',
+                                  hintText: 'Ej. Abono en efectivo',
+                                  prefixIcon: const Icon(Icons.notes),
+                                  filled: true,
+                                  fillColor: AppTheme.surfaceAlt(context),
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                    borderSide: BorderSide(color: AppTheme.borderOf(context)),
+                                  ),
+                                ),
                             ),
                             const SizedBox(height: 18),
                             SizedBox(
@@ -480,9 +498,6 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
   }
 
   BoxDecoration _estiloTarjeta() {
-    return BoxDecoration(
-      color: Colors.white, borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: AppTheme.border),
-    );
+    return AppTheme.cardDecoration(context, radius: 16);
   }
 }

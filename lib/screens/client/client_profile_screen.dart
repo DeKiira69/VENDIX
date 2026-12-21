@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../secretary/secretary_shell.dart';
 import 'client_welcome_hub_screen.dart';
+import 'entrepreneur_status_screen.dart';
 import 'solicitud_empleo_screen.dart';
 import 'enter_code_screen.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -8,6 +9,9 @@ import 'package:flutter/material.dart';
 
 import '../../services/client_service.dart';
 import '../../services/perfil_foto_service.dart';
+import '../../services/support_service.dart';
+import '../../theme/app_theme.dart';
+import '../../widgets/theme_toggle_widget.dart';
 import '../auth/login_screen.dart';
 
 class ClientProfileScreen extends StatefulWidget {
@@ -198,8 +202,8 @@ class _ClientProfileScreenState extends State<ClientProfileScreen> {
               .join()
               .toUpperCase();
 
-          return Padding(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+          return SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -221,7 +225,7 @@ class _ClientProfileScreenState extends State<ClientProfileScreen> {
                 // Tarjeta principal compacta con avatar interactivo
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-                  decoration: _tarjeta(),
+                  decoration: AppTheme.cardDecoration(context, radius: 16),
                   child: Row(
                     children: [
                       StreamBuilder<String?>(
@@ -278,7 +282,7 @@ class _ClientProfileScreenState extends State<ClientProfileScreen> {
 
                 // Datos personales y correo (compacto)
                 Container(
-                  decoration: _tarjeta(),
+                  decoration: AppTheme.cardDecoration(context, radius: 16),
                   child: Column(
                     children: [
                       ListTile(
@@ -319,6 +323,10 @@ class _ClientProfileScreenState extends State<ClientProfileScreen> {
                 ),
                 const SizedBox(height: 8),
 
+                // Selector de Modo Claro / Modo Oscuro
+                const ThemeModeCardTile(compact: true),
+                const SizedBox(height: 8),
+
                 // Gestión multi-tienda (Mis emprendimientos + Vincular con QR/Código + Desvincular)
                 StreamBuilder<QuerySnapshot>(
                   stream: usuarioId.isNotEmpty
@@ -353,7 +361,7 @@ class _ClientProfileScreenState extends State<ClientProfileScreen> {
 
                     return Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                      decoration: _tarjeta(),
+                      decoration: AppTheme.cardDecoration(context, radius: 16),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -362,10 +370,14 @@ class _ClientProfileScreenState extends State<ClientProfileScreen> {
                               Container(
                                 padding: const EdgeInsets.all(7),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFF3E5F5),
+                                  color: AppTheme.accentSoft(context),
                                   borderRadius: BorderRadius.circular(9),
                                 ),
-                                child: const Icon(Icons.storefront, color: violeta, size: 18),
+                                child: Icon(
+                                  Icons.storefront,
+                                  color: AppTheme.accent(context),
+                                  size: 18,
+                                ),
                               ),
                               const SizedBox(width: 10),
                               Expanded(
@@ -399,13 +411,13 @@ class _ClientProfileScreenState extends State<ClientProfileScreen> {
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFF0E8FC),
+                                    color: AppTheme.accentSoft(context),
                                     borderRadius: BorderRadius.circular(8),
                                   ),
                                   child: Text(
                                     codigoLive,
-                                    style: const TextStyle(
-                                      color: violeta,
+                                    style: TextStyle(
+                                      color: AppTheme.accent(context),
                                       fontSize: 10.5,
                                       fontWeight: FontWeight.bold,
                                     ),
@@ -453,8 +465,8 @@ class _ClientProfileScreenState extends State<ClientProfileScreen> {
                                     style: const TextStyle(fontSize: 11.5),
                                   ),
                                   style: OutlinedButton.styleFrom(
-                                    foregroundColor: violeta,
-                                    side: const BorderSide(color: Color(0xFFD6C4F4)),
+                                    foregroundColor: AppTheme.accent(context),
+                                    side: BorderSide(color: AppTheme.accent(context).withValues(alpha: 0.4)),
                                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(10),
@@ -493,9 +505,7 @@ class _ClientProfileScreenState extends State<ClientProfileScreen> {
                 const SizedBox(height: 8),
 
                 // Lista desplegable de Modo Secretario / Empleos (contraída inicialmente)
-                Flexible(
-                  fit: FlexFit.loose,
-                  child: StreamBuilder<QuerySnapshot>(
+                StreamBuilder<QuerySnapshot>(
                     stream: FirebaseFirestore.instance
                         .collection('secretarios')
                         .where(
@@ -514,7 +524,7 @@ class _ClientProfileScreenState extends State<ClientProfileScreen> {
                       }).toList();
 
                       return Container(
-                        decoration: _tarjeta(),
+                        decoration: AppTheme.cardDecoration(context, radius: 16),
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -532,13 +542,13 @@ class _ClientProfileScreenState extends State<ClientProfileScreen> {
                                     Container(
                                       padding: const EdgeInsets.all(7),
                                       decoration: BoxDecoration(
-                                        color: const Color(0xFFF0E8FC),
+                                        color: AppTheme.accentSoft(context),
                                         borderRadius: BorderRadius.circular(9),
                                       ),
-                                      child: const Icon(
+                                      child: Icon(
                                         Icons.badge_outlined,
                                         size: 18,
-                                        color: violeta,
+                                        color: AppTheme.accent(context),
                                       ),
                                     ),
                                     const SizedBox(width: 10),
@@ -577,11 +587,9 @@ class _ClientProfileScreenState extends State<ClientProfileScreen> {
                             ),
                             if (_empleosExpandidos) ...[
                               const Divider(height: 1),
-                              Flexible(
-                                child: SingleChildScrollView(
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
+                              Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
                                       if (empleos.isNotEmpty)
                                         ListTile(
                                           dense: true,
@@ -650,11 +658,11 @@ class _ClientProfileScreenState extends State<ClientProfileScreen> {
                                                           final adminNom =
                                                               data['adminNombre']?.toString() ?? '';
                                                           return ListTile(
-                                                            leading: const CircleAvatar(
-                                                              backgroundColor: Color(0xFFF0E8FC),
+                                                            leading: CircleAvatar(
+                                                              backgroundColor: AppTheme.accentSoft(context),
                                                               child: Icon(
                                                                 Icons.storefront_outlined,
-                                                                color: violeta,
+                                                                color: AppTheme.accent(context),
                                                               ),
                                                             ),
                                                             title: Text(
@@ -724,18 +732,120 @@ class _ClientProfileScreenState extends State<ClientProfileScreen> {
                                       ),
                                     ],
                                   ),
-                                ),
-                              ),
                             ],
                           ],
                         ),
                       );
                     },
-                  ),
                 ),
 
                 const SizedBox(height: 8),
-                if (!_empleosExpandidos) const Spacer(),
+
+                // Tarjeta de solicitud de emprendimiento en espera (con botón «Cancelar espera»)
+                if (usuarioId.isNotEmpty)
+                  StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                    stream: FirebaseFirestore.instance
+                        .collection('emprendedores')
+                        .where('uid', isEqualTo: usuarioId)
+                        .snapshots(),
+                    builder: (context, empSnap) {
+                      final docs = (empSnap.data?.docs ?? []).toList();
+                      if (docs.isEmpty) return const SizedBox.shrink();
+                      docs.sort((a, b) {
+                        final tsA =
+                            a.data()['fecha_solicitud'] ?? a.data()['creadoEn'];
+                        final tsB =
+                            b.data()['fecha_solicitud'] ?? b.data()['creadoEn'];
+                        final dtA = tsA is Timestamp
+                            ? tsA.toDate()
+                            : DateTime.fromMillisecondsSinceEpoch(0);
+                        final dtB = tsB is Timestamp
+                            ? tsB.toDate()
+                            : DateTime.fromMillisecondsSinceEpoch(0);
+                        return dtB.compareTo(dtA);
+                      });
+                      final doc = docs.first;
+                      final data = doc.data();
+                      final est = SupportService.obtenerEstadoValidacion(data);
+                      if (est != 'pendiente' &&
+                          est != 'requiere_actualizacion') {
+                        return const SizedBox.shrink();
+                      }
+                      final nomEmp = (data['nombreEmprendimiento'] ??
+                              data['emprendimiento'] ??
+                              'Tu emprendimiento')
+                          .toString()
+                          .trim();
+
+                      return Container(
+                        margin: const EdgeInsets.only(bottom: 8),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppTheme.accentSoft(context),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: AppTheme.accent(context).withValues(alpha: 0.3)),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.hourglass_top_rounded,
+                              color: AppTheme.accent(context),
+                              size: 20,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Solicitud en espera ($nomEmp)',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.bold,
+                                      color: AppTheme.textPrimary(context),
+                                    ),
+                                  ),
+                                  Text(
+                                    est == 'requiere_actualizacion'
+                                        ? 'Requiere corrección de datos'
+                                        : 'En revisión por el Administrador',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      color: AppTheme.textMuted(context),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: () => EntrepreneurStatusScreen
+                                  .mostrarDialogoCancelarEspera(
+                                context,
+                                adminDocId: doc.id,
+                                nombreNegocio: nomEmp,
+                              ),
+                              style: TextButton.styleFrom(
+                                foregroundColor: const Color(0xFFC62828),
+                                visualDensity: VisualDensity.compact,
+                              ),
+                              child: const Text(
+                                'Cancelar espera',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
 
                 // Botón de Cerrar Sesión siempre visible
                 OutlinedButton.icon(
@@ -958,12 +1068,6 @@ class _ClientProfileScreenState extends State<ClientProfileScreen> {
     }
   }
 
-  static BoxDecoration _tarjeta() => BoxDecoration(
-    color: Colors.white,
-    borderRadius: BorderRadius.circular(18),
-    border: Border.all(color: const Color(0xFFECE6F0)),
-  );
-
   static void _abrirFormularioDatos(
     BuildContext context,
     Map<String, dynamic> cliente,
@@ -1092,9 +1196,9 @@ class _FormularioDatosPersonalesModalState
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
     return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      decoration: BoxDecoration(
+        color: AppTheme.surface(context),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
       ),
       padding: EdgeInsets.only(
         left: 20,
@@ -1115,7 +1219,7 @@ class _FormularioDatosPersonalesModalState
                   width: 44,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: Colors.grey.shade300,
+                    color: AppTheme.borderOf(context),
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -1128,13 +1232,13 @@ class _FormularioDatosPersonalesModalState
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF0E8FC),
+                      color: AppTheme.accentSoft(context),
                       borderRadius: BorderRadius.circular(14),
                     ),
-                    child: const Icon(Icons.person_outline, color: violeta, size: 22),
+                    child: Icon(Icons.person_outline, color: AppTheme.accent(context), size: 22),
                   ),
                   const SizedBox(width: 12),
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -1143,19 +1247,19 @@ class _FormularioDatosPersonalesModalState
                           style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFF241B35),
+                            color: AppTheme.textPrimary(context),
                           ),
                         ),
-                        SizedBox(height: 2),
+                        const SizedBox(height: 2),
                         Text(
                           'Consulta o actualiza tu información',
-                          style: TextStyle(fontSize: 12, color: Colors.grey),
+                          style: TextStyle(fontSize: 12, color: AppTheme.textMuted(context)),
                         ),
                       ],
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close, color: Colors.grey),
+                    icon: Icon(Icons.close, color: AppTheme.textMuted(context)),
                     onPressed: () => Navigator.pop(context),
                   ),
                 ],
@@ -1306,10 +1410,10 @@ class _FormularioDatosPersonalesModalState
       padding: const EdgeInsets.only(bottom: 6),
       child: Text(
         texto,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.bold,
-          color: Color(0xFF241B35),
+          color: AppTheme.textPrimary(context),
         ),
       ),
     );
@@ -1322,27 +1426,35 @@ class _FormularioDatosPersonalesModalState
   }) {
     return InputDecoration(
       hintText: hintText,
-      prefixIcon: Icon(icono, color: activo ? violeta : Colors.grey, size: 20),
+      prefixIcon: Icon(
+        icono,
+        color: activo ? AppTheme.accent(context) : AppTheme.textMuted(context),
+        size: 20,
+      ),
       filled: true,
-      fillColor: activo ? Colors.white : const Color(0xFFF7F5FA),
+      fillColor: activo
+          ? AppTheme.surface(context)
+          : AppTheme.surfaceAlt(context),
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: Color(0xFFE8E1ED)),
+        borderSide: BorderSide(color: AppTheme.borderOf(context)),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
         borderSide: BorderSide(
-          color: activo ? const Color(0xFFDCCDF7) : const Color(0xFFE8E1ED),
+          color: activo
+              ? AppTheme.accent(context).withValues(alpha: 0.45)
+              : AppTheme.borderOf(context),
         ),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: violeta, width: 1.6),
+        borderSide: BorderSide(color: AppTheme.accent(context), width: 1.6),
       ),
       disabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: Color(0xFFECE6F0)),
+        borderSide: BorderSide(color: AppTheme.borderOf(context)),
       ),
     );
   }

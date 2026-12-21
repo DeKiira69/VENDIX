@@ -31,6 +31,242 @@ class _SupportTrackingDetailScreenState
   bool _procesandoBloqueo = false;
   String? _revisandoReporteId;
 
+  Future<void> _confirmarBloquearCuenta(
+    Map<String, dynamic> adminData,
+    String nombreNegocio,
+  ) async {
+    if (_procesandoBloqueo) return;
+    final motivoCtrl = TextEditingController();
+    final seleccionados = <String>{};
+
+    final confirmado = await showDialog<bool>(
+      context: context,
+      builder: (dialogCtx) => StatefulBuilder(
+        builder: (dialogCtx, setDialogState) => AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          title: const Row(
+            children: [
+              Icon(Icons.block_rounded, color: Color(0xFFC62828), size: 24),
+              SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Bloquear cuenta',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFFC62828),
+                    fontSize: 17,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'El emprendimiento "$nombreNegocio" quedará suspendido de inmediato. Ni el emprendedor ni sus secretarios podrán operar hasta que sea desbloqueado.',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: AppTheme.textPrimary(dialogCtx),
+                    height: 1.4,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'Motivo rápido (opcional):',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.textMuted(dialogCtx),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: const [
+                    'Incumplimiento de políticas',
+                    'Falta de reportes semanales',
+                    'Actividad sospechosa',
+                    'Solicitud temporal del dueño',
+                  ].map((m) {
+                    final sel = seleccionados.contains(m);
+                    return FilterChip(
+                      label: Text(
+                        m,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: sel ? Colors.white : AppTheme.textPrimary(dialogCtx),
+                        ),
+                      ),
+                      selected: sel,
+                      selectedColor: const Color(0xFFC62828),
+                      checkmarkColor: Colors.white,
+                      onSelected: (v) {
+                        setDialogState(() {
+                          if (v) {
+                            seleccionados.add(m);
+                          } else {
+                            seleccionados.remove(m);
+                          }
+                        });
+                      },
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: motivoCtrl,
+                  maxLines: 3,
+                  minLines: 2,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: InputDecoration(
+                    labelText: 'Motivo del bloqueo (opcional)',
+                    hintText: 'Escribe una nota o razón de la suspensión...',
+                    filled: true,
+                    fillColor: AppTheme.surfaceAlt(dialogCtx),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogCtx, false),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton.icon(
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFFC62828),
+              ),
+              onPressed: () => Navigator.pop(dialogCtx, true),
+              icon: const Icon(Icons.block_rounded, size: 17),
+              label: const Text('Bloquear cuenta'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (confirmado != true || !mounted) {
+      motivoCtrl.dispose();
+      return;
+    }
+
+    final partes = [
+      ...seleccionados,
+      if (motivoCtrl.text.trim().isNotEmpty) motivoCtrl.text.trim(),
+    ];
+    final motivoFinal = partes.join(' · ');
+    motivoCtrl.dispose();
+
+    setState(() => _procesandoBloqueo = true);
+    try {
+      await SupportService.bloquearEmprendimiento(
+        adminDocId: widget.adminId,
+        dataSolicitud: adminData,
+        motivo: motivoFinal,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Cuenta bloqueada correctamente.'),
+          backgroundColor: Color(0xFFC62828),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('No se pudo bloquear la cuenta: $e'),
+            backgroundColor: Colors.red,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _procesandoBloqueo = false);
+    }
+  }
+
+  Future<void> _confirmarDesbloquearCuenta(
+    Map<String, dynamic> adminData,
+    String nombreNegocio,
+  ) async {
+    if (_procesandoBloqueo) return;
+    final confirmado = await showDialog<bool>(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Row(
+          children: [
+            Icon(Icons.lock_open_rounded, color: AppTheme.green, size: 24),
+            SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'Desbloquear cuenta',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17),
+              ),
+            ),
+          ],
+        ),
+        content: Text(
+          '¿Deseas reactivar el emprendimiento "$nombreNegocio"? El emprendedor y sus secretarios volverán a operar con normalidad.',
+          style: const TextStyle(fontSize: 13, height: 1.4),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogCtx, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton.icon(
+            style: FilledButton.styleFrom(backgroundColor: AppTheme.green),
+            onPressed: () => Navigator.pop(dialogCtx, true),
+            icon: const Icon(Icons.lock_open_rounded, size: 17),
+            label: const Text('Desbloquear cuenta'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmado != true || !mounted) return;
+    setState(() => _procesandoBloqueo = true);
+    try {
+      await SupportService.desbloquearEmprendimiento(
+        adminDocId: widget.adminId,
+        dataSolicitud: adminData,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Cuenta desbloqueada y reactivada correctamente.'),
+          backgroundColor: AppTheme.green,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('No se pudo desbloquear la cuenta: $e'),
+            backgroundColor: Colors.red,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _procesandoBloqueo = false);
+    }
+  }
+
   String _fmtFecha(dynamic valor, {bool conHora = false}) {
     if (valor is Timestamp) {
       final dt = valor.toDate();
@@ -166,9 +402,9 @@ class _SupportTrackingDetailScreenState
           maxHeight: MediaQuery.of(ctx).size.height * 0.86,
         ),
         padding: const EdgeInsets.fromLTRB(20, 14, 20, 22),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        decoration: BoxDecoration(
+          color: AppTheme.surface(ctx),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
         ),
         child: SingleChildScrollView(
           child: Column(
@@ -180,7 +416,7 @@ class _SupportTrackingDetailScreenState
                   width: 42,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: Colors.grey.shade300,
+                    color: AppTheme.borderOf(ctx),
                     borderRadius: BorderRadius.circular(4),
                   ),
                 ),
@@ -188,16 +424,16 @@ class _SupportTrackingDetailScreenState
               const SizedBox(height: 14),
               Text(
                 'Detalle del Reporte Semanal',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.bold,
-                  color: AppTheme.dark,
+                  color: AppTheme.textPrimary(ctx),
                 ),
               ),
               const SizedBox(height: 3),
               Text(
                 'Periodo: ${_fmtFecha(reporte['fecha_inicio'])} → ${_fmtFecha(reporte['fecha_fin'])}',
-                style: const TextStyle(fontSize: 12, color: AppTheme.muted),
+                style: TextStyle(fontSize: 12, color: AppTheme.textMuted(ctx)),
               ),
               const SizedBox(height: 14),
               Row(
@@ -244,13 +480,13 @@ class _SupportTrackingDetailScreenState
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFAF8FC),
+                    color: AppTheme.surfaceAlt(ctx),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppTheme.border),
+                    border: Border.all(color: AppTheme.borderOf(ctx)),
                   ),
                   child: Text(
                     'Notas del emprendedor: $notas',
-                    style: const TextStyle(fontSize: 12.5, color: AppTheme.dark),
+                    style: TextStyle(fontSize: 12.5, color: AppTheme.textPrimary(ctx)),
                   ),
                 ),
               ],
@@ -259,15 +495,15 @@ class _SupportTrackingDetailScreenState
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFE8F5E9),
+                    color: AppTheme.greenSoft(ctx),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
                     'Revisado por $revisadoPor (${_fmtFecha(reporte['fecha_revision'], conHora: true)})',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      color: Color(0xFF2E7D32),
+                      color: AppTheme.greenOf(ctx),
                     ),
                   ),
                 ),
@@ -275,31 +511,31 @@ class _SupportTrackingDetailScreenState
               const SizedBox(height: 14),
               Text(
                 'Ventas registradas (${ventas.length})',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.bold,
-                  color: AppTheme.dark,
+                  color: AppTheme.textPrimary(ctx),
                 ),
               ),
               const SizedBox(height: 8),
               if (ventas.isEmpty)
-                const Text(
+                Text(
                   'Sin ventas registradas en este periodo.',
-                  style: TextStyle(fontSize: 12.5, color: AppTheme.muted),
+                  style: TextStyle(fontSize: 12.5, color: AppTheme.textMuted(ctx)),
                 )
               else
                 Container(
                   constraints: const BoxConstraints(maxHeight: 200),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFAF8FC),
+                    color: AppTheme.surfaceAlt(ctx),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppTheme.border),
+                    border: Border.all(color: AppTheme.borderOf(ctx)),
                   ),
                   child: ListView.separated(
                     shrinkWrap: true,
                     itemCount: ventas.length,
                     separatorBuilder: (_, _) =>
-                        const Divider(height: 1, color: AppTheme.border),
+                        Divider(height: 1, color: AppTheme.borderOf(ctx)),
                     itemBuilder: (_, i) {
                       final v = ventas[i];
                       return ListTile(
@@ -383,7 +619,7 @@ class _SupportTrackingDetailScreenState
     return Container(
       padding: const EdgeInsets.all(11),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.08),
+        color: color.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
@@ -400,10 +636,10 @@ class _SupportTrackingDetailScreenState
           const SizedBox(height: 3),
           Text(
             valor,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.bold,
-              color: AppTheme.dark,
+              color: AppTheme.textPrimary(context),
             ),
           ),
         ],
@@ -414,11 +650,11 @@ class _SupportTrackingDetailScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.background,
+      backgroundColor: AppTheme.bg(context),
       appBar: AppBar(
         title: const Text('Seguimiento Semanal'),
-        backgroundColor: AppTheme.background,
-        foregroundColor: AppTheme.dark,
+        backgroundColor: AppTheme.bg(context),
+        foregroundColor: AppTheme.textPrimary(context),
         elevation: 0,
       ),
       body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
@@ -428,6 +664,11 @@ class _SupportTrackingDetailScreenState
             .snapshots(),
         builder: (context, snapAdmin) {
           final adminData = snapAdmin.data?.data() ?? widget.adminDataInicial;
+          final estadoValidacion =
+              SupportService.obtenerEstadoValidacion(adminData);
+          final estaBloqueado = estadoValidacion == 'bloqueado';
+          final motivoBloqueo =
+              adminData['motivo_bloqueo']?.toString().trim() ?? '';
           final nombreNegocio = (adminData['nombreEmprendimiento'] ??
                   adminData['emprendimiento'] ??
                   'Emprendimiento')
@@ -455,20 +696,16 @@ class _SupportTrackingDetailScreenState
                 padding: const EdgeInsets.fromLTRB(18, 8, 18, 10),
                 child: Container(
                   padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: AppTheme.border),
-                  ),
+                  decoration: AppTheme.cardDecoration(context, radius: 18),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         nombreNegocio,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
-                          color: AppTheme.dark,
+                          color: AppTheme.textPrimary(context),
                         ),
                       ),
                       const SizedBox(height: 3),
@@ -477,9 +714,9 @@ class _SupportTrackingDetailScreenState
                           if (dueno.isNotEmpty) 'Dueño: $dueno',
                           if (giro.isNotEmpty) 'Giro: $giro',
                         ].join(' · '),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12.5,
-                          color: AppTheme.muted,
+                          color: AppTheme.textMuted(context),
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -554,190 +791,124 @@ class _SupportTrackingDetailScreenState
                         ],
                       ),
                       const SizedBox(height: 10),
-                      Builder(
-                        builder: (context) {
-                          final estadoVal = SupportService.obtenerEstadoValidacion(adminData);
-                          final motivoBloqueo =
-                              adminData['motivo_bloqueo']?.toString().trim() ?? '';
-                          if (estadoVal == 'bloqueado') {
-                            return Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                Container(
-                                  margin: const EdgeInsets.only(bottom: 8),
-                                  padding: const EdgeInsets.all(10),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFFDECEA),
-                                    borderRadius: BorderRadius.circular(10),
+                      if (estaBloqueado) ...[
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(11),
+                          margin: const EdgeInsets.only(bottom: 8),
+                          decoration: BoxDecoration(
+                            color: AppTheme.redSoft(context),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: AppTheme.redOf(context).withValues(alpha: 0.35),
+                            ),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Icon(
+                                    Icons.block_rounded,
+                                    color: AppTheme.redOf(context),
+                                    size: 16,
                                   ),
-                                  child: Text(
-                                    motivoBloqueo.isNotEmpty
-                                        ? 'Cuenta bloqueada · Motivo: $motivoBloqueo'
-                                        : 'Cuenta bloqueada actualmente.',
-                                    style: const TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                      color: Color(0xFFB71C1C),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    'CUENTA BLOQUEADA',
+                                    style: TextStyle(
+                                      color: AppTheme.redOf(context),
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.bold,
                                     ),
                                   ),
-                                ),
-                                OutlinedButton.icon(
-                                  onPressed: _procesandoBloqueo
-                                      ? null
-                                      : () async {
-                                          setState(() => _procesandoBloqueo = true);
-                                          try {
-                                            await SupportService.desbloquearEmprendimiento(
-                                              adminDocId: widget.adminId,
-                                              dataSolicitud: adminData,
-                                            );
-                                            if (!context.mounted) return;
-                                            ScaffoldMessenger.of(context).showSnackBar(
-                                              const SnackBar(
-                                                content: Text('Cuenta desbloqueada.'),
-                                                backgroundColor: AppTheme.green,
-                                              ),
-                                            );
-                                          } finally {
-                                            if (mounted) {
-                                              setState(() => _procesandoBloqueo = false);
-                                            }
-                                          }
-                                        },
-                                  style: OutlinedButton.styleFrom(
-                                    foregroundColor: AppTheme.green,
-                                    side: const BorderSide(color: AppTheme.green),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
+                                ],
+                              ),
+                              if (motivoBloqueo.isNotEmpty) ...[
+                                const SizedBox(height: 4),
+                                Text(
+                                  'Motivo: $motivoBloqueo',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: AppTheme.textPrimary(context),
                                   ),
-                                  icon: const Icon(Icons.lock_open_rounded, size: 17),
-                                  label: const Text('Desbloquear cuenta'),
                                 ),
                               ],
-                            );
-                          }
-                          return SizedBox(
-                            width: double.infinity,
-                            child: OutlinedButton.icon(
-                              onPressed: _procesandoBloqueo
-                                  ? null
-                                  : () async {
-                                      final motivoCtrl = TextEditingController();
-                                      final chips = [
-                                        'Incumplimiento de políticas',
-                                        'Falta de reportes semanales',
-                                        'Actividad sospechosa',
-                                      ];
-                                      final ok = await showDialog<bool>(
-                                        context: context,
-                                        builder: (ctx) => StatefulBuilder(
-                                          builder: (ctx, setDlg) => AlertDialog(
-                                            shape: RoundedRectangleBorder(
-                                              borderRadius: BorderRadius.circular(20),
-                                            ),
-                                            title: const Text(
-                                              'Bloquear cuenta',
-                                              style: TextStyle(fontWeight: FontWeight.bold),
-                                            ),
-                                            content: SingleChildScrollView(
-                                              child: Column(
-                                                mainAxisSize: MainAxisSize.min,
-                                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                                children: [
-                                                  const Text(
-                                                    'El emprendimiento quedará suspendido de inmediato y ni el emprendedor ni sus secretarios podrán operar hasta que sea desbloqueado.',
-                                                    style: TextStyle(fontSize: 13),
-                                                  ),
-                                                  const SizedBox(height: 10),
-                                                  Wrap(
-                                                    spacing: 6,
-                                                    runSpacing: 6,
-                                                    children: chips.map((c) {
-                                                      return ActionChip(
-                                                        label: Text(c, style: const TextStyle(fontSize: 11)),
-                                                        onPressed: () {
-                                                          motivoCtrl.text = c;
-                                                          setDlg(() {});
-                                                        },
-                                                      );
-                                                    }).toList(),
-                                                  ),
-                                                  const SizedBox(height: 10),
-                                                  TextField(
-                                                    controller: motivoCtrl,
-                                                    maxLines: 2,
-                                                    decoration: const InputDecoration(
-                                                      labelText: 'Motivo (opcional)',
-                                                      border: OutlineInputBorder(),
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                            actions: [
-                                              TextButton(
-                                                onPressed: () => Navigator.pop(ctx, false),
-                                                child: const Text('Cancelar'),
-                                              ),
-                                              FilledButton(
-                                                style: FilledButton.styleFrom(backgroundColor: Colors.red),
-                                                onPressed: () => Navigator.pop(ctx, true),
-                                                child: const Text('Bloquear cuenta'),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      );
-                                      final motivo = motivoCtrl.text.trim();
-                                      motivoCtrl.dispose();
-                                      if (ok != true || !mounted) return;
-                                      setState(() => _procesandoBloqueo = true);
-                                      try {
-                                        await SupportService.bloquearEmprendimiento(
-                                          adminDocId: widget.adminId,
-                                          dataSolicitud: adminData,
-                                          motivo: motivo,
-                                        );
-                                        if (!context.mounted) return;
-                                        ScaffoldMessenger.of(context).showSnackBar(
-                                          const SnackBar(
-                                            content: Text('Cuenta bloqueada correctamente.'),
-                                            backgroundColor: Colors.red,
-                                          ),
-                                        );
-                                      } finally {
-                                        if (mounted) {
-                                          setState(() => _procesandoBloqueo = false);
-                                        }
-                                      }
-                                    },
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: Colors.red,
-                                side: const BorderSide(color: Colors.red),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
+                            ],
+                          ),
+                        ),
+                        SizedBox(
+                          width: double.infinity,
+                          child: FilledButton.icon(
+                            onPressed: _procesandoBloqueo
+                                ? null
+                                : () => _confirmarDesbloquearCuenta(
+                                      adminData,
+                                      nombreNegocio,
+                                    ),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: AppTheme.green,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
                               ),
-                              icon: const Icon(Icons.block_rounded, size: 17),
-                              label: const Text('Bloquear cuenta'),
                             ),
-                          );
-                        },
-                      ),
+                            icon: const Icon(Icons.lock_open_rounded, size: 17),
+                            label: Text(
+                              _procesandoBloqueo
+                                  ? 'Procesando...'
+                                  : 'Desbloquear cuenta',
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ] else
+                        SizedBox(
+                          width: double.infinity,
+                          child: OutlinedButton.icon(
+                            onPressed: _procesandoBloqueo
+                                ? null
+                                : () => _confirmarBloquearCuenta(
+                                      adminData,
+                                      nombreNegocio,
+                                    ),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: const Color(0xFFC62828),
+                              side: const BorderSide(
+                                color: Color(0xFFC62828),
+                                width: 1.3,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            icon: const Icon(Icons.block_rounded, size: 17),
+                            label: Text(
+                              _procesandoBloqueo
+                                  ? 'Procesando...'
+                                  : 'Bloquear cuenta',
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ),
                     ],
                   ),
                 ),
               ),
 
-              const Padding(
-                padding: EdgeInsets.fromLTRB(18, 6, 18, 8),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 6, 18, 8),
                 child: Text(
                   'Historial de reportes semanales',
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.bold,
-                    color: AppTheme.dark,
+                    color: AppTheme.textPrimary(context),
                   ),
                 ),
               ),
@@ -795,7 +966,7 @@ class _SupportTrackingDetailScreenState
                             (rep['cantidad_ventas'] as num?)?.toInt() ?? 0;
 
                         return Material(
-                          color: Colors.white,
+                          color: AppTheme.surface(context),
                           borderRadius: BorderRadius.circular(16),
                           child: InkWell(
                             borderRadius: BorderRadius.circular(16),
@@ -808,7 +979,7 @@ class _SupportTrackingDetailScreenState
                               padding: const EdgeInsets.all(14),
                               decoration: BoxDecoration(
                                 borderRadius: BorderRadius.circular(16),
-                                border: Border.all(color: AppTheme.border),
+                                border: Border.all(color: AppTheme.borderOf(context)),
                               ),
                               child: Row(
                                 children: [
@@ -817,8 +988,8 @@ class _SupportTrackingDetailScreenState
                                     height: 42,
                                     decoration: BoxDecoration(
                                       color: revisado
-                                          ? const Color(0xFFE8F5E9)
-                                          : const Color(0xFFF0E9FC),
+                                          ? AppTheme.greenSoft(context)
+                                          : AppTheme.accentSoft(context),
                                       borderRadius: BorderRadius.circular(12),
                                     ),
                                     child: Icon(
@@ -826,8 +997,8 @@ class _SupportTrackingDetailScreenState
                                           ? Icons.verified_rounded
                                           : Icons.description_outlined,
                                       color: revisado
-                                          ? AppTheme.green
-                                          : AppTheme.violet,
+                                          ? AppTheme.greenOf(context)
+                                          : AppTheme.accent(context),
                                     ),
                                   ),
                                   const SizedBox(width: 12),
@@ -838,18 +1009,18 @@ class _SupportTrackingDetailScreenState
                                       children: [
                                         Text(
                                           '${_fmtFecha(rep['fecha_inicio'])} → ${_fmtFecha(rep['fecha_fin'])}',
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontWeight: FontWeight.bold,
                                             fontSize: 13.5,
-                                            color: AppTheme.dark,
+                                            color: AppTheme.textPrimary(context),
                                           ),
                                         ),
                                         const SizedBox(height: 3),
                                         Text(
                                           'Total: \$${total.toStringAsFixed(2)} · $cant ventas',
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontSize: 12.5,
-                                            color: AppTheme.dark,
+                                            color: AppTheme.textPrimary(context),
                                           ),
                                         ),
                                         const SizedBox(height: 2),

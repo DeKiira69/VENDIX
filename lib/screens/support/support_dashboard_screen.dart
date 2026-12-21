@@ -7,6 +7,7 @@ import '../../services/client_service.dart';
 import '../../services/support_service.dart';
 import '../../services/weekly_report_service.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/theme_toggle_widget.dart';
 import '../auth/login_screen.dart';
 import 'support_request_detail_screen.dart';
 import 'support_tracking_detail_screen.dart';
@@ -96,16 +97,6 @@ class _SupportDashboardScreenState extends State<SupportDashboardScreen> {
         fg = const Color(0xFF2E7D32);
         texto = 'Aprobado';
         break;
-      case 'bloqueado':
-        bg = const Color(0xFFFDECEA);
-        fg = const Color(0xFFB71C1C);
-        texto = 'Bloqueado';
-        break;
-      case 'cancelado':
-        bg = const Color(0xFFECEFF1);
-        fg = const Color(0xFF546E7A);
-        texto = 'Cancelado';
-        break;
       case 'requiere_actualizacion':
         bg = const Color(0xFFFFF3E0);
         fg = const Color(0xFFE65100);
@@ -115,6 +106,16 @@ class _SupportDashboardScreenState extends State<SupportDashboardScreen> {
         bg = const Color(0xFFFFEBEE);
         fg = const Color(0xFFC62828);
         texto = 'Rechazado';
+        break;
+      case 'bloqueado':
+        bg = const Color(0xFFFFEBEE);
+        fg = const Color(0xFFB71C1C);
+        texto = 'Bloqueado';
+        break;
+      case 'cancelado':
+        bg = const Color(0xFFECEFF1);
+        fg = const Color(0xFF546E7A);
+        texto = 'Cancelado';
         break;
       default:
         bg = const Color(0xFFF0E9FC);
@@ -145,19 +146,19 @@ class _SupportDashboardScreenState extends State<SupportDashboardScreen> {
     required int conteo,
   }) {
     final activo = _filtroEstado == valor;
-    return GestureDetector(
-      onTap: () => setState(() => _filtroEstado = valor),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        constraints: const BoxConstraints(minWidth: 74),
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => setState(() => _filtroEstado = valor),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
           decoration: BoxDecoration(
-            color: activo ? Colors.white : Colors.transparent,
+            color: activo ? AppTheme.surface(context) : Colors.transparent,
             borderRadius: BorderRadius.circular(12),
             boxShadow: activo
                 ? [
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.06),
+                      color: AppTheme.shadowColor(context),
                       blurRadius: 6,
                       offset: const Offset(0, 2),
                     ),
@@ -174,7 +175,9 @@ class _SupportDashboardScreenState extends State<SupportDashboardScreen> {
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.bold,
-                  color: activo ? AppTheme.violet : AppTheme.muted,
+                  color: activo
+                      ? AppTheme.accent(context)
+                      : AppTheme.textMuted(context),
                 ),
               ),
               const SizedBox(height: 2),
@@ -183,13 +186,16 @@ class _SupportDashboardScreenState extends State<SupportDashboardScreen> {
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w800,
-                  color: activo ? AppTheme.dark : AppTheme.muted,
+                  color: activo
+                      ? AppTheme.textPrimary(context)
+                      : AppTheme.textMuted(context),
                 ),
               ),
             ],
           ),
         ),
-      );
+      ),
+    );
   }
 
   Widget _buildSeguimientoView(
@@ -258,12 +264,12 @@ class _SupportDashboardScreenState extends State<SupportDashboardScreen> {
             duration: const Duration(milliseconds: 160),
             padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 4),
             decoration: BoxDecoration(
-              color: activo ? Colors.white : Colors.transparent,
+              color: activo ? AppTheme.surface(context) : Colors.transparent,
               borderRadius: BorderRadius.circular(11),
               boxShadow: activo
                   ? [
                       BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.05),
+                        color: AppTheme.shadowColor(context),
                         blurRadius: 5,
                         offset: const Offset(0, 2),
                       ),
@@ -280,7 +286,9 @@ class _SupportDashboardScreenState extends State<SupportDashboardScreen> {
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
-                    color: activo ? AppTheme.violet : AppTheme.muted,
+                    color: activo
+                        ? AppTheme.accent(context)
+                        : AppTheme.textMuted(context),
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -289,7 +297,9 @@ class _SupportDashboardScreenState extends State<SupportDashboardScreen> {
                   style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w800,
-                    color: activo ? AppTheme.dark : AppTheme.muted,
+                    color: activo
+                        ? AppTheme.textPrimary(context)
+                        : AppTheme.textMuted(context),
                   ),
                 ),
               ],
@@ -307,8 +317,9 @@ class _SupportDashboardScreenState extends State<SupportDashboardScreen> {
           child: Container(
             padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
-              color: const Color(0xFFF0EBF8),
+              color: AppTheme.surfaceAlt(context),
               borderRadius: BorderRadius.circular(15),
+              border: Border.all(color: AppTheme.borderOf(context)),
             ),
             child: Row(
               children: [
@@ -373,7 +384,7 @@ class _SupportDashboardScreenState extends State<SupportDashboardScreen> {
                     }
 
                     return Material(
-                      color: Colors.white,
+                      color: AppTheme.surface(context),
                       borderRadius: BorderRadius.circular(18),
                       child: InkWell(
                         borderRadius: BorderRadius.circular(18),
@@ -391,7 +402,7 @@ class _SupportDashboardScreenState extends State<SupportDashboardScreen> {
                           padding: const EdgeInsets.all(14),
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(18),
-                            border: Border.all(color: AppTheme.border),
+                            border: Border.all(color: AppTheme.borderOf(context)),
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -403,10 +414,10 @@ class _SupportDashboardScreenState extends State<SupportDashboardScreen> {
                                       nombreNegocio,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 15,
                                         fontWeight: FontWeight.bold,
-                                        color: AppTheme.dark,
+                                        color: AppTheme.textPrimary(context),
                                       ),
                                     ),
                                   ),
@@ -439,9 +450,9 @@ class _SupportDashboardScreenState extends State<SupportDashboardScreen> {
                                 ].join(' · '),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 12.5,
-                                  color: AppTheme.dark,
+                                  color: AppTheme.textPrimary(context),
                                 ),
                               ),
                               const SizedBox(height: 3),
@@ -450,9 +461,9 @@ class _SupportDashboardScreenState extends State<SupportDashboardScreen> {
                                   Expanded(
                                     child: Text(
                                       'Último reporte: $ultimoRepStr',
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 11.5,
-                                        color: AppTheme.muted,
+                                        color: AppTheme.textMuted(context),
                                       ),
                                     ),
                                   ),
@@ -551,7 +562,7 @@ class _SupportDashboardScreenState extends State<SupportDashboardScreen> {
         await SystemNavigator.pop();
       },
       child: Scaffold(
-        backgroundColor: AppTheme.background,
+        backgroundColor: AppTheme.bg(context),
         body: SafeArea(
           child: Column(
             children: [
@@ -589,7 +600,7 @@ class _SupportDashboardScreenState extends State<SupportDashboardScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const Text(
-                              'PANEL ADMINISTRADOR VENDIX',
+                              'ADMINISTRADOR VENDIX',
                               style: TextStyle(
                                 color: Color(0xFFE6DCFA),
                                 fontSize: 10,
@@ -620,7 +631,9 @@ class _SupportDashboardScreenState extends State<SupportDashboardScreen> {
                           ],
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 4),
+                      const ThemeModeIconButton(onBrandSurface: true),
+                      const SizedBox(width: 4),
                       TextButton.icon(
                         onPressed: _cerrarSesion,
                         style: TextButton.styleFrom(
@@ -659,15 +672,15 @@ class _SupportDashboardScreenState extends State<SupportDashboardScreen> {
                         style: FilledButton.styleFrom(
                           backgroundColor: _seccionActiva == 0
                               ? AppTheme.violet
-                              : Colors.white,
+                              : AppTheme.surface(context),
                           foregroundColor: _seccionActiva == 0
                               ? Colors.white
-                              : AppTheme.muted,
+                              : AppTheme.textMuted(context),
                           elevation: 0,
                           side: BorderSide(
                             color: _seccionActiva == 0
                                 ? AppTheme.violet
-                                : AppTheme.border,
+                                : AppTheme.borderOf(context),
                           ),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(13),
@@ -691,15 +704,15 @@ class _SupportDashboardScreenState extends State<SupportDashboardScreen> {
                         style: FilledButton.styleFrom(
                           backgroundColor: _seccionActiva == 1
                               ? AppTheme.violet
-                              : Colors.white,
+                              : AppTheme.surface(context),
                           foregroundColor: _seccionActiva == 1
                               ? Colors.white
-                              : AppTheme.muted,
+                              : AppTheme.textMuted(context),
                           elevation: 0,
                           side: BorderSide(
                             color: _seccionActiva == 1
                                 ? AppTheme.violet
-                                : AppTheme.border,
+                                : AppTheme.borderOf(context),
                           ),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(13),
@@ -762,7 +775,10 @@ class _SupportDashboardScreenState extends State<SupportDashboardScreen> {
                     for (final doc in todosDocs) {
                       final est =
                           SupportService.obtenerEstadoValidacion(doc.data());
-                      if (est == 'pendiente') {
+                      if (est == 'cancelado') {
+                        // Las solicitudes canceladas por el usuario se excluyen de pendientes y revisión
+                        continue;
+                      } else if (est == 'pendiente') {
                         countPendientes++;
                       } else if (est == 'requiere_actualizacion') {
                         countCorregir++;
@@ -770,7 +786,7 @@ class _SupportDashboardScreenState extends State<SupportDashboardScreen> {
                         countBloqueados++;
                       } else if (est == 'rechazado') {
                         countRechazados++;
-                      } else if (est == 'aprobado') {
+                      } else {
                         countAprobados++;
                       }
                     }
@@ -793,40 +809,38 @@ class _SupportDashboardScreenState extends State<SupportDashboardScreen> {
                           child: Container(
                             padding: const EdgeInsets.all(4),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFF0EBF8),
+                              color: AppTheme.surfaceAlt(context),
                               borderRadius: BorderRadius.circular(15),
+                              border: Border.all(color: AppTheme.borderOf(context)),
                             ),
-                            child: SingleChildScrollView(
-                              scrollDirection: Axis.horizontal,
-                              child: Row(
-                                children: [
-                                  _buildTabFiltro(
-                                    valor: 'pendiente',
-                                    titulo: 'Pendientes',
-                                    conteo: countPendientes,
-                                  ),
-                                  _buildTabFiltro(
-                                    valor: 'requiere_actualizacion',
-                                    titulo: 'Corregir',
-                                    conteo: countCorregir,
-                                  ),
-                                  _buildTabFiltro(
-                                    valor: 'aprobado',
-                                    titulo: 'Aprobados',
-                                    conteo: countAprobados,
-                                  ),
-                                  _buildTabFiltro(
-                                    valor: 'bloqueado',
-                                    titulo: 'Bloqueados',
-                                    conteo: countBloqueados,
-                                  ),
-                                  _buildTabFiltro(
-                                    valor: 'rechazado',
-                                    titulo: 'Rechazados',
-                                    conteo: countRechazados,
-                                  ),
-                                ],
-                              ),
+                            child: Row(
+                              children: [
+                                _buildTabFiltro(
+                                  valor: 'pendiente',
+                                  titulo: 'Pendientes',
+                                  conteo: countPendientes,
+                                ),
+                                _buildTabFiltro(
+                                  valor: 'requiere_actualizacion',
+                                  titulo: 'Corregir',
+                                  conteo: countCorregir,
+                                ),
+                                _buildTabFiltro(
+                                  valor: 'aprobado',
+                                  titulo: 'Aprobados',
+                                  conteo: countAprobados,
+                                ),
+                                _buildTabFiltro(
+                                  valor: 'bloqueado',
+                                  titulo: 'Bloqueados',
+                                  conteo: countBloqueados,
+                                ),
+                                _buildTabFiltro(
+                                  valor: 'rechazado',
+                                  titulo: 'Rechazados',
+                                  conteo: countRechazados,
+                                ),
+                              ],
                             ),
                           ),
                         ),
@@ -854,22 +868,23 @@ class _SupportDashboardScreenState extends State<SupportDashboardScreen> {
                                                   ? 'No hay solicitudes por corregir'
                                                   : _filtroEstado == 'aprobado'
                                                       ? 'No hay emprendimientos aprobados'
-                                                      : _filtroEstado == 'bloqueado'
+                                                      : _filtroEstado ==
+                                                              'bloqueado'
                                                           ? 'No hay cuentas bloqueadas'
                                                           : 'No hay solicitudes rechazadas',
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontSize: 15,
                                             fontWeight: FontWeight.bold,
-                                            color: AppTheme.dark,
+                                            color: AppTheme.textPrimary(context),
                                           ),
                                         ),
                                         const SizedBox(height: 4),
-                                        const Text(
+                                        Text(
                                           'Las nuevas solicitudes aparecerán aquí automáticamente.',
                                           textAlign: TextAlign.center,
                                           style: TextStyle(
                                             fontSize: 12.5,
-                                            color: AppTheme.muted,
+                                            color: AppTheme.textMuted(context),
                                           ),
                                         ),
                                       ],
@@ -913,7 +928,7 @@ class _SupportDashboardScreenState extends State<SupportDashboardScreen> {
                                     );
 
                                     return Material(
-                                      color: Colors.white,
+                                      color: AppTheme.surface(context),
                                       borderRadius: BorderRadius.circular(18),
                                       child: InkWell(
                                         borderRadius: BorderRadius.circular(18),
@@ -934,7 +949,7 @@ class _SupportDashboardScreenState extends State<SupportDashboardScreen> {
                                             borderRadius:
                                                 BorderRadius.circular(18),
                                             border: Border.all(
-                                              color: AppTheme.border,
+                                              color: AppTheme.borderOf(context),
                                             ),
                                           ),
                                           child: Row(
@@ -944,13 +959,13 @@ class _SupportDashboardScreenState extends State<SupportDashboardScreen> {
                                                 height: 44,
                                                 decoration: BoxDecoration(
                                                   color:
-                                                      const Color(0xFFF3EDFC),
+                                                      AppTheme.accentSoft(context),
                                                   borderRadius:
                                                       BorderRadius.circular(13),
                                                 ),
-                                                child: const Icon(
+                                                child: Icon(
                                                   Icons.storefront_outlined,
-                                                  color: AppTheme.violet,
+                                                  color: AppTheme.accent(context),
                                                   size: 22,
                                                 ),
                                               ),
@@ -969,14 +984,14 @@ class _SupportDashboardScreenState extends State<SupportDashboardScreen> {
                                                             overflow:
                                                                 TextOverflow
                                                                     .ellipsis,
-                                                            style:
-                                                                const TextStyle(
+                                                            style: TextStyle(
                                                               fontSize: 15,
                                                               fontWeight:
                                                                   FontWeight
                                                                       .bold,
-                                                              color:
-                                                                  AppTheme.dark,
+                                                              color: AppTheme
+                                                                  .textPrimary(
+                                                                      context),
                                                             ),
                                                           ),
                                                         ),
@@ -993,28 +1008,30 @@ class _SupportDashboardScreenState extends State<SupportDashboardScreen> {
                                                       maxLines: 1,
                                                       overflow:
                                                           TextOverflow.ellipsis,
-                                                      style: const TextStyle(
+                                                      style: TextStyle(
                                                         fontSize: 12.5,
-                                                        color: AppTheme.dark,
+                                                        color: AppTheme
+                                                            .textPrimary(context),
                                                       ),
                                                     ),
                                                     const SizedBox(height: 3),
                                                     Row(
                                                       children: [
-                                                        const Icon(
+                                                        Icon(
                                                           Icons
                                                               .calendar_today_outlined,
                                                           size: 12,
-                                                          color: AppTheme.muted,
+                                                          color: AppTheme
+                                                              .textMuted(context),
                                                         ),
                                                         const SizedBox(width: 4),
                                                         Text(
                                                           'Solicitud: $fecha',
-                                                          style:
-                                                              const TextStyle(
+                                                          style: TextStyle(
                                                             fontSize: 11.5,
-                                                            color:
-                                                                AppTheme.muted,
+                                                            color: AppTheme
+                                                                .textMuted(
+                                                                    context),
                                                           ),
                                                         ),
                                                       ],
@@ -1023,9 +1040,9 @@ class _SupportDashboardScreenState extends State<SupportDashboardScreen> {
                                                 ),
                                               ),
                                               const SizedBox(width: 6),
-                                              const Icon(
+                                              Icon(
                                                 Icons.chevron_right_rounded,
-                                                color: AppTheme.muted,
+                                                color: AppTheme.textMuted(context),
                                               ),
                                             ],
                                           ),

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://i.ibb.co/vzG7C5N/vendix-logo.png" alt="VENDIX Logo" width="120" onerror="this.style.display='none'"/>
+  <img src="https://i.ibb.co/pBgKGgPY/Gemini-Generated-Image-4f5d69e7788ed0a5.png" alt="VENDIX Logo" width="120" onerror="this.style.display='none'"/>
 </p>
 
 <h1 align="center">✨ VENDIX ✨</h1>
@@ -18,14 +18,19 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/DeKiira69/VENDIX/releases/download/v1.6.0/VENDIX_release.apk">
-    <img src="https://img.shields.io/badge/📲_Descargar_APK-v1.6.0-00C853?style=for-the-badge&logo=android&logoColor=white" alt="Descargar APK" />
+  <a href="https://github.com/DeKiira69/VENDIX/releases/download/v1.6.1/VENDIX_release.apk">
+    <img src="https://img.shields.io/badge/📲_Descargar_APK-v1.6.1-00C853?style=for-the-badge&logo=android&logoColor=white" alt="Descargar APK" />
   </a>
 </p>
 
 ---
 
-## 🆕 Novedades y Correcciones de la versión v1.6.0
+## 🆕 Novedades de la versión v1.6.1
+
+- **Modo Oscuro Integral y Selector de Tema (`ThemeController` / `ThemeModeIconButton`):** Soporte completo de tema Claro/Oscuro adaptativo (`AppTheme`) en todas las pantallas y modales (Autenticación, Administrador, Secretario, Cliente, Soporte, Chat y Reportes) con persistencia de preferencia visual.
+- **Integración visual sin regresiones sobre `v1.6.0`:** Fusión quirúrgica que mantiene intactos el aislamiento estricto de `productos` y saldos multi-tienda por `(clienteId + adminId)`, el guard de bloqueo en tiempo real (`EmprendimientoBloqueadoGuard`), los comprobantes de pago, el chat interno y la cancelación de espera.
+
+### Versión anterior (v1.6.0)
 
 - **Corrección de mezcla de saldos multi-tienda:** Aislamiento estricto por `(clienteId + adminId)` para que un mismo cliente vinculado a varios emprendimientos mantenga fichas, compras, pagos y saldo pendiente totalmente separados por tienda.
 - **Aislamiento total de `productos` por emprendimiento (`adminId`):** Ningún producto creado en una tienda aparece en otra (catálogo, ventas rápidas, reportes y Gemini).

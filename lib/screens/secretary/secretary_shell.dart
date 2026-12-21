@@ -164,6 +164,22 @@ class _SecretaryShellState extends State<SecretaryShell> {
 
   @override
   Widget build(BuildContext context) {
+    return ValueListenableBuilder<int>(
+      valueListenable: ClientService.sessionVersion,
+      builder: (context, _, _) {
+        final adminIdMonitoreo =
+            (widget.adminIdInicial?.trim().isNotEmpty == true)
+                ? widget.adminIdInicial!.trim()
+                : ClientService.activeAdminId.trim();
+        return EmprendimientoBloqueadoGuard(
+          adminId: adminIdMonitoreo,
+          child: _buildShellScaffold(context),
+        );
+      },
+    );
+  }
+
+  Widget _buildShellScaffold(BuildContext context) {
     final List<Widget> pantallas = [
       HomeScreen(
         alAbrirVentas: () => cambiarPantalla(1),
@@ -212,12 +228,8 @@ class _SecretaryShellState extends State<SecretaryShell> {
         // 3. Salida limpia al sistema operativo sin pantalla negra ni congelamiento
         await SystemNavigator.pop();
       },
-      child: ValueListenableBuilder<int>(
-        valueListenable: ClientService.sessionVersion,
-        builder: (context, _, _) => EmprendimientoBloqueadoGuard(
-          adminId: ClientService.activeAdminId,
-          child: Scaffold(
-        backgroundColor: AppTheme.background,
+      child: Scaffold(
+        backgroundColor: AppTheme.bg(context),
         body: IndexedStack(index: _indiceActual, children: pantallas),
         bottomNavigationBar: ValueListenableBuilder<int>(
           valueListenable: ClientService.sessionVersion,
@@ -229,62 +241,122 @@ class _SecretaryShellState extends State<SecretaryShell> {
                   : Stream.value(0),
               builder: (context, unreadSnap) {
                 final noLeidos = unreadSnap.data ?? 0;
-                final chatIcon = noLeidos > 0
-                    ? Badge(
-                        backgroundColor: const Color(0xFFE03E7D),
-                        label: Text(
-                          noLeidos > 99 ? '99+' : '$noLeidos',
-                          style: const TextStyle(
-                            fontSize: 9,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        child: const Icon(Icons.chat_bubble_outline_rounded),
-                      )
-                    : const Icon(Icons.chat_bubble_outline_rounded);
+                Widget buildChatIcon(bool selected) {
+                  final icon = Icon(
+                    selected
+                        ? Icons.chat_bubble_rounded
+                        : Icons.chat_bubble_outline_rounded,
+                  );
+                  if (noLeidos <= 0) return icon;
+                  return Badge(
+                    backgroundColor: const Color(0xFFE03E7D),
+                    label: Text(
+                      noLeidos > 99 ? '99+' : '$noLeidos',
+                      style: const TextStyle(
+                        fontSize: 9,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    child: icon,
+                  );
+                }
 
-                return BottomNavigationBar(
-                  currentIndex: _indiceActual,
-                  onTap: cambiarPantalla,
-                  type: BottomNavigationBarType.fixed,
-                  backgroundColor: Colors.white,
-                  selectedItemColor: AppTheme.violet,
-                  unselectedItemColor: AppTheme.muted,
-                  selectedFontSize: 10,
-                  unselectedFontSize: 10,
-                  items: [
-                    const BottomNavigationBarItem(
-                      icon: Icon(Icons.home_outlined),
-                      label: 'Inicio',
+                return Container(
+                  decoration: BoxDecoration(
+                    color: AppTheme.surface(context),
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(24),
                     ),
-                    const BottomNavigationBarItem(
-                      icon: Icon(Icons.receipt_long_outlined),
-                      label: 'Ventas',
+                    border: Border(
+                      top: BorderSide(
+                        color: AppTheme.borderOf(context),
+                        width: 1,
+                      ),
                     ),
-                    const BottomNavigationBarItem(
-                      icon: Icon(Icons.people_outline),
-                      label: 'Clientas',
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppTheme.shadowColor(context),
+                        blurRadius: 16,
+                        offset: const Offset(0, -4),
+                      ),
+                    ],
+                  ),
+                  child: ClipRRect(
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(24),
                     ),
-                    BottomNavigationBarItem(
-                      icon: chatIcon,
-                      label: 'Chat',
+                    child: NavigationBarTheme(
+                      data: NavigationBarThemeData(
+                        height: 68,
+                        backgroundColor: AppTheme.surface(context),
+                        indicatorColor: AppTheme.accentSoft(context),
+                        labelBehavior:
+                            NavigationDestinationLabelBehavior.alwaysShow,
+                        labelTextStyle: WidgetStateProperty.resolveWith((states) {
+                          final selected = states.contains(WidgetState.selected);
+                          return TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: selected
+                                ? FontWeight.w700
+                                : FontWeight.w500,
+                            color: selected
+                                ? AppTheme.accent(context)
+                                : AppTheme.textMuted(context),
+                          );
+                        }),
+                        iconTheme: WidgetStateProperty.resolveWith((states) {
+                          final selected = states.contains(WidgetState.selected);
+                          return IconThemeData(
+                            size: 22,
+                            color: selected
+                                ? AppTheme.accent(context)
+                                : AppTheme.textMuted(context),
+                          );
+                        }),
+                      ),
+                      child: NavigationBar(
+                        selectedIndex: _indiceActual,
+                        onDestinationSelected: cambiarPantalla,
+                        destinations: [
+                          const NavigationDestination(
+                            icon: Icon(Icons.home_outlined),
+                            selectedIcon: Icon(Icons.home_rounded),
+                            label: 'Inicio',
+                          ),
+                          const NavigationDestination(
+                            icon: Icon(Icons.flash_on_outlined),
+                            selectedIcon: Icon(Icons.flash_on_rounded),
+                            label: 'Ventas',
+                          ),
+                          const NavigationDestination(
+                            icon: Icon(Icons.people_outline_rounded),
+                            selectedIcon: Icon(Icons.people_rounded),
+                            label: 'Clientas',
+                          ),
+                          NavigationDestination(
+                            icon: buildChatIcon(false),
+                            selectedIcon: buildChatIcon(true),
+                            label: 'Chat',
+                          ),
+                          const NavigationDestination(
+                            icon: Icon(Icons.bar_chart_outlined),
+                            selectedIcon: Icon(Icons.bar_chart_rounded),
+                            label: 'Stats',
+                          ),
+                          const NavigationDestination(
+                            icon: Icon(Icons.grid_view_outlined),
+                            selectedIcon: Icon(Icons.grid_view_rounded),
+                            label: 'Más',
+                          ),
+                        ],
+                      ),
                     ),
-                    const BottomNavigationBarItem(
-                      icon: Icon(Icons.bar_chart_outlined),
-                      label: 'Stats',
-                    ),
-                    const BottomNavigationBarItem(
-                      icon: Icon(Icons.more_horiz),
-                      label: 'Más',
-                    ),
-                  ],
+                  ),
                 );
               },
             );
           },
         ),
-      ),
-      ),
       ),
     );
   }

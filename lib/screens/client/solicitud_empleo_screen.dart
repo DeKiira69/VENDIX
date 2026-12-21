@@ -122,14 +122,14 @@ class _SolicitudEmpleoScreenState extends State<SolicitudEmpleoScreen> {
     final usuarioId = usuario?.uid ?? '';
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F6FB),
+      backgroundColor: AppTheme.bg(context),
       appBar: AppBar(
         title: const Text(
           'Solicitar Empleo',
           style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
         ),
-        backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF221B2D),
+        backgroundColor: AppTheme.surface(context),
+        foregroundColor: AppTheme.textPrimary(context),
         elevation: 0,
         centerTitle: true,
       ),
@@ -139,7 +139,10 @@ class _SolicitudEmpleoScreenState extends State<SolicitudEmpleoScreen> {
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(16),
-            color: Colors.white,
+            decoration: BoxDecoration(
+              color: AppTheme.surface(context),
+              border: Border(bottom: BorderSide(color: AppTheme.borderOf(context))),
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -148,9 +151,9 @@ class _SolicitudEmpleoScreenState extends State<SolicitudEmpleoScreen> {
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                 ),
                 const SizedBox(height: 4),
-                const Text(
+                Text(
                   'Puedes enviar solicitudes a varios emprendimientos y gestionar sus lives cuando te aprueben.',
-                  style: TextStyle(color: Color(0xFF81798D), fontSize: 12),
+                  style: TextStyle(color: AppTheme.textMuted(context), fontSize: 12),
                 ),
                 const SizedBox(height: 12),
                 TextField(
@@ -158,9 +161,9 @@ class _SolicitudEmpleoScreenState extends State<SolicitudEmpleoScreen> {
                   onChanged: (val) => setState(() => _filtro = val.trim().toLowerCase()),
                   decoration: InputDecoration(
                     hintText: 'Buscar por tienda o emprendedor...',
-                    prefixIcon: const Icon(Icons.search, color: AppTheme.violet),
+                    prefixIcon: Icon(Icons.search, color: AppTheme.accent(context)),
                     filled: true,
-                    fillColor: const Color(0xFFF2EDF8),
+                    fillColor: AppTheme.surfaceAlt(context),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
                       borderSide: BorderSide.none,
@@ -232,24 +235,13 @@ class _SolicitudEmpleoScreenState extends State<SolicitudEmpleoScreen> {
 
                         return Container(
                           padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: const Color(0xFFECE6F0)),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.03),
-                                blurRadius: 6,
-                                offset: const Offset(0, 2),
-                              ),
-                            ],
-                          ),
+                          decoration: AppTheme.cardDecoration(context, radius: 16, elevated: true),
                           child: Row(
                             children: [
                               CircleAvatar(
                                 radius: 24,
-                                backgroundColor: const Color(0xFFF0E8FC),
-                                child: const Icon(Icons.storefront_outlined, color: AppTheme.violet),
+                                backgroundColor: AppTheme.accentSoft(context),
+                                child: Icon(Icons.storefront_outlined, color: AppTheme.accent(context)),
                               ),
                               const SizedBox(width: 12),
                               Expanded(
@@ -264,14 +256,14 @@ class _SolicitudEmpleoScreenState extends State<SolicitudEmpleoScreen> {
                                       const SizedBox(height: 2),
                                       Text(
                                         'Titular: $nombreAdmin',
-                                        style: const TextStyle(fontSize: 11, color: Color(0xFF81798D)),
+                                        style: TextStyle(fontSize: 11, color: AppTheme.textMuted(context)),
                                       ),
                                     ],
                                     if ((d['correo'] ?? '').toString().isNotEmpty) ...[
                                       const SizedBox(height: 2),
                                       Text(
                                         d['correo'].toString(),
-                                        style: const TextStyle(fontSize: 10, color: Color(0xFF81798D)),
+                                        style: TextStyle(fontSize: 10, color: AppTheme.textMuted(context)),
                                       ),
                                     ],
                                   ],
@@ -284,13 +276,13 @@ class _SolicitudEmpleoScreenState extends State<SolicitudEmpleoScreen> {
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFE8F8F0),
+                                    color: AppTheme.greenSoft(context),
                                     borderRadius: BorderRadius.circular(10),
                                   ),
-                                  child: const Text(
+                                  child: Text(
                                     'Aprobado ✓',
                                     style: TextStyle(
-                                      color: Color(0xFF27AE60),
+                                      color: AppTheme.greenOf(context),
                                       fontWeight: FontWeight.bold,
                                       fontSize: 11,
                                     ),
@@ -300,13 +292,13 @@ class _SolicitudEmpleoScreenState extends State<SolicitudEmpleoScreen> {
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFFFF7E6),
+                                    color: AppTheme.orangeSoft(context),
                                     borderRadius: BorderRadius.circular(10),
                                   ),
-                                  child: const Text(
+                                  child: Text(
                                     'Enviada',
                                     style: TextStyle(
-                                      color: Color(0xFFE67E22),
+                                      color: AppTheme.orangeOf(context),
                                       fontWeight: FontWeight.bold,
                                       fontSize: 11,
                                     ),

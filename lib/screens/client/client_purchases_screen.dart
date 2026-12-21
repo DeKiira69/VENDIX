@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../services/client_service.dart';
 import '../../services/comprobante_service.dart';
+import '../../theme/app_theme.dart';
 import '../../widgets/comprobantes/adjuntar_comprobante_sheet.dart';
 import 'mis_comprobantes_screen.dart';
 
@@ -14,31 +15,33 @@ class ClientPurchasesScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SafeArea(
-      child: StreamBuilder<Map<String, dynamic>?>(
-        stream: ClientService.clienteActual(),
-        builder: (context, clienteSnapshot) {
-          if (clienteSnapshot.hasError) {
-            return const Center(child: Text('Error al consultar el perfil.'));
-          }
+      child: ValueListenableBuilder<int>(
+        valueListenable: ClientService.sessionVersion,
+        builder: (context, _, _) => StreamBuilder<Map<String, dynamic>?>(
+          stream: ClientService.clienteActual(),
+          builder: (context, clienteSnapshot) {
+            if (clienteSnapshot.hasError) {
+              return const Center(child: Text('Error al consultar el perfil.'));
+            }
 
-          if (!clienteSnapshot.hasData) {
-            return const Center(child: CircularProgressIndicator());
-          }
+            if (!clienteSnapshot.hasData) {
+              return const Center(child: CircularProgressIndicator());
+            }
 
-          final cliente = clienteSnapshot.data;
-          if (cliente == null) {
-            return const Center(
-              child: Text('Tu cuenta todavía no está vinculada a un cliente.'),
-            );
-          }
+            final cliente = clienteSnapshot.data;
+            if (cliente == null) {
+              return const Center(
+                child: Text('Tu cuenta todavía no está vinculada a un cliente.'),
+              );
+            }
 
-          final adminId = cliente['adminId']?.toString().trim() ?? '';
+            final adminId = cliente['adminId']?.toString().trim() ?? '';
 
-          return StreamBuilder<List<Map<String, dynamic>>>(
-            stream: ClientService.compras(
-              cliente['id'] as String,
-              adminId: adminId,
-            ),
+            return StreamBuilder<List<Map<String, dynamic>>>(
+              stream: ClientService.compras(
+                cliente['id'] as String,
+                adminId: adminId,
+              ),
             initialData: const [],
             builder: (context, comprasSnapshot) {
               if (comprasSnapshot.hasError) {
@@ -132,7 +135,7 @@ class ClientPurchasesScreen extends StatelessWidget {
                             horizontal: 14,
                             vertical: 12,
                           ),
-                          decoration: _tarjeta(),
+                          decoration: AppTheme.cardDecoration(context, radius: 16),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             mainAxisAlignment: MainAxisAlignment.center,
@@ -200,18 +203,18 @@ class ClientPurchasesScreen extends StatelessWidget {
                       return Container(
                         margin: const EdgeInsets.only(bottom: 10),
                         padding: const EdgeInsets.all(14),
-                        decoration: _tarjeta(),
+                        decoration: AppTheme.cardDecoration(context, radius: 16),
                         child: Row(
                           children: [
                             Container(
                               padding: const EdgeInsets.all(10),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFFFEEF6),
+                                color: AppTheme.pinkSoft(context),
                                 borderRadius: BorderRadius.circular(12),
                               ),
-                              child: const Icon(
+                              child: Icon(
                                 Icons.receipt_long_outlined,
-                                color: violeta,
+                                color: AppTheme.accent(context),
                               ),
                             ),
                             const SizedBox(width: 12),
@@ -293,7 +296,10 @@ class ClientPurchasesScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   StreamBuilder<List<Map<String, dynamic>>>(
-                    stream: ClientService.pagos(cliente['id'] as String),
+                    stream: ClientService.pagos(
+                      cliente['id'] as String,
+                      adminId: adminId,
+                    ),
                     initialData: const [],
                     builder: (context, pagosSnap) {
                       final pagos = pagosSnap.data ?? [];
@@ -333,7 +339,7 @@ class ClientPurchasesScreen extends StatelessWidget {
                           return Container(
                             margin: const EdgeInsets.only(bottom: 8),
                             padding: const EdgeInsets.all(12),
-                            decoration: _tarjeta(),
+                            decoration: AppTheme.cardDecoration(context, radius: 16),
                             child: Row(
                               children: [
                                 Expanded(
@@ -431,13 +437,8 @@ class ClientPurchasesScreen extends StatelessWidget {
             },
           );
         },
+        ),
       ),
     );
   }
-
-  static BoxDecoration _tarjeta() => BoxDecoration(
-    color: Colors.white,
-    borderRadius: BorderRadius.circular(16),
-    border: Border.all(color: const Color(0xFFECE6F0)),
-  );
 }

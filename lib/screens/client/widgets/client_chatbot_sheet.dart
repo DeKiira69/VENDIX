@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../models/chat_model.dart';
 import '../../../services/chat_service.dart';
 import '../../../services/gemini_service.dart';
+import '../../../theme/app_theme.dart';
 import 'client_store_chat_panel.dart';
 
 /// Modelo de datos para los mensajes del chat
@@ -215,9 +216,6 @@ class _ClientChatbotSheetState extends State<ClientChatbotSheet> {
   static const Color violeta = Color(0xFF6C4AB6);
   static const Color violetaGradiente = Color(0xFF8B5CF6);
   static const Color rosa = Color(0xFFE9A6C8);
-  static const Color oscuro = Color(0xFF241B35);
-  static const Color fondoGris = Color(0xFFF7F5FA);
-  static const Color bordeColor = Color(0xFFEBE5F2);
 
   final TextEditingController _textController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
@@ -382,12 +380,12 @@ class _ClientChatbotSheetState extends State<ClientChatbotSheet> {
 
     return Container(
       height: alturaDeseada,
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(
+      decoration: BoxDecoration(
+        color: AppTheme.surface(context),
+        borderRadius: const BorderRadius.vertical(
           top: Radius.circular(32),
         ),
-        boxShadow: [
+        boxShadow: const [
           BoxShadow(
             color: Color(0x33000000),
             blurRadius: 28,
@@ -398,7 +396,7 @@ class _ClientChatbotSheetState extends State<ClientChatbotSheet> {
       child: ClipRRect(
         borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
         child: Scaffold(
-          backgroundColor: Colors.white,
+          backgroundColor: AppTheme.surface(context),
           resizeToAvoidBottomInset: false,
           body: SafeArea(
             top: false,
@@ -412,7 +410,7 @@ class _ClientChatbotSheetState extends State<ClientChatbotSheet> {
                   // 2. Header moderno y limpio con selector Asistente Vendix | Chat
                   _buildHeader(context),
 
-                  const Divider(height: 1, thickness: 1, color: bordeColor),
+                  Divider(height: 1, thickness: 1, color: AppTheme.borderOf(context)),
 
                   // 3. Contenido según la pestaña activa (preserva el estado de Gemini y Chat)
                   Expanded(
@@ -424,7 +422,7 @@ class _ClientChatbotSheetState extends State<ClientChatbotSheet> {
                           children: [
                             Expanded(
                               child: Container(
-                                color: fondoGris,
+                                color: AppTheme.bg(context),
                                 child: ListView.builder(
                                   controller: _scrollController,
                                   padding: const EdgeInsets.symmetric(
@@ -474,7 +472,7 @@ class _ClientChatbotSheetState extends State<ClientChatbotSheet> {
         width: 44,
         height: 4.5,
         decoration: BoxDecoration(
-          color: Colors.grey.shade300,
+          color: AppTheme.borderOf(context),
           borderRadius: BorderRadius.circular(10),
         ),
       ),
@@ -552,10 +550,10 @@ class _ClientChatbotSheetState extends State<ClientChatbotSheet> {
                           : 'Asistente Vendix (Gemini AI)',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.bold,
-                        color: oscuro,
+                        color: AppTheme.textPrimary(context),
                         letterSpacing: -0.2,
                       ),
                     ),
@@ -566,9 +564,9 @@ class _ClientChatbotSheetState extends State<ClientChatbotSheet> {
                           : 'En línea • Conectado a Firebase',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11.5,
-                        color: Color(0xFF15966B),
+                        color: AppTheme.greenOf(context),
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -578,14 +576,14 @@ class _ClientChatbotSheetState extends State<ClientChatbotSheet> {
               // Botón cerrar
               Container(
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF0ECF5),
+                  color: AppTheme.surfaceAlt(context),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: IconButton(
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.close_rounded,
                     size: 20,
-                    color: Color(0xFF5E546C),
+                    color: AppTheme.textMuted(context),
                   ),
                   constraints:
                       const BoxConstraints(minWidth: 36, minHeight: 36),
@@ -601,9 +599,9 @@ class _ClientChatbotSheetState extends State<ClientChatbotSheet> {
           Container(
             padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
-              color: const Color(0xFFF3EFF8),
+              color: AppTheme.surfaceAlt(context),
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: bordeColor),
+              border: Border.all(color: AppTheme.borderOf(context)),
             ),
             child: StreamBuilder<int>(
               stream: chatId.isNotEmpty
@@ -685,7 +683,7 @@ class _ClientChatbotSheetState extends State<ClientChatbotSheet> {
               Icon(
                 icono,
                 size: 16,
-                color: activo ? Colors.white : const Color(0xFF6B617A),
+                color: activo ? Colors.white : AppTheme.textMuted(context),
               ),
               const SizedBox(width: 6),
               Flexible(
@@ -696,7 +694,7 @@ class _ClientChatbotSheetState extends State<ClientChatbotSheet> {
                   style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: activo ? FontWeight.w700 : FontWeight.w600,
-                    color: activo ? Colors.white : const Color(0xFF6B617A),
+                    color: activo ? Colors.white : AppTheme.textMuted(context),
                   ),
                 ),
               ),
@@ -739,23 +737,23 @@ class _ClientChatbotSheetState extends State<ClientChatbotSheet> {
             height: 28,
             margin: const EdgeInsets.only(right: 8, bottom: 4),
             decoration: BoxDecoration(
-              color: const Color(0xFFEFE8FB),
+              color: AppTheme.accentSoft(context),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.smart_toy_outlined,
               size: 16,
-              color: violeta,
+              color: AppTheme.accent(context),
             ),
           ),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AppTheme.surface(context),
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: bordeColor, width: 1),
+              border: Border.all(color: AppTheme.borderOf(context), width: 1),
             ),
-            child: const Row(
+            child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 SizedBox(
@@ -763,15 +761,15 @@ class _ClientChatbotSheetState extends State<ClientChatbotSheet> {
                   height: 14,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: violeta,
+                    color: AppTheme.accent(context),
                   ),
                 ),
-                SizedBox(width: 8),
+                const SizedBox(width: 8),
                 Text(
                   'Consultando información...',
                   style: TextStyle(
                     fontSize: 12.5,
-                    color: Color(0xFF81798D),
+                    color: AppTheme.textMuted(context),
                     fontStyle: FontStyle.italic,
                   ),
                 ),
@@ -798,13 +796,13 @@ class _ClientChatbotSheetState extends State<ClientChatbotSheet> {
               height: 28,
               margin: const EdgeInsets.only(right: 8, bottom: 4),
               decoration: BoxDecoration(
-                color: const Color(0xFFEFE8FB),
+                color: AppTheme.accentSoft(context),
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.smart_toy_outlined,
                 size: 16,
-                color: violeta,
+                color: AppTheme.accent(context),
               ),
             ),
           ],
@@ -822,19 +820,21 @@ class _ClientChatbotSheetState extends State<ClientChatbotSheet> {
                         end: Alignment.bottomRight,
                       )
                     : null,
-                color: esUsuario ? null : Colors.white,
+                color: esUsuario ? null : AppTheme.surface(context),
                 borderRadius: BorderRadius.only(
                   topLeft: const Radius.circular(20),
                   topRight: const Radius.circular(20),
                   bottomLeft: Radius.circular(esUsuario ? 20 : 4),
                   bottomRight: Radius.circular(esUsuario ? 4 : 20),
                 ),
-                border: esUsuario ? null : Border.all(color: bordeColor, width: 1),
+                border: esUsuario
+                    ? null
+                    : Border.all(color: AppTheme.borderOf(context), width: 1),
                 boxShadow: [
                   BoxShadow(
                     color: esUsuario
                         ? violeta.withValues(alpha: 0.25)
-                        : Colors.black.withValues(alpha: 0.04),
+                        : AppTheme.shadowColor(context),
                     blurRadius: 8,
                     offset: const Offset(0, 3),
                   ),
@@ -849,7 +849,7 @@ class _ClientChatbotSheetState extends State<ClientChatbotSheet> {
                     style: TextStyle(
                       fontSize: 14,
                       height: 1.35,
-                      color: esUsuario ? Colors.white : oscuro,
+                      color: esUsuario ? Colors.white : AppTheme.textPrimary(context),
                       fontWeight: FontWeight.w400,
                     ),
                   ),
@@ -860,7 +860,7 @@ class _ClientChatbotSheetState extends State<ClientChatbotSheet> {
                       fontSize: 10,
                       color: esUsuario
                           ? Colors.white.withValues(alpha: 0.7)
-                          : const Color(0xFF9B92A7),
+                          : AppTheme.textMuted(context),
                       fontWeight: FontWeight.w400,
                     ),
                   ),
@@ -875,7 +875,7 @@ class _ClientChatbotSheetState extends State<ClientChatbotSheet> {
 
   Widget _buildSugerencias() {
     return Container(
-      color: fondoGris,
+      color: AppTheme.bg(context),
       padding: const EdgeInsets.only(left: 14, right: 14, bottom: 10),
       height: 44,
       child: ListView.separated(
@@ -887,16 +887,16 @@ class _ClientChatbotSheetState extends State<ClientChatbotSheet> {
           return ActionChip(
             label: Text(
               sugerencia,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
-                color: violeta,
+                color: AppTheme.accent(context),
                 fontWeight: FontWeight.w500,
               ),
             ),
-            backgroundColor: Colors.white,
+            backgroundColor: AppTheme.surface(context),
             elevation: 0,
             pressElevation: 1,
-            side: const BorderSide(color: Color(0xFFE4DAEE), width: 1),
+            side: BorderSide(color: AppTheme.borderOf(context), width: 1),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0),
             onPressed: () => _enviarMensaje(sugerencia),
@@ -909,10 +909,10 @@ class _ClientChatbotSheetState extends State<ClientChatbotSheet> {
   Widget _buildInputArea() {
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
-      decoration: const BoxDecoration(
-        color: Colors.white,
+      decoration: BoxDecoration(
+        color: AppTheme.surface(context),
         border: Border(
-          top: BorderSide(color: bordeColor, width: 1),
+          top: BorderSide(color: AppTheme.borderOf(context), width: 1),
         ),
       ),
       child: Row(
@@ -921,9 +921,9 @@ class _ClientChatbotSheetState extends State<ClientChatbotSheet> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               decoration: BoxDecoration(
-                color: const Color(0xFFF6F3F9),
+                color: AppTheme.surfaceAlt(context),
                 borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: const Color(0xFFECE6F2)),
+                border: Border.all(color: AppTheme.borderOf(context)),
               ),
               child: TextField(
                 controller: _textController,
@@ -934,10 +934,11 @@ class _ClientChatbotSheetState extends State<ClientChatbotSheet> {
                   hintText: _escribiendoBot
                       ? 'Esperando respuesta...'
                       : 'Escribe tu pregunta o duda...',
-                  hintStyle: const TextStyle(
-                    color: Color(0xFFA197AF),
+                  hintStyle: TextStyle(
+                    color: AppTheme.textMuted(context),
                     fontSize: 13.5,
                   ),
+                  filled: false,
                   border: InputBorder.none,
                   enabledBorder: InputBorder.none,
                   focusedBorder: InputBorder.none,
@@ -958,7 +959,10 @@ class _ClientChatbotSheetState extends State<ClientChatbotSheet> {
                       end: Alignment.bottomRight,
                     )
                   : LinearGradient(
-                      colors: [Colors.grey.shade300, Colors.grey.shade300],
+                      colors: [
+                        AppTheme.borderOf(context),
+                        AppTheme.borderOf(context),
+                      ],
                     ),
               boxShadow: (_puedeEnviar && !_escribiendoBot)
                   ? [

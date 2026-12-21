@@ -9,6 +9,7 @@ import 'secrets.dart';
 import 'services/chat_notification_router.dart';
 import 'services/onesignal_service.dart';
 import 'theme/app_theme.dart';
+import 'theme/theme_controller.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -26,6 +27,7 @@ Future<void> main() async {
     DeviceOrientation.portraitDown,
   ]);
 
+  await ThemeController.init();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   await OneSignalService.inicializar();
   ChatNotificationRouter.iniciar();
@@ -38,12 +40,19 @@ class VendixApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      navigatorKey: ChatNotificationRouter.navigatorKey,
-      title: 'Vendix',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.light,
-      home: const SplashScreen(),
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: ThemeController.mode,
+      builder: (context, themeMode, _) {
+        return MaterialApp(
+          navigatorKey: ChatNotificationRouter.navigatorKey,
+          title: 'Vendix',
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.light,
+          darkTheme: AppTheme.darkTheme,
+          themeMode: themeMode,
+          home: const SplashScreen(),
+        );
+      },
     );
   }
 }

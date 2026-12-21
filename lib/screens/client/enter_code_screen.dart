@@ -6,6 +6,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../services/client_service.dart';
 import '../../services/invitation_code_service.dart';
+import '../../theme/app_theme.dart';
 import 'client_shell.dart';
 
 /// Formatea automáticamente códigos de 6 caracteres con guion (`XXX-999`).
@@ -54,8 +55,6 @@ class _EnterCodeScreenState extends State<EnterCodeScreen> {
   bool _linternaActiva = false;
 
   static const violeta = Color(0xFF6C4AB6);
-  static const textoOscuro = Color(0xFF241B35);
-  static const textoGris = Color(0xFF81798D);
 
   @override
   void initState() {
@@ -313,7 +312,7 @@ class _EnterCodeScreenState extends State<EnterCodeScreen> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
+      backgroundColor: AppTheme.surface(context),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -334,30 +333,30 @@ class _EnterCodeScreenState extends State<EnterCodeScreen> {
                   width: 42,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFDCD6E6),
+                    color: AppTheme.borderOf(sheetCtx),
                     borderRadius: BorderRadius.circular(10),
                   ),
                 ),
               ),
               const SizedBox(height: 16),
-              const Row(
+              Row(
                 children: [
-                  Icon(Icons.vpn_key_outlined, color: violeta, size: 20),
-                  SizedBox(width: 8),
+                  Icon(Icons.vpn_key_outlined, color: AppTheme.accent(sheetCtx), size: 20),
+                  const SizedBox(width: 8),
                   Text(
                     'Ingresar Código Único',
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
-                      color: textoOscuro,
+                      color: AppTheme.textPrimary(sheetCtx),
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: 6),
-              const Text(
+              Text(
                 'Ingresa los 6 dígitos separados por un guion (ej. ABC-234).',
-                style: TextStyle(fontSize: 12.5, color: textoGris),
+                style: TextStyle(fontSize: 12.5, color: AppTheme.textMuted(sheetCtx)),
               ),
               const SizedBox(height: 16),
               TextField(
@@ -367,37 +366,37 @@ class _EnterCodeScreenState extends State<EnterCodeScreen> {
                 inputFormatters: [_CodigoLiveFormatter()],
                 maxLength: 7,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   fontWeight: FontWeight.bold,
                   letterSpacing: 3.5,
                   fontSize: 24,
-                  color: violeta,
+                  color: AppTheme.accent(sheetCtx),
                 ),
                 decoration: InputDecoration(
                   counterText: '',
                   hintText: 'ABC-234',
-                  hintStyle: const TextStyle(
+                  hintStyle: TextStyle(
                     letterSpacing: 2.5,
                     fontSize: 20,
-                    color: Color(0xFFCDC6DA),
+                    color: AppTheme.textMuted(sheetCtx).withValues(alpha: 0.45),
                   ),
                   filled: true,
-                  fillColor: const Color(0xFFF3EEFC),
+                  fillColor: AppTheme.accentSoft(sheetCtx),
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 18,
                     vertical: 16,
                   ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
-                    borderSide: const BorderSide(color: Color(0xFFDCCBFA)),
+                    borderSide: BorderSide(color: AppTheme.accent(sheetCtx).withValues(alpha: 0.35)),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
-                    borderSide: const BorderSide(color: Color(0xFFDCCBFA)),
+                    borderSide: BorderSide(color: AppTheme.accent(sheetCtx).withValues(alpha: 0.35)),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
-                    borderSide: const BorderSide(color: violeta, width: 2),
+                    borderSide: BorderSide(color: AppTheme.accent(sheetCtx), width: 2),
                   ),
                 ),
               ),
@@ -484,7 +483,7 @@ class _EnterCodeScreenState extends State<EnterCodeScreen> {
     return PopScope(
       canPop: puedeVolver,
       child: Scaffold(
-        backgroundColor: Colors.white,
+        backgroundColor: AppTheme.bg(context),
         body: SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
@@ -495,16 +494,16 @@ class _EnterCodeScreenState extends State<EnterCodeScreen> {
                   children: [
                     if (puedeVolver)
                       IconButton(
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.arrow_back_ios_new,
-                          color: textoOscuro,
+                          color: AppTheme.textPrimary(context),
                           size: 20,
                         ),
                         onPressed: () => Navigator.maybePop(context),
                       )
                     else
                       const SizedBox(width: 48),
-                    const Expanded(
+                    Expanded(
                       child: Column(
                         children: [
                           Text(
@@ -512,13 +511,13 @@ class _EnterCodeScreenState extends State<EnterCodeScreen> {
                             style: TextStyle(
                               fontSize: 22,
                               fontWeight: FontWeight.w900,
-                              color: violeta,
+                              color: AppTheme.accent(context),
                               letterSpacing: -0.5,
                             ),
                           ),
                           Text(
                             'Vincular emprendimiento',
-                            style: TextStyle(fontSize: 12, color: textoGris),
+                            style: TextStyle(fontSize: 12, color: AppTheme.textMuted(context)),
                           ),
                         ],
                       ),
@@ -528,7 +527,9 @@ class _EnterCodeScreenState extends State<EnterCodeScreen> {
                         _linternaActiva
                             ? Icons.flash_on_rounded
                             : Icons.flash_off_rounded,
-                        color: _linternaActiva ? violeta : textoGris,
+                        color: _linternaActiva
+                            ? AppTheme.accent(context)
+                            : AppTheme.textMuted(context),
                       ),
                       tooltip: 'Linterna',
                       onPressed: () async {
@@ -560,23 +561,23 @@ class _EnterCodeScreenState extends State<EnterCodeScreen> {
                             onDetect: _onDetectQr,
                             errorBuilder: (ctx, error) {
                               return Container(
-                                color: const Color(0xFFF5F1FC),
+                                color: AppTheme.surfaceAlt(ctx),
                                 padding: const EdgeInsets.all(16),
-                                child: const Column(
+                                child: Column(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
                                     Icon(
                                       Icons.videocam_off_outlined,
                                       size: 40,
-                                      color: violeta,
+                                      color: AppTheme.accent(ctx),
                                     ),
-                                    SizedBox(height: 10),
+                                    const SizedBox(height: 10),
                                     Text(
                                       'Activa el permiso de cámara o usa el botón Código Único.',
                                       textAlign: TextAlign.center,
                                       style: TextStyle(
                                         fontSize: 12,
-                                        color: textoGris,
+                                        color: AppTheme.textMuted(ctx),
                                       ),
                                     ),
                                   ],
@@ -622,20 +623,20 @@ class _EnterCodeScreenState extends State<EnterCodeScreen> {
                 ),
 
                 const SizedBox(height: 18),
-                const Text(
+                Text(
                   'Escanea el código QR de la tienda 📷',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
-                    color: textoOscuro,
+                    color: AppTheme.textPrimary(context),
                   ),
                 ),
                 const SizedBox(height: 4),
-                const Text(
+                Text(
                   'Apunta la cámara al QR que muestra el emprendedor.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 12, color: textoGris),
+                  style: TextStyle(fontSize: 12, color: AppTheme.textMuted(context)),
                 ),
 
                 const Spacer(),

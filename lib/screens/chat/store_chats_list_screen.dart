@@ -89,9 +89,9 @@ class _StoreChatsListScreenState extends State<StoreChatsListScreen> {
       builder: (sheetCtx) {
         return Container(
           height: MediaQuery.of(sheetCtx).size.height * 0.68,
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          decoration: BoxDecoration(
+            color: AppTheme.surface(sheetCtx),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           ),
           child: Column(
             children: [
@@ -100,16 +100,16 @@ class _StoreChatsListScreenState extends State<StoreChatsListScreen> {
                 width: 42,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: Colors.grey.shade300,
+                  color: AppTheme.borderOf(sheetCtx),
                   borderRadius: BorderRadius.circular(10),
                 ),
               ),
-              const Padding(
-                padding: EdgeInsets.fromLTRB(18, 6, 18, 12),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 6, 18, 12),
                 child: Row(
                   children: [
-                    Icon(Icons.chat_outlined, color: AppTheme.violet, size: 22),
-                    SizedBox(width: 10),
+                    Icon(Icons.chat_outlined, color: AppTheme.accent(sheetCtx), size: 22),
+                    const SizedBox(width: 10),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -119,14 +119,14 @@ class _StoreChatsListScreenState extends State<StoreChatsListScreen> {
                             style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
-                              color: AppTheme.dark,
+                              color: AppTheme.textPrimary(sheetCtx),
                             ),
                           ),
                           Text(
                             'Selecciona una clienta vinculada con cuenta activa',
                             style: TextStyle(
                               fontSize: 11.5,
-                              color: AppTheme.muted,
+                              color: AppTheme.textMuted(sheetCtx),
                             ),
                           ),
                         ],
@@ -135,7 +135,7 @@ class _StoreChatsListScreenState extends State<StoreChatsListScreen> {
                   ],
                 ),
               ),
-              const Divider(height: 1, color: AppTheme.border),
+              Divider(height: 1, color: AppTheme.borderOf(sheetCtx)),
               Expanded(
                 child: StreamBuilder<List<Map<String, dynamic>>>(
                   stream: ClientService.todosLosClientes(),
@@ -203,17 +203,17 @@ class _StoreChatsListScreenState extends State<StoreChatsListScreen> {
                                 ),
                           title: Text(
                             nombre,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontWeight: FontWeight.w600,
-                              color: AppTheme.dark,
+                              color: AppTheme.textPrimary(context),
                             ),
                           ),
                           subtitle: telefono.isNotEmpty
                               ? Text(
                                   telefono,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 12,
-                                    color: AppTheme.muted,
+                                    color: AppTheme.textMuted(context),
                                   ),
                                 )
                               : null,
@@ -278,29 +278,29 @@ class _StoreChatsListScreenState extends State<StoreChatsListScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.background,
+      backgroundColor: AppTheme.bg(context),
       appBar: AppBar(
         automaticallyImplyLeading: !widget.esPestana,
-        backgroundColor: Colors.white,
-        foregroundColor: AppTheme.dark,
+        backgroundColor: AppTheme.surface(context),
+        foregroundColor: AppTheme.textPrimary(context),
         elevation: 0,
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'Mensajes de Clientas',
               style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.bold,
-                color: AppTheme.dark,
+                color: AppTheme.textPrimary(context),
               ),
             ),
             if (widget.nombreEmprendimiento.trim().isNotEmpty)
               Text(
                 widget.nombreEmprendimiento.trim(),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 11.5,
-                  color: AppTheme.violet,
+                  color: AppTheme.accent(context),
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -309,7 +309,7 @@ class _StoreChatsListScreenState extends State<StoreChatsListScreen> {
         actions: [
           IconButton(
             onPressed: _mostrarSelectorNuevaConversacion,
-            icon: const Icon(Icons.edit_square, color: AppTheme.violet),
+            icon: Icon(Icons.edit_square, color: AppTheme.accent(context)),
             tooltip: 'Nuevo chat con clienta',
           ),
         ],
@@ -318,17 +318,17 @@ class _StoreChatsListScreenState extends State<StoreChatsListScreen> {
         children: [
           // Buscador
           Container(
-            color: Colors.white,
+            color: AppTheme.surface(context),
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
             child: TextField(
               controller: _busquedaController,
               onChanged: (v) => setState(() => _filtro = v.trim().toLowerCase()),
               decoration: InputDecoration(
                 hintText: 'Buscar clienta o mensaje...',
-                hintStyle: const TextStyle(fontSize: 13.5, color: AppTheme.muted),
-                prefixIcon: const Icon(
+                hintStyle: TextStyle(fontSize: 13.5, color: AppTheme.textMuted(context)),
+                prefixIcon: Icon(
                   Icons.search_rounded,
-                  color: AppTheme.violet,
+                  color: AppTheme.accent(context),
                   size: 20,
                 ),
                 suffixIcon: _filtro.isNotEmpty
@@ -341,7 +341,7 @@ class _StoreChatsListScreenState extends State<StoreChatsListScreen> {
                       )
                     : null,
                 filled: true,
-                fillColor: const Color(0xFFF5F1FA),
+                fillColor: AppTheme.surfaceAlt(context),
                 contentPadding: const EdgeInsets.symmetric(vertical: 10),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
@@ -354,12 +354,12 @@ class _StoreChatsListScreenState extends State<StoreChatsListScreen> {
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
                   borderSide:
-                      const BorderSide(color: AppTheme.violet, width: 1.2),
+                      BorderSide(color: AppTheme.accent(context), width: 1.2),
                 ),
               ),
             ),
           ),
-          const Divider(height: 1, color: AppTheme.border),
+          Divider(height: 1, color: AppTheme.borderOf(context)),
 
           // Lista de conversaciones en tiempo real
           Expanded(
@@ -428,12 +428,12 @@ class _StoreChatsListScreenState extends State<StoreChatsListScreen> {
                                 width: 68,
                                 height: 68,
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFEFE8FB),
+                                  color: AppTheme.accentSoft(context),
                                   borderRadius: BorderRadius.circular(22),
                                 ),
-                                child: const Icon(
+                                child: Icon(
                                   Icons.forum_outlined,
-                                  color: AppTheme.violet,
+                                  color: AppTheme.accent(context),
                                   size: 32,
                                 ),
                               ),
@@ -443,19 +443,19 @@ class _StoreChatsListScreenState extends State<StoreChatsListScreen> {
                                     ? 'Sin conversaciones todavía'
                                     : 'No hay resultados para "$_filtro"',
                                 textAlign: TextAlign.center,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.bold,
-                                  color: AppTheme.dark,
+                                  color: AppTheme.textPrimary(context),
                                 ),
                               ),
                               const SizedBox(height: 6),
-                              const Text(
+                              Text(
                                 'Cuando una clienta escriba desde su panel de Chat, la conversación aparecerá aquí en tiempo real para ti y tu equipo.',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   fontSize: 12.5,
-                                  color: AppTheme.muted,
+                                  color: AppTheme.textMuted(context),
                                   height: 1.4,
                                 ),
                               ),
@@ -517,7 +517,7 @@ class _StoreChatsListScreenState extends State<StoreChatsListScreen> {
         : 'Conversación iniciada';
 
     return Material(
-      color: Colors.white,
+      color: AppTheme.surface(context),
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
@@ -528,13 +528,13 @@ class _StoreChatsListScreenState extends State<StoreChatsListScreen> {
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
               color: tieneNoLeidos
-                  ? AppTheme.violet.withValues(alpha: 0.45)
-                  : AppTheme.border,
+                  ? AppTheme.accent(context).withValues(alpha: 0.45)
+                  : AppTheme.borderOf(context),
               width: tieneNoLeidos ? 1.3 : 1,
             ),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.03),
+                color: AppTheme.shadowColor(context),
                 blurRadius: 8,
                 offset: const Offset(0, 2),
               ),
@@ -591,7 +591,7 @@ class _StoreChatsListScreenState extends State<StoreChatsListScreen> {
                               fontWeight: tieneNoLeidos
                                   ? FontWeight.w800
                                   : FontWeight.bold,
-                              color: AppTheme.dark,
+                              color: AppTheme.textPrimary(context),
                             ),
                           ),
                         ),
@@ -606,8 +606,8 @@ class _StoreChatsListScreenState extends State<StoreChatsListScreen> {
                                 ? FontWeight.w700
                                 : FontWeight.w500,
                             color: tieneNoLeidos
-                                ? AppTheme.violet
-                                : AppTheme.muted,
+                                ? AppTheme.accent(context)
+                                : AppTheme.textMuted(context),
                           ),
                         ),
                       ],
@@ -626,8 +626,8 @@ class _StoreChatsListScreenState extends State<StoreChatsListScreen> {
                                   ? FontWeight.w600
                                   : FontWeight.w400,
                               color: tieneNoLeidos
-                                  ? AppTheme.dark
-                                  : AppTheme.muted,
+                                  ? AppTheme.textPrimary(context)
+                                  : AppTheme.textMuted(context),
                             ),
                           ),
                         ),

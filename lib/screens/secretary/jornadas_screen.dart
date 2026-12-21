@@ -125,13 +125,20 @@ class _JornadasScreenState extends State<JornadasScreen> {
             const SizedBox(height: 10),
             Container(
               padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(color: const Color(0xFFFFF3E0), borderRadius: BorderRadius.circular(12)),
-              child: const Row(
+              decoration: BoxDecoration(
+                color: AppTheme.orangeSoft(ctx),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
                 children: [
-                  Icon(Icons.info_outline, color: AppTheme.orange, size: 18),
-                  SizedBox(width: 8),
-                  Expanded(child: Text('No podrás registrar más ventas en esta jornada después de cerrarla.',
-                      style: TextStyle(fontSize: 11, color: AppTheme.dark))),
+                  Icon(Icons.info_outline, color: AppTheme.orangeOf(ctx), size: 18),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'No podrás registrar más ventas en esta jornada después de cerrarla.',
+                      style: TextStyle(fontSize: 11, color: AppTheme.textPrimary(ctx)),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -214,9 +221,9 @@ class _JornadasScreenState extends State<JornadasScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.background,
+      backgroundColor: AppTheme.bg(context),
       appBar: AppBar(
-        backgroundColor: AppTheme.background,
+        backgroundColor: AppTheme.bg(context),
         automaticallyImplyLeading: false,
         leading: Navigator.canPop(context)
             ? Padding(
@@ -228,25 +235,40 @@ class _JornadasScreenState extends State<JornadasScreen> {
                     child: Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF0E9FC),
+                        color: AppTheme.accentSoft(context),
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.arrow_back_ios_new,
                         size: 16,
-                        color: AppTheme.violet,
+                        color: AppTheme.accent(context),
                       ),
                     ),
                   ),
                 ),
               )
             : null,
-        title: const Column(
+        title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('GESTIÓN', style: TextStyle(fontSize: 10, letterSpacing: 1.5, color: AppTheme.violet, fontWeight: FontWeight.bold)),
-            SizedBox(height: 3),
-            Text('Jornadas de venta', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 21, color: AppTheme.dark)),
+            Text(
+              'GESTIÓN',
+              style: TextStyle(
+                fontSize: 10,
+                letterSpacing: 1.5,
+                color: AppTheme.accent(context),
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              'Jornadas de venta',
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 21,
+                color: AppTheme.textPrimary(context),
+              ),
+            ),
           ],
         ),
       ),
@@ -417,20 +439,20 @@ class _TarjetaPendiente extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppTheme.border)),
+      decoration: AppTheme.cardDecoration(context, radius: 16),
       child: Row(children: [
         Container(
           width: 44, height: 44,
-          decoration: BoxDecoration(color: const Color(0xFFF0E9FC), borderRadius: BorderRadius.circular(12)),
-          child: const Icon(Icons.live_tv_outlined, color: AppTheme.violet, size: 22),
+          decoration: BoxDecoration(color: AppTheme.accentSoft(context), borderRadius: BorderRadius.circular(12)),
+          child: Icon(Icons.live_tv_outlined, color: AppTheme.accent(context), size: 22),
         ),
         const SizedBox(width: 12),
         Expanded(child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(nombre, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppTheme.dark)),
+            Text(nombre, style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
             const SizedBox(height: 3),
-            Text('Creada $fechaTexto', style: const TextStyle(fontSize: 11, color: AppTheme.muted)),
+            Text('Creada $fechaTexto', style: TextStyle(fontSize: 11, color: AppTheme.textMuted(context))),
           ],
         )),
         IconButton(onPressed: onEliminar, icon: const Icon(Icons.delete_outline, size: 19), color: AppTheme.muted),
@@ -462,27 +484,27 @@ class _TarjetaCerrada extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppTheme.border)),
+      decoration: AppTheme.cardDecoration(context, radius: 16),
       child: Row(children: [
         Container(
           width: 44, height: 44,
-          decoration: BoxDecoration(color: const Color(0xFFF5F3F7), borderRadius: BorderRadius.circular(12)),
-          child: const Icon(Icons.check_circle_outline, color: AppTheme.muted, size: 22),
+          decoration: BoxDecoration(color: AppTheme.surfaceAlt(context), borderRadius: BorderRadius.circular(12)),
+          child: Icon(Icons.check_circle_outline, color: AppTheme.textMuted(context), size: 22),
         ),
         const SizedBox(width: 12),
         Expanded(child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(nombre, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppTheme.dark)),
+            Text(nombre, style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
             const SizedBox(height: 3),
             Text('$fechaTexto${horaTexto.isNotEmpty ? ' · $horaTexto' : ''}',
-                style: const TextStyle(fontSize: 11, color: AppTheme.muted)),
+                style: TextStyle(fontSize: 11, color: AppTheme.textMuted(context))),
           ],
         )),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          decoration: BoxDecoration(color: const Color(0xFFF5F3F7), borderRadius: BorderRadius.circular(8)),
-          child: Text(duracion, style: const TextStyle(fontSize: 10, color: AppTheme.muted, fontWeight: FontWeight.bold)),
+          decoration: BoxDecoration(color: AppTheme.surfaceAlt(context), borderRadius: BorderRadius.circular(8)),
+          child: Text(duracion, style: TextStyle(fontSize: 10, color: AppTheme.textMuted(context), fontWeight: FontWeight.bold)),
         ),
       ]),
     );

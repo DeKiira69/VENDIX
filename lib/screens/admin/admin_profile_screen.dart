@@ -5,7 +5,9 @@ import 'package:flutter/material.dart';
 import '../../models/administrador_model.dart';
 import '../../services/client_service.dart';
 import '../../services/perfil_foto_service.dart';
+import '../../theme/app_theme.dart';
 import '../../widgets/store_location_map.dart';
+import '../../widgets/theme_toggle_widget.dart';
 import '../auth/login_screen.dart';
 
 /// Pantalla de Perfil para el Emprendedor (Administrador).
@@ -25,8 +27,6 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
   static const violeta = Color(0xFF6C4AB6);
   static const violetaOscuro = Color(0xFF56349D);
   static const violetaClaro = Color(0xFF7650BC);
-  static const textoOscuro = Color(0xFF241B35);
-  static const textoGris = Color(0xFF81798D);
 
   Future<void> _guardarUbicacionTienda(
     StoreLocation ubicacion, {
@@ -112,9 +112,9 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
                 top: 20,
                 bottom: MediaQuery.of(modalCtx).viewInsets.bottom + 26,
               ),
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+              decoration: BoxDecoration(
+                color: AppTheme.surface(context),
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
               ),
               child: SingleChildScrollView(
                 child: Form(
@@ -128,33 +128,33 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
                           width: 44,
                           height: 4,
                           decoration: BoxDecoration(
-                            color: Colors.grey.shade300,
+                            color: AppTheme.borderOf(context),
                             borderRadius: BorderRadius.circular(2),
                           ),
                         ),
                       ),
                       const SizedBox(height: 18),
-                      const Text(
+                      Text(
                         'Editar datos del perfil',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
-                          color: textoOscuro,
+                          color: AppTheme.textPrimary(context),
                         ),
                       ),
                       const SizedBox(height: 6),
-                      const Text(
+                      Text(
                         'Actualiza tu información personal como emprendedor',
                         textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 12, color: textoGris),
+                        style: TextStyle(fontSize: 12, color: AppTheme.textMuted(context)),
                       ),
                       const SizedBox(height: 22),
 
                       // Campo Nombre
-                      const Text(
+                      Text(
                         'Nombre',
-                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: textoOscuro),
+                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
                       ),
                       const SizedBox(height: 6),
                       TextFormField(
@@ -167,9 +167,9 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
                       const SizedBox(height: 14),
 
                       // Campo Apellido
-                      const Text(
+                      Text(
                         'Apellido',
-                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: textoOscuro),
+                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
                       ),
                       const SizedBox(height: 6),
                       TextFormField(
@@ -181,9 +181,9 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
                       ),
                       const SizedBox(height: 14),
                       // Campo Nombre del Emprendimiento
-                      const Text(
+                      Text(
                         'Nombre del Emprendimiento / Tienda',
-                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: textoOscuro),
+                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
                       ),
                       const SizedBox(height: 6),
                       TextFormField(
@@ -196,9 +196,9 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
                       const SizedBox(height: 14),
 
                       // Campo Teléfono
-                      const Text(
+                      Text(
                         'Teléfono / Celular (opcional)',
-                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: textoOscuro),
+                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
                       ),
                       const SizedBox(height: 6),
                       TextFormField(
@@ -208,9 +208,9 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
                       ),
                       const SizedBox(height: 24),
 
-                      const Text(
+                      Text(
                         'Dirección de la tienda (opcional)',
-                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: textoOscuro),
+                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
                       ),
                       const SizedBox(height: 6),
                       StoreLocationAddressField(
@@ -244,7 +244,7 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
                           child: Text(
                             'Ubicación seleccionada: ${latitudTienda!.toStringAsFixed(5)}, ${longitudTienda!.toStringAsFixed(5)}',
                             textAlign: TextAlign.center,
-                            style: const TextStyle(fontSize: 11, color: textoGris),
+                            style: TextStyle(fontSize: 11, color: AppTheme.textMuted(context)),
                           ),
                         ),
                       const SizedBox(height: 24),
@@ -450,21 +450,21 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
   InputDecoration _inputDecor(String hint, IconData icono) {
     return InputDecoration(
       hintText: hint,
-      prefixIcon: Icon(icono, color: violeta, size: 20),
+      prefixIcon: Icon(icono, color: AppTheme.accent(context), size: 20),
       filled: true,
-      fillColor: const Color(0xFFFAF8FC),
+      fillColor: AppTheme.surfaceAlt(context),
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFFECE6F2)),
+        borderSide: BorderSide(color: AppTheme.borderOf(context)),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFFECE6F2)),
+        borderSide: BorderSide(color: AppTheme.borderOf(context)),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: violeta, width: 1.5),
+        borderSide: BorderSide(color: AppTheme.accent(context), width: 1.5),
       ),
     );
   }
@@ -503,23 +503,23 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
           padding: const EdgeInsets.fromLTRB(18, 14, 18, 30),
           children: [
             // ─── Top Bar ───
-            const Column(
+            Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   'PANEL DE EMPRENDEDOR',
                   style: TextStyle(
-                    color: violeta,
+                    color: AppTheme.accent(context),
                     fontSize: 10,
                     fontWeight: FontWeight.bold,
                     letterSpacing: 1.2,
                   ),
                 ),
-                SizedBox(height: 3),
+                const SizedBox(height: 3),
                 Text(
                   'Mi Perfil',
                   style: TextStyle(
-                    color: textoOscuro,
+                    color: AppTheme.textPrimary(context),
                     fontSize: 24,
                     fontWeight: FontWeight.w800,
                   ),
@@ -669,12 +669,12 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
             const SizedBox(height: 22),
 
             // ─── Resumen de mi Negocio ───
-            const Text(
+            Text(
               'Resumen del Negocio',
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
-                color: textoOscuro,
+                color: AppTheme.textPrimary(context),
               ),
             ),
             const SizedBox(height: 12),
@@ -725,43 +725,52 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
             ),
             const SizedBox(height: 24),
 
+            // ─── Apariencia (Modo Claro / Oscuro) ───
+            Text(
+              'Apariencia',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: AppTheme.textPrimary(context),
+              ),
+            ),
+            const SizedBox(height: 12),
+            const ThemeModeCardTile(),
+            const SizedBox(height: 24),
+
             // ─── Opciones de Cuenta y Configuración ───
-            const Text(
+            Text(
               'Cuenta y Seguridad',
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
-                color: textoOscuro,
+                color: AppTheme.textPrimary(context),
               ),
             ),
             const SizedBox(height: 12),
 
             Container(
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: const Color(0xFFECE6F2)),
-              ),
+              decoration: AppTheme.cardDecoration(context, radius: 18),
               child: Column(
                 children: [
                   ListTile(
                     leading: Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF1EAFE),
+                        color: AppTheme.accentSoft(context),
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: const Icon(Icons.camera_alt_outlined, color: violeta, size: 20),
+                      child: Icon(Icons.camera_alt_outlined, color: AppTheme.accent(context), size: 20),
                     ),
                     title: const Text(
                       'Cambiar foto de perfil',
                       style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
                     ),
-                    subtitle: const Text(
+                    subtitle: Text(
                       'Cámara, galería o enlace web',
-                      style: TextStyle(fontSize: 12, color: textoGris),
+                      style: TextStyle(fontSize: 12, color: AppTheme.textMuted(context)),
                     ),
-                    trailing: const Icon(Icons.chevron_right, color: textoGris),
+                    trailing: Icon(Icons.chevron_right, color: AppTheme.textMuted(context)),
                     onTap: () {
                       PerfilFotoService.mostrarOpcionesFotoWhatsApp(
                         context: context,
@@ -770,25 +779,25 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
                       );
                     },
                   ),
-                  const Divider(height: 1, indent: 60, endIndent: 20, color: Color(0xFFF0EBF5)),
+                  Divider(height: 1, indent: 60, endIndent: 20, color: AppTheme.borderOf(context)),
                   ListTile(
                     leading: Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF1EAFE),
+                        color: AppTheme.accentSoft(context),
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: const Icon(Icons.lock_reset_outlined, color: violeta, size: 20),
+                      child: Icon(Icons.lock_reset_outlined, color: AppTheme.accent(context), size: 20),
                     ),
                     title: const Text(
                       'Restablecer contraseña',
                       style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
                     ),
-                    subtitle: const Text(
+                    subtitle: Text(
                       'Recibir enlace seguro en tu correo',
-                      style: TextStyle(fontSize: 12, color: textoGris),
+                      style: TextStyle(fontSize: 12, color: AppTheme.textMuted(context)),
                     ),
-                    trailing: const Icon(Icons.chevron_right, color: textoGris),
+                    trailing: Icon(Icons.chevron_right, color: AppTheme.textMuted(context)),
                     onTap: () => _restablecerContrasena(email),
                   ),
                 ],
@@ -830,18 +839,7 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
   }) {
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFECE6F2)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
+      decoration: AppTheme.cardDecoration(context, radius: 16, elevated: true),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -850,10 +848,10 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
             children: [
               Text(
                 titulo,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: textoGris,
+                  color: AppTheme.textMuted(context),
                 ),
               ),
               Icon(icono, color: color, size: 20),
@@ -871,7 +869,7 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
           const SizedBox(height: 2),
           Text(
             subtitulo,
-            style: const TextStyle(fontSize: 11, color: textoGris),
+            style: TextStyle(fontSize: 11, color: AppTheme.textMuted(context)),
           ),
         ],
       ),

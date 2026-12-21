@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../models/administrador_model.dart';
 import '../../services/support_service.dart';
+import '../../theme/app_theme.dart';
 import '../../widgets/vendix_logo.dart';
 import '../admin/admin_home_screen.dart';
 import '../auth/login_screen.dart';
@@ -195,7 +196,7 @@ class _SplashScreenState extends State<SplashScreen> {
       if (estadoValidacion != 'aprobado') {
         return const ClientWelcomeHubScreen();
       }
-      final nombre = datos['nombre'] ?? usuario.displayName ?? 'Administrador';
+      final nombre = datos['nombre'] ?? usuario.displayName ?? 'Emprendedor';
       final adminId = datos['adminId']?.toString().trim();
       final admin = AdministradorModel(
         id: (adminId != null && adminId.isNotEmpty) ? adminId : usuario.uid,
@@ -215,7 +216,7 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppTheme.bg(context),
       body: SafeArea(
         child: Center(
           child: Hero(

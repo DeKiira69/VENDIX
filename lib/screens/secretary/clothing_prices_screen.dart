@@ -239,9 +239,9 @@ class _ClothingPricesScreenState extends State<ClothingPricesScreen> {
             final activas = prendas.where((p) => p.activa).length;
 
         return Scaffold(
-          backgroundColor: AppTheme.background,
+          backgroundColor: AppTheme.bg(context),
           appBar: AppBar(
-            backgroundColor: AppTheme.background,
+            backgroundColor: AppTheme.bg(context),
             elevation: 0,
             automaticallyImplyLeading: false,
             leading: Navigator.canPop(context)
@@ -254,10 +254,10 @@ class _ClothingPricesScreenState extends State<ClothingPricesScreen> {
                         child: Container(
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF0E9FC),
+                            color: AppTheme.accentSoft(context),
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: const Icon(Icons.arrow_back_ios_new, size: 16, color: AppTheme.violet),
+                          child: Icon(Icons.arrow_back_ios_new, size: 16, color: AppTheme.accent(context)),
                         ),
                       ),
                     ),
@@ -265,11 +265,11 @@ class _ClothingPricesScreenState extends State<ClothingPricesScreen> {
                 : null,
             title: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: const [
+              children: [
                 Text(
                   'PRECIOS DE HOY',
                   style: TextStyle(
-                    color: AppTheme.violet,
+                    color: AppTheme.accent(context),
                     fontSize: 10,
                     fontWeight: FontWeight.bold,
                     letterSpacing: 1.1,
@@ -277,7 +277,7 @@ class _ClothingPricesScreenState extends State<ClothingPricesScreen> {
                 ),
                 Text(
                   'Productos y precios',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: AppTheme.dark),
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: AppTheme.textPrimary(context)),
                 ),
               ],
             ),
@@ -303,25 +303,25 @@ class _ClothingPricesScreenState extends State<ClothingPricesScreen> {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF0E9FC),
+                  color: AppTheme.accentSoft(context),
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.cloud_done_outlined,
                       size: 30,
-                      color: AppTheme.violet,
+                      color: AppTheme.accent(context),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
+                          Text(
                             'Catálogo en Tiempo Real (Firebase)',
                             style: TextStyle(
-                              color: AppTheme.violet,
+                              color: AppTheme.accent(context),
                               fontWeight: FontWeight.bold,
                               fontSize: 14,
                             ),
@@ -331,8 +331,8 @@ class _ClothingPricesScreenState extends State<ClothingPricesScreen> {
                             cargando
                                 ? 'Conectando con Firestore...'
                                 : '$activas productos disponibles para nuevas ventas',
-                            style: const TextStyle(
-                              color: AppTheme.muted,
+                            style: TextStyle(
+                              color: AppTheme.textMuted(context),
                               fontSize: 11,
                             ),
                           ),
@@ -345,10 +345,10 @@ class _ClothingPricesScreenState extends State<ClothingPricesScreen> {
               const SizedBox(height: 22),
               Text(
                 'Todos los productos (${prendas.length})',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
-                  color: AppTheme.dark,
+                  color: AppTheme.textPrimary(context),
                 ),
               ),
               const SizedBox(height: 12),
@@ -382,11 +382,7 @@ class _ClothingPricesScreenState extends State<ClothingPricesScreen> {
                 ...prendas.map((prenda) {
                   return Container(
                     margin: const EdgeInsets.only(bottom: 10),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      border: Border.all(color: AppTheme.border),
-                      borderRadius: BorderRadius.circular(16),
-                    ),
+                    decoration: AppTheme.cardDecoration(context, radius: 16),
                     child: ListTile(
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: 12,
@@ -396,13 +392,15 @@ class _ClothingPricesScreenState extends State<ClothingPricesScreen> {
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
                           color: prenda.activa
-                              ? const Color(0xFFF0E9FC)
-                              : const Color(0xFFF0F0F0),
+                              ? AppTheme.accentSoft(context)
+                              : AppTheme.surfaceAlt(context),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Icon(
                           Icons.checkroom_outlined,
-                          color: prenda.activa ? AppTheme.violet : AppTheme.muted,
+                          color: prenda.activa
+                              ? AppTheme.accent(context)
+                              : AppTheme.textMuted(context),
                         ),
                       ),
                       title: Text(

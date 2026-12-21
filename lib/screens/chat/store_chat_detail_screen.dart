@@ -43,9 +43,6 @@ class _StoreChatDetailScreenState extends State<StoreChatDetailScreen> {
   static const Color violeta = AppTheme.violet;
   static const Color violetaGradiente = Color(0xFF8B5CF6);
   static const Color rosa = AppTheme.pink;
-  static const Color oscuro = AppTheme.dark;
-  static const Color fondoGris = Color(0xFFF7F5FA);
-  static const Color bordeColor = Color(0xFFEBE5F2);
 
   final TextEditingController _textController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
@@ -161,15 +158,15 @@ class _StoreChatDetailScreenState extends State<StoreChatDetailScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: fondoGris,
+      backgroundColor: AppTheme.bg(context),
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        foregroundColor: oscuro,
+        backgroundColor: AppTheme.surface(context),
+        foregroundColor: AppTheme.textPrimary(context),
         elevation: 0,
         titleSpacing: 0,
-        bottom: const PreferredSize(
-          preferredSize: Size.fromHeight(1),
-          child: Divider(height: 1, thickness: 1, color: bordeColor),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Divider(height: 1, thickness: 1, color: AppTheme.borderOf(context)),
         ),
         title: Row(
           children: [
@@ -185,19 +182,19 @@ class _StoreChatDetailScreenState extends State<StoreChatDetailScreen> {
                         : 'Clienta',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 15.5,
                       fontWeight: FontWeight.bold,
-                      color: oscuro,
+                      color: AppTheme.textPrimary(context),
                     ),
                   ),
                   Text(
                     'Chat compartido · ${ChatRol.etiqueta(widget.rolUsuario)}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11.5,
-                      color: AppTheme.green,
+                      color: AppTheme.greenOf(context),
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -213,17 +210,17 @@ class _StoreChatDetailScreenState extends State<StoreChatDetailScreen> {
           Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-            color: const Color(0xFFF3ECFC),
-            child: const Row(
+            color: AppTheme.accentSoft(context),
+            child: Row(
               children: [
-                Icon(Icons.groups_2_outlined, size: 15, color: violeta),
-                SizedBox(width: 7),
+                Icon(Icons.groups_2_outlined, size: 15, color: AppTheme.accent(context)),
+                const SizedBox(width: 7),
                 Expanded(
                   child: Text(
                     'Conversación compartida en tiempo real con el emprendedor y secretarios autorizados.',
                     style: TextStyle(
                       fontSize: 11,
-                      color: violeta,
+                      color: AppTheme.accent(context),
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -291,12 +288,12 @@ class _StoreChatDetailScreenState extends State<StoreChatDetailScreen> {
                                   width: 56,
                                   height: 56,
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFEFE8FB),
+                                    color: AppTheme.accentSoft(context),
                                     borderRadius: BorderRadius.circular(18),
                                   ),
-                                  child: const Icon(
+                                  child: Icon(
                                     Icons.chat_bubble_outline_rounded,
-                                    color: violeta,
+                                    color: AppTheme.accent(context),
                                     size: 28,
                                   ),
                                 ),
@@ -304,19 +301,19 @@ class _StoreChatDetailScreenState extends State<StoreChatDetailScreen> {
                                 Text(
                                   'Inicia la conversación con ${widget.clienteNombre}',
                                   textAlign: TextAlign.center,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 15,
                                     fontWeight: FontWeight.bold,
-                                    color: oscuro,
+                                    color: AppTheme.textPrimary(context),
                                   ),
                                 ),
                                 const SizedBox(height: 6),
-                                const Text(
+                                Text(
                                   'Los mensajes enviados aparecerán al instante en el chat de la clienta y de tu equipo.',
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
                                     fontSize: 12.5,
-                                    color: AppTheme.muted,
+                                    color: AppTheme.textMuted(context),
                                     height: 1.4,
                                   ),
                                 ),
@@ -404,15 +401,15 @@ class _StoreChatDetailScreenState extends State<StoreChatDetailScreen> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
           decoration: BoxDecoration(
-            color: const Color(0xFFEBE4F5),
+            color: AppTheme.accentSoft(context),
             borderRadius: BorderRadius.circular(12),
           ),
           child: Text(
             ChatService.formatearEtiquetaDia(fecha),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w600,
-              color: Color(0xFF5D4B7A),
+              color: AppTheme.accent(context),
             ),
           ),
         ),
@@ -468,7 +465,9 @@ class _StoreChatDetailScreenState extends State<StoreChatDetailScreen> {
                     : null,
                 color: esMio
                     ? null
-                    : (esDelEquipo ? const Color(0xFFEDE5FB) : Colors.white),
+                    : (esDelEquipo
+                        ? AppTheme.accentSoft(context)
+                        : AppTheme.surface(context)),
                 borderRadius: BorderRadius.only(
                   topLeft: const Radius.circular(18),
                   topRight: const Radius.circular(18),
@@ -479,15 +478,15 @@ class _StoreChatDetailScreenState extends State<StoreChatDetailScreen> {
                     ? null
                     : Border.all(
                         color: esDelEquipo
-                            ? const Color(0xFFD5C4F3)
-                            : bordeColor,
+                            ? AppTheme.accent(context).withValues(alpha: 0.35)
+                            : AppTheme.borderOf(context),
                         width: 1,
                       ),
                 boxShadow: [
                   BoxShadow(
                     color: esMio
                         ? violeta.withValues(alpha: 0.22)
-                        : Colors.black.withValues(alpha: 0.04),
+                        : AppTheme.shadowColor(context),
                     blurRadius: 8,
                     offset: const Offset(0, 3),
                   ),
@@ -501,10 +500,10 @@ class _StoreChatDetailScreenState extends State<StoreChatDetailScreen> {
                   if (esDelEquipo && !esMio) ...[
                     Text(
                       '${msg.emisorNombre.isNotEmpty ? msg.emisorNombre : "Equipo"} · ${ChatRol.etiqueta(msg.emisorRol)}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 10.5,
                         fontWeight: FontWeight.w700,
-                        color: violeta,
+                        color: AppTheme.accent(context),
                       ),
                     ),
                     const SizedBox(height: 3),
@@ -514,7 +513,7 @@ class _StoreChatDetailScreenState extends State<StoreChatDetailScreen> {
                     style: TextStyle(
                       fontSize: 14,
                       height: 1.35,
-                      color: esMio ? Colors.white : oscuro,
+                      color: esMio ? Colors.white : AppTheme.textPrimary(context),
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -527,7 +526,7 @@ class _StoreChatDetailScreenState extends State<StoreChatDetailScreen> {
                           fontSize: 10,
                           color: esMio
                               ? Colors.white.withValues(alpha: 0.75)
-                              : const Color(0xFF81798D),
+                              : AppTheme.textMuted(context),
                         ),
                       ),
                       if (esDelEquipo) ...[
@@ -561,9 +560,9 @@ class _StoreChatDetailScreenState extends State<StoreChatDetailScreen> {
     final habilitado = _puedeEnviar && !_enviando;
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: bordeColor, width: 1)),
+      decoration: BoxDecoration(
+        color: AppTheme.surface(context),
+        border: Border(top: BorderSide(color: AppTheme.borderOf(context), width: 1)),
       ),
       child: Row(
         children: [
@@ -571,9 +570,9 @@ class _StoreChatDetailScreenState extends State<StoreChatDetailScreen> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               decoration: BoxDecoration(
-                color: const Color(0xFFF6F3F9),
+                color: AppTheme.surfaceAlt(context),
                 borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: const Color(0xFFECE6F2)),
+                border: Border.all(color: AppTheme.borderOf(context)),
               ),
               child: TextField(
                 controller: _textController,
@@ -581,16 +580,17 @@ class _StoreChatDetailScreenState extends State<StoreChatDetailScreen> {
                 maxLines: 3,
                 minLines: 1,
                 onSubmitted: (_) => _enviarMensaje(),
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   hintText: 'Responder a la clienta...',
                   hintStyle: TextStyle(
-                    color: Color(0xFFA197AF),
+                    color: AppTheme.textMuted(context),
                     fontSize: 13.5,
                   ),
+                  filled: false,
                   border: InputBorder.none,
                   enabledBorder: InputBorder.none,
                   focusedBorder: InputBorder.none,
-                  contentPadding: EdgeInsets.symmetric(vertical: 12),
+                  contentPadding: const EdgeInsets.symmetric(vertical: 12),
                   isDense: true,
                 ),
               ),
@@ -607,7 +607,10 @@ class _StoreChatDetailScreenState extends State<StoreChatDetailScreen> {
                       end: Alignment.bottomRight,
                     )
                   : LinearGradient(
-                      colors: [Colors.grey.shade300, Colors.grey.shade300],
+                      colors: [
+                        AppTheme.borderOf(context),
+                        AppTheme.borderOf(context),
+                      ],
                     ),
             ),
             child: Material(

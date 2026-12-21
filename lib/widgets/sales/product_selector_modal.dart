@@ -85,24 +85,24 @@ class _ProductSelectorModalState extends State<ProductSelectorModal> {
           width: 48,
           height: 48,
           fit: BoxFit.cover,
-          errorBuilder: (_, _, _) => _buildPlaceholderImagen(),
+          errorBuilder: (_, _, _) => _buildPlaceholderImagen(context),
         ),
       );
     }
-    return _buildPlaceholderImagen();
+    return _buildPlaceholderImagen(context);
   }
 
-  Widget _buildPlaceholderImagen() {
+  Widget _buildPlaceholderImagen(BuildContext context) {
     return Container(
       width: 48,
       height: 48,
       decoration: BoxDecoration(
-        color: const Color(0xFFF1EAFE),
+        color: AppTheme.accentSoft(context),
         borderRadius: BorderRadius.circular(10),
       ),
-      child: const Icon(
+      child: Icon(
         Icons.checkroom_outlined,
-        color: AppTheme.violet,
+        color: AppTheme.accent(context),
         size: 22,
       ),
     );
@@ -122,9 +122,9 @@ class _ProductSelectorModalState extends State<ProductSelectorModal> {
       padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
       child: Container(
         constraints: BoxConstraints(maxHeight: maxHeight),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        decoration: BoxDecoration(
+          color: AppTheme.surface(context),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -134,7 +134,7 @@ class _ProductSelectorModalState extends State<ProductSelectorModal> {
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                color: Colors.grey.shade300,
+                color: AppTheme.borderOf(context),
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -142,13 +142,13 @@ class _ProductSelectorModalState extends State<ProductSelectorModal> {
               padding: const EdgeInsets.fromLTRB(18, 12, 10, 8),
               child: Row(
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       'Seleccionar productos',
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
-                        color: AppTheme.dark,
+                        color: AppTheme.textPrimary(context),
                       ),
                     ),
                   ),
@@ -158,21 +158,21 @@ class _ProductSelectorModalState extends State<ProductSelectorModal> {
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF1EAFE),
+                      color: AppTheme.accentSoft(context),
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: Text(
                       '${_seleccionados.length} selec.',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
-                        color: AppTheme.violet,
+                        color: AppTheme.accent(context),
                       ),
                     ),
                   ),
                   IconButton(
                     onPressed: () => Navigator.pop(context),
-                    icon: const Icon(Icons.close, color: AppTheme.muted),
+                    icon: Icon(Icons.close, color: AppTheme.textMuted(context)),
                     tooltip: 'Cerrar',
                   ),
                 ],
@@ -184,7 +184,7 @@ class _ProductSelectorModalState extends State<ProductSelectorModal> {
                 controller: _busquedaCtrl,
                 decoration: InputDecoration(
                   hintText: 'Buscar producto por nombre...',
-                  prefixIcon: const Icon(Icons.search, color: AppTheme.violet),
+                  prefixIcon: Icon(Icons.search, color: AppTheme.accent(context)),
                   suffixIcon: _filtro.isNotEmpty
                       ? IconButton(
                           onPressed: () => _busquedaCtrl.clear(),
@@ -192,23 +192,23 @@ class _ProductSelectorModalState extends State<ProductSelectorModal> {
                         )
                       : null,
                   filled: true,
-                  fillColor: AppTheme.background,
+                  fillColor: AppTheme.surfaceAlt(context),
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 14,
                     vertical: 11,
                   ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide(color: AppTheme.border),
+                    borderSide: BorderSide(color: AppTheme.borderOf(context)),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide(color: AppTheme.border),
+                    borderSide: BorderSide(color: AppTheme.borderOf(context)),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
-                    borderSide: const BorderSide(
-                      color: AppTheme.violet,
+                    borderSide: BorderSide(
+                      color: AppTheme.accent(context),
                       width: 1.5,
                     ),
                   ),
@@ -253,8 +253,8 @@ class _ProductSelectorModalState extends State<ProductSelectorModal> {
 
                         return Material(
                           color: seleccionado
-                              ? const Color(0xFFF7F2FE)
-                              : Colors.white,
+                              ? AppTheme.accentSoft(context)
+                              : AppTheme.surfaceAlt(context),
                           borderRadius: BorderRadius.circular(14),
                           child: InkWell(
                             onTap: () => _toggleProducto(prenda.id),
@@ -268,8 +268,8 @@ class _ProductSelectorModalState extends State<ProductSelectorModal> {
                                 borderRadius: BorderRadius.circular(14),
                                 border: Border.all(
                                   color: seleccionado
-                                      ? AppTheme.violet
-                                      : AppTheme.border,
+                                      ? AppTheme.accent(context)
+                                      : AppTheme.borderOf(context),
                                   width: seleccionado ? 1.4 : 1,
                                 ),
                               ),
@@ -286,10 +286,10 @@ class _ProductSelectorModalState extends State<ProductSelectorModal> {
                                           prenda.nombre,
                                           maxLines: 2,
                                           overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontSize: 13,
                                             fontWeight: FontWeight.w600,
-                                            color: AppTheme.dark,
+                                            color: AppTheme.textPrimary(context),
                                           ),
                                         ),
                                         const SizedBox(height: 4),
@@ -301,10 +301,10 @@ class _ProductSelectorModalState extends State<ProductSelectorModal> {
                                           children: [
                                             Text(
                                               '\$${prenda.precio.toStringAsFixed(2)}',
-                                              style: const TextStyle(
+                                              style: TextStyle(
                                                 fontSize: 13,
                                                 fontWeight: FontWeight.bold,
-                                                color: AppTheme.violet,
+                                                color: AppTheme.accent(context),
                                               ),
                                             ),
                                             Container(
@@ -314,15 +314,17 @@ class _ProductSelectorModalState extends State<ProductSelectorModal> {
                                                     vertical: 2,
                                                   ),
                                               decoration: BoxDecoration(
-                                                color: const Color(0xFFF3F1F6),
+                                                color: AppTheme.surface(context),
                                                 borderRadius:
                                                     BorderRadius.circular(6),
                                               ),
                                               child: Text(
                                                 'Stock: ${prenda.stock}',
-                                                style: const TextStyle(
+                                                style: TextStyle(
                                                   fontSize: 10,
-                                                  color: AppTheme.muted,
+                                                  color: AppTheme.textMuted(
+                                                    context,
+                                                  ),
                                                   fontWeight: FontWeight.w600,
                                                 ),
                                               ),
@@ -352,8 +354,10 @@ class _ProductSelectorModalState extends State<ProductSelectorModal> {
               width: double.infinity,
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
               decoration: BoxDecoration(
-                color: Colors.white,
-                border: Border(top: BorderSide(color: AppTheme.border)),
+                color: AppTheme.surface(context),
+                border: Border(
+                  top: BorderSide(color: AppTheme.borderOf(context)),
+                ),
               ),
               child: SafeArea(
                 top: false,

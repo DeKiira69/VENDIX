@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../models/chat_model.dart';
 import '../../../services/chat_service.dart';
+import '../../../theme/app_theme.dart';
 
 /// Vista de conversación en tiempo real entre la clienta y su emprendimiento,
 /// incrustada dentro de la pestaña "Chat" del panel `ClientChatbotSheet`.
@@ -27,9 +28,6 @@ class _ClientStoreChatPanelState extends State<ClientStoreChatPanel> {
   static const Color violeta = Color(0xFF6C4AB6);
   static const Color violetaGradiente = Color(0xFF8B5CF6);
   static const Color rosa = Color(0xFFE9A6C8);
-  static const Color oscuro = Color(0xFF241B35);
-  static const Color fondoGris = Color(0xFFF7F5FA);
-  static const Color bordeColor = Color(0xFFEBE5F2);
 
   final TextEditingController _textController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
@@ -137,16 +135,16 @@ class _ClientStoreChatPanelState extends State<ClientStoreChatPanel> {
   Widget build(BuildContext context) {
     if (widget.cargandoContexto) {
       return ColoredBox(
-        color: fondoGris,
+        color: AppTheme.bg(context),
         child: _buildCentradoDesplazable(
-          const Column(
+          Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              CircularProgressIndicator(color: violeta, strokeWidth: 2.5),
-              SizedBox(height: 12),
+              CircularProgressIndicator(color: AppTheme.accent(context), strokeWidth: 2.5),
+              const SizedBox(height: 12),
               Text(
                 'Conectando con tu emprendimiento...',
-                style: TextStyle(fontSize: 13, color: Color(0xFF81798D)),
+                style: TextStyle(fontSize: 13, color: AppTheme.textMuted(context)),
               ),
             ],
           ),
@@ -157,7 +155,7 @@ class _ClientStoreChatPanelState extends State<ClientStoreChatPanel> {
     final ctx = widget.contexto;
     if (ctx == null || !ctx.tieneEmprendimiento) {
       return ColoredBox(
-        color: fondoGris,
+        color: AppTheme.bg(context),
         child: _buildCentradoDesplazable(
           Column(
             mainAxisSize: MainAxisSize.min,
@@ -166,33 +164,33 @@ class _ClientStoreChatPanelState extends State<ClientStoreChatPanel> {
                 width: 56,
                 height: 56,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEFE8FB),
+                  color: AppTheme.accentSoft(context),
                   borderRadius: BorderRadius.circular(18),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.storefront_outlined,
-                  color: violeta,
+                  color: AppTheme.accent(context),
                   size: 28,
                 ),
               ),
               const SizedBox(height: 12),
-              const Text(
+              Text(
                 'Sin emprendimiento vinculado',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.bold,
-                  color: oscuro,
+                  color: AppTheme.textPrimary(context),
                 ),
               ),
               const SizedBox(height: 6),
-              const Text(
+              Text(
                 'Vincula tu cuenta a un emprendimiento mediante su código o QR para chatear directamente con el equipo.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 12.5,
                   height: 1.4,
-                  color: Color(0xFF81798D),
+                  color: AppTheme.textMuted(context),
                 ),
               ),
             ],
@@ -207,45 +205,45 @@ class _ClientStoreChatPanelState extends State<ClientStoreChatPanel> {
         Container(
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          decoration: const BoxDecoration(
-            color: Color(0xFFF3ECFC),
+          decoration: BoxDecoration(
+            color: AppTheme.accentSoft(context),
             border: Border(
-              bottom: BorderSide(color: bordeColor, width: 1),
+              bottom: BorderSide(color: AppTheme.borderOf(context), width: 1),
             ),
           ),
           child: Row(
             children: [
-              const Icon(Icons.storefront_rounded, size: 16, color: violeta),
+              Icon(Icons.storefront_rounded, size: 16, color: AppTheme.accent(context)),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   'Conversación directa con ${ctx.nombreEmprendimiento}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: violeta,
+                    color: AppTheme.accent(context),
                   ),
                 ),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: AppTheme.surface(context),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Row(
+                child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.circle, size: 7, color: Color(0xFF15966B)),
-                    SizedBox(width: 4),
+                    Icon(Icons.circle, size: 7, color: AppTheme.greenOf(context)),
+                    const SizedBox(width: 4),
                     Text(
                       'En vivo',
                       style: TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w600,
-                        color: Color(0xFF15966B),
+                        color: AppTheme.greenOf(context),
                       ),
                     ),
                   ],
@@ -258,7 +256,7 @@ class _ClientStoreChatPanelState extends State<ClientStoreChatPanel> {
         // Lista de mensajes en tiempo real
         Expanded(
           child: Container(
-            color: fondoGris,
+            color: AppTheme.bg(context),
             child: StreamBuilder<List<ChatMensaje>>(
               stream: ChatService.streamMensajes(ctx.chatId),
               builder: (context, snapshot) {
@@ -353,15 +351,15 @@ class _ClientStoreChatPanelState extends State<ClientStoreChatPanel> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
           decoration: BoxDecoration(
-            color: const Color(0xFFEBE4F5),
+            color: AppTheme.accentSoft(context),
             borderRadius: BorderRadius.circular(12),
           ),
           child: Text(
             ChatService.formatearEtiquetaDia(fecha),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w600,
-              color: Color(0xFF5D4B7A),
+              color: AppTheme.accent(context),
             ),
           ),
         ),
@@ -415,20 +413,20 @@ class _ClientStoreChatPanelState extends State<ClientStoreChatPanel> {
           Text(
             '¡Hola! Escribe a $nombreTienda',
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.bold,
-              color: oscuro,
+              color: AppTheme.textPrimary(context),
             ),
           ),
           const SizedBox(height: 6),
-          const Text(
+          Text(
             'Tus mensajes llegan en tiempo real al emprendedor y su equipo autorizado.',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 12.5,
               height: 1.4,
-              color: Color(0xFF81798D),
+              color: AppTheme.textMuted(context),
             ),
           ),
         ],
@@ -481,19 +479,21 @@ class _ClientStoreChatPanelState extends State<ClientStoreChatPanel> {
                         end: Alignment.bottomRight,
                       )
                     : null,
-                color: esMio ? null : Colors.white,
+                color: esMio ? null : AppTheme.surface(context),
                 borderRadius: BorderRadius.only(
                   topLeft: const Radius.circular(18),
                   topRight: const Radius.circular(18),
                   bottomLeft: Radius.circular(esMio ? 18 : 4),
                   bottomRight: Radius.circular(esMio ? 4 : 18),
                 ),
-                border: esMio ? null : Border.all(color: bordeColor, width: 1),
+                border: esMio
+                    ? null
+                    : Border.all(color: AppTheme.borderOf(context), width: 1),
                 boxShadow: [
                   BoxShadow(
                     color: esMio
                         ? violeta.withValues(alpha: 0.22)
-                        : Colors.black.withValues(alpha: 0.04),
+                        : AppTheme.shadowColor(context),
                     blurRadius: 8,
                     offset: const Offset(0, 3),
                   ),
@@ -506,10 +506,10 @@ class _ClientStoreChatPanelState extends State<ClientStoreChatPanel> {
                   if (!esMio) ...[
                     Text(
                       '${msg.emisorNombre.isNotEmpty ? msg.emisorNombre : "Equipo"} · ${ChatRol.etiqueta(msg.emisorRol)}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 10.5,
                         fontWeight: FontWeight.w700,
-                        color: violeta,
+                        color: AppTheme.accent(context),
                       ),
                     ),
                     const SizedBox(height: 3),
@@ -519,7 +519,7 @@ class _ClientStoreChatPanelState extends State<ClientStoreChatPanel> {
                     style: TextStyle(
                       fontSize: 14,
                       height: 1.35,
-                      color: esMio ? Colors.white : oscuro,
+                      color: esMio ? Colors.white : AppTheme.textPrimary(context),
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -532,7 +532,7 @@ class _ClientStoreChatPanelState extends State<ClientStoreChatPanel> {
                           fontSize: 10,
                           color: esMio
                               ? Colors.white.withValues(alpha: 0.75)
-                              : const Color(0xFF9B92A7),
+                              : AppTheme.textMuted(context),
                         ),
                       ),
                       if (esMio) ...[
@@ -564,10 +564,10 @@ class _ClientStoreChatPanelState extends State<ClientStoreChatPanel> {
     final habilitado = _puedeEnviar && !_enviando;
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
-      decoration: const BoxDecoration(
-        color: Colors.white,
+      decoration: BoxDecoration(
+        color: AppTheme.surface(context),
         border: Border(
-          top: BorderSide(color: bordeColor, width: 1),
+          top: BorderSide(color: AppTheme.borderOf(context), width: 1),
         ),
       ),
       child: Row(
@@ -576,9 +576,9 @@ class _ClientStoreChatPanelState extends State<ClientStoreChatPanel> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               decoration: BoxDecoration(
-                color: const Color(0xFFF6F3F9),
+                color: AppTheme.surfaceAlt(context),
                 borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: const Color(0xFFECE6F2)),
+                border: Border.all(color: AppTheme.borderOf(context)),
               ),
               child: TextField(
                 controller: _textController,
@@ -586,16 +586,17 @@ class _ClientStoreChatPanelState extends State<ClientStoreChatPanel> {
                 maxLines: 3,
                 minLines: 1,
                 onSubmitted: (_) => _enviarMensaje(),
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   hintText: 'Escribe un mensaje al emprendimiento...',
                   hintStyle: TextStyle(
-                    color: Color(0xFFA197AF),
+                    color: AppTheme.textMuted(context),
                     fontSize: 13.5,
                   ),
+                  filled: false,
                   border: InputBorder.none,
                   enabledBorder: InputBorder.none,
                   focusedBorder: InputBorder.none,
-                  contentPadding: EdgeInsets.symmetric(vertical: 12),
+                  contentPadding: const EdgeInsets.symmetric(vertical: 12),
                   isDense: true,
                 ),
               ),
@@ -612,7 +613,10 @@ class _ClientStoreChatPanelState extends State<ClientStoreChatPanel> {
                       end: Alignment.bottomRight,
                     )
                   : LinearGradient(
-                      colors: [Colors.grey.shade300, Colors.grey.shade300],
+                      colors: [
+                        AppTheme.borderOf(context),
+                        AppTheme.borderOf(context),
+                      ],
                     ),
               boxShadow: habilitado
                   ? [

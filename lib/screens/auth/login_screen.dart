@@ -13,6 +13,8 @@ import '../client/client_welcome_hub_screen.dart';
 import 'register_client_screen.dart';
 import '../../services/support_service.dart';
 import '../support/support_dashboard_screen.dart';
+import '../../theme/app_theme.dart';
+import '../../widgets/theme_toggle_widget.dart';
 import '../../widgets/vendix_logo.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -106,7 +108,7 @@ class _LoginScreenState extends State<LoginScreen> {
       if (estadoValidacion != 'aprobado') {
         return const ClientWelcomeHubScreen();
       }
-      final nombre = datos['nombre'] ?? usuario.displayName ?? 'Administrador';
+      final nombre = datos['nombre'] ?? usuario.displayName ?? 'Emprendedor';
       final adminId = datos['adminId']?.toString().trim();
       final admin = AdministradorModel(
         id: (adminId != null && adminId.isNotEmpty) ? adminId : usuario.uid,
@@ -299,7 +301,7 @@ class _LoginScreenState extends State<LoginScreen> {
               pantalla = const SecretaryShell();
             } else {
               mensajeBloqueo =
-                  'Tu cuenta de secretario está en revisión pendiente. El administrador debe verificarla y aprobarla antes de ingresar.';
+                  'Tu cuenta de secretario está en revisión pendiente. El emprendedor debe verificarla y aprobarla antes de ingresar.';
             }
           }
         }
@@ -328,7 +330,7 @@ class _LoginScreenState extends State<LoginScreen> {
         const SnackBar(
           content: Text(
             'Esta cuenta no tiene un rol registrado o sigue en revisión pendiente. '
-            'Solicita al administrador su activación.',
+            'Solicita al emprendedor su activación.',
           ),
           behavior: SnackBarBehavior.floating,
         ),
@@ -740,355 +742,397 @@ class _LoginScreenState extends State<LoginScreen> {
         await SystemNavigator.pop();
       },
       child: Scaffold(
-        backgroundColor: Colors.white,
-        body: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 420),
-                child: Form(
-                  key: _formKey,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+        backgroundColor: AppTheme.bg(context),
+        body: SingleChildScrollView(
+          child: Column(
+            children: [
+              // Hero superior curvo con gradiente de marca VendiX
+              Container(
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  gradient: AppTheme.brandGradient(context),
+                  borderRadius: const BorderRadius.vertical(
+                    bottom: Radius.circular(36),
+                  ),
+                ),
+                child: SafeArea(
+                  bottom: false,
+                  child: Stack(
                     children: [
-                      const SizedBox(height: 12),
-                      // Logo y cabecera animada con Hero
-                      const Center(
-                        child: Hero(
-                          tag: 'vendix_logo_hero',
-                          child: VendixLogo(
-                            size: 88,
-                            showText: false,
-                            animateEntrance: false,
-                            continuousLoop: true,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                      const Text(
-                        'Bienvenido a Vendix',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 26,
-                          fontWeight: FontWeight.w800,
-                          color: texto,
-                          letterSpacing: -0.5,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      const Text(
-                        'Gestiona tus pedidos y ventas en transmisiones en vivo',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: textoSecundario,
-                          height: 1.4,
-                        ),
-                      ),
-                      const SizedBox(height: 32),
-
-                      // Campo de Correo
-                      const Text(
-                        'Correo electrónico',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: texto,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      TextFormField(
-                        controller: _correoController,
-                        keyboardType: TextInputType.emailAddress,
-                        textInputAction: TextInputAction.next,
-                        decoration: InputDecoration(
-                          hintText: 'ejemplo@correo.com',
-                          hintStyle: const TextStyle(
-                            color: Color(0xFFB0A9BD),
-                            fontSize: 14,
-                          ),
-                          prefixIcon: const Icon(
-                            Icons.email_outlined,
-                            color: violeta,
-                            size: 20,
-                          ),
-                          filled: true,
-                          fillColor: const Color(0xFFF9F7FC),
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 14,
-                          ),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(14),
-                            borderSide: const BorderSide(
-                              color: Color(0xFFEDE8F5),
-                            ),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(14),
-                            borderSide: const BorderSide(
-                              color: Color(0xFFEDE8F5),
-                            ),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(14),
-                            borderSide: const BorderSide(
-                              color: violeta,
-                              width: 1.5,
-                            ),
-                          ),
-                        ),
-                        validator: (valor) {
-                          final texto = valor?.trim() ?? '';
-                          if (texto.isEmpty) {
-                            return 'Ingresa tu correo electrónico';
-                          }
-                          if (!texto.contains('@') || !texto.contains('.')) {
-                            return 'Ingresa un correo electrónico válido';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 18),
-
-                      // Campo de Contraseña
-                      const Text(
-                        'Contraseña',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: texto,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      TextFormField(
-                        controller: _contrasenaController,
-                        obscureText: _ocultarContrasena,
-                        textInputAction: TextInputAction.done,
-                        onFieldSubmitted: (_) => _iniciarSesion(),
-                        decoration: InputDecoration(
-                          hintText: 'Tu contraseña',
-                          hintStyle: const TextStyle(
-                            color: Color(0xFFB0A9BD),
-                            fontSize: 14,
-                          ),
-                          prefixIcon: const Icon(
-                            Icons.lock_outline,
-                            color: violeta,
-                            size: 20,
-                          ),
-                          suffixIcon: IconButton(
-                            icon: Icon(
-                              _ocultarContrasena
-                                  ? Icons.visibility_outlined
-                                  : Icons.visibility_off_outlined,
-                              color: const Color(0xFF81798D),
-                              size: 20,
-                            ),
-                            onPressed: () {
-                              setState(() {
-                                _ocultarContrasena = !_ocultarContrasena;
-                              });
-                            },
-                          ),
-                          filled: true,
-                          fillColor: const Color(0xFFF9F7FC),
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 14,
-                          ),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(14),
-                            borderSide: const BorderSide(
-                              color: Color(0xFFEDE8F5),
-                            ),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(14),
-                            borderSide: const BorderSide(
-                              color: Color(0xFFEDE8F5),
-                            ),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(14),
-                            borderSide: const BorderSide(
-                              color: violeta,
-                              width: 1.5,
-                            ),
-                          ),
-                        ),
-                        validator: (valor) {
-                          if (valor == null || valor.isEmpty) {
-                            return 'Ingresa tu contraseña';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 12),
-
-                      // Opciones secundarias
-                      Row(
-                        children: [
-                          SizedBox(
-                            height: 24,
-                            width: 24,
-                            child: Checkbox(
-                              value: _recordarSesion,
-                              activeColor: violeta,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                              onChanged: (val) {
-                                setState(() => _recordarSesion = val ?? false);
-                              },
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          const Text(
-                            'Recordar sesión',
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: textoSecundario,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 24),
-
-                      // Botón Iniciar Sesión
-                      SizedBox(
-                        height: 52,
-                        child: FilledButton(
-                          onPressed: _cargando ? null : _iniciarSesion,
-                          style: FilledButton.styleFrom(
-                            backgroundColor: violeta,
-                            foregroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            elevation: 0,
-                          ),
-                          child: _cargando
-                              ? const SizedBox(
-                                  width: 22,
-                                  height: 22,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2.5,
-                                    color: Colors.white,
-                                  ),
-                                )
-                              : const Text(
-                                  'Iniciar Sesión',
-                                  style: TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-
-                      // Botón Continuar con Google
-                      SizedBox(
-                        height: 52,
-                        child: OutlinedButton(
-                          onPressed: _cargando ? null : _iniciarConGoogle,
-                          style: OutlinedButton.styleFrom(
-                            backgroundColor: Colors.white,
-                            foregroundColor: texto,
-                            side: const BorderSide(
-                              color: Color(0xFFEDE8F5),
-                              width: 1.5,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(4),
-                                child: Image.network(
-                                  'https://i.ibb.co/q3b1Qb2v/Google-G-logo-svg.webp',
-                                  width: 22,
-                                  height: 22,
-                                  errorBuilder: (context, error, stackTrace) =>
-                                      const Icon(
-                                        Icons.g_mobiledata_rounded,
-                                        size: 26,
-                                        color: Color(0xFFDB4437),
-                                      ),
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              const Text(
-                                'Continuar con Google',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-
-                      // Acceso limpio de registro unificado
-                      const Divider(color: Color(0xFFEDE8F5)),
-                      const SizedBox(height: 16),
-                      InkWell(
-                        onTap: _cargando ? null : _irARegistro,
-                        borderRadius: BorderRadius.circular(16),
+                      Positioned(
+                        right: -36,
+                        top: -28,
                         child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            vertical: 14,
-                            horizontal: 16,
-                          ),
+                          width: 150,
+                          height: 150,
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF6F2FC),
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(
-                              color: violeta.withValues(alpha: 0.2),
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(
-                                '¿No tienes cuenta? ',
-                                style: TextStyle(
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w500,
-                                  color: textoSecundario.withValues(alpha: 0.9),
-                                ),
-                              ),
-                              const Text(
-                                'Regístrate',
-                                style: TextStyle(
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.bold,
-                                  color: violeta,
-                                ),
-                              ),
-                              const SizedBox(width: 4),
-                              const Icon(
-                                Icons.arrow_forward_rounded,
-                                size: 16,
-                                color: violeta,
-                              ),
-                            ],
+                            shape: BoxShape.circle,
+                            color: Colors.white.withValues(alpha: 0.08),
                           ),
                         ),
                       ),
-                      const SizedBox(height: 12),
+                      Positioned(
+                        left: -24,
+                        bottom: 12,
+                        child: Container(
+                          width: 96,
+                          height: 96,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Colors.white.withValues(alpha: 0.06),
+                          ),
+                        ),
+                      ),
+                      const Positioned(
+                        top: 8,
+                        right: 14,
+                        child: ThemeModeIconButton(onBrandSurface: true),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(24, 24, 24, 52),
+                        child: Column(
+                          children: [
+                            Center(
+                              child: Container(
+                                padding: const EdgeInsets.all(14),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.16),
+                                  borderRadius: BorderRadius.circular(24),
+                                  border: Border.all(
+                                    color: Colors.white.withValues(alpha: 0.28),
+                                  ),
+                                ),
+                                child: const Hero(
+                                  tag: 'vendix_logo_hero',
+                                  child: VendixLogo(
+                                    size: 72,
+                                    showText: false,
+                                    animateEntrance: false,
+                                    continuousLoop: true,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            const Text(
+                              'Bienvenido a VendiX',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 26,
+                                fontWeight: FontWeight.w800,
+                                color: Colors.white,
+                                letterSpacing: -0.5,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              'Gestiona tus pedidos y ventas en transmisiones en vivo',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 13.5,
+                                color: Colors.white.withValues(alpha: 0.88),
+                                height: 1.35,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ],
                   ),
                 ),
               ),
-            ),
+
+              // Tarjeta de formulario superpuesta
+              Transform.translate(
+                offset: const Offset(0, -28),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 420),
+                    child: Container(
+                      padding: const EdgeInsets.fromLTRB(22, 24, 22, 22),
+                      decoration: AppTheme.cardDecoration(
+                        context,
+                        radius: 26,
+                        elevated: true,
+                      ),
+                      child: Form(
+                        key: _formKey,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(
+                              'Iniciar sesión',
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w800,
+                                color: AppTheme.textPrimary(context),
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Ingresa con tu correo o cuenta de Google',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: AppTheme.textMuted(context),
+                              ),
+                            ),
+                            const SizedBox(height: 20),
+
+                            // Campo de Correo
+                            Text(
+                              'Correo electrónico',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: AppTheme.textPrimary(context),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            TextFormField(
+                              controller: _correoController,
+                              keyboardType: TextInputType.emailAddress,
+                              textInputAction: TextInputAction.next,
+                              decoration: InputDecoration(
+                                hintText: 'ejemplo@correo.com',
+                                prefixIcon: Icon(
+                                  Icons.email_outlined,
+                                  color: AppTheme.accent(context),
+                                  size: 20,
+                                ),
+                                filled: true,
+                                fillColor: AppTheme.surfaceAlt(context),
+                              ),
+                              validator: (valor) {
+                                final texto = valor?.trim() ?? '';
+                                if (texto.isEmpty) {
+                                  return 'Ingresa tu correo electrónico';
+                                }
+                                if (!texto.contains('@') ||
+                                    !texto.contains('.')) {
+                                  return 'Ingresa un correo electrónico válido';
+                                }
+                                return null;
+                              },
+                            ),
+                            const SizedBox(height: 16),
+
+                            // Campo de Contraseña
+                            Text(
+                              'Contraseña',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: AppTheme.textPrimary(context),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            TextFormField(
+                              controller: _contrasenaController,
+                              obscureText: _ocultarContrasena,
+                              textInputAction: TextInputAction.done,
+                              onFieldSubmitted: (_) => _iniciarSesion(),
+                              decoration: InputDecoration(
+                                hintText: 'Tu contraseña',
+                                prefixIcon: Icon(
+                                  Icons.lock_outline,
+                                  color: AppTheme.accent(context),
+                                  size: 20,
+                                ),
+                                suffixIcon: IconButton(
+                                  icon: Icon(
+                                    _ocultarContrasena
+                                        ? Icons.visibility_outlined
+                                        : Icons.visibility_off_outlined,
+                                    color: AppTheme.textMuted(context),
+                                    size: 20,
+                                  ),
+                                  onPressed: () {
+                                    setState(() {
+                                      _ocultarContrasena = !_ocultarContrasena;
+                                    });
+                                  },
+                                ),
+                                filled: true,
+                                fillColor: AppTheme.surfaceAlt(context),
+                              ),
+                              validator: (valor) {
+                                if (valor == null || valor.isEmpty) {
+                                  return 'Ingresa tu contraseña';
+                                }
+                                return null;
+                              },
+                            ),
+                            const SizedBox(height: 12),
+
+                            // Opciones secundarias
+                            Row(
+                              children: [
+                                SizedBox(
+                                  height: 24,
+                                  width: 24,
+                                  child: Checkbox(
+                                    value: _recordarSesion,
+                                    activeColor: AppTheme.violet,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(5),
+                                    ),
+                                    onChanged: (val) {
+                                      setState(
+                                        () => _recordarSesion = val ?? false,
+                                      );
+                                    },
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  'Recordar sesión',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: AppTheme.textMuted(context),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 22),
+
+                            // Botón Iniciar Sesión
+                            SizedBox(
+                              height: 52,
+                              child: FilledButton(
+                                onPressed: _cargando ? null : _iniciarSesion,
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: AppTheme.violet,
+                                  foregroundColor: Colors.white,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                  elevation: 0,
+                                ),
+                                child: _cargando
+                                    ? const SizedBox(
+                                        width: 22,
+                                        height: 22,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2.5,
+                                          color: Colors.white,
+                                        ),
+                                      )
+                                    : const Text(
+                                        'Iniciar Sesión',
+                                        style: TextStyle(
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+
+                            // Botón Continuar con Google
+                            SizedBox(
+                              height: 52,
+                              child: OutlinedButton(
+                                onPressed: _cargando ? null : _iniciarConGoogle,
+                                style: OutlinedButton.styleFrom(
+                                  backgroundColor: AppTheme.surface(context),
+                                  foregroundColor: AppTheme.textPrimary(context),
+                                  side: BorderSide(
+                                    color: AppTheme.borderOf(context),
+                                    width: 1.4,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    ClipRRect(
+                                      borderRadius: BorderRadius.circular(4),
+                                      child: Image.network(
+                                        'https://i.ibb.co/q3b1Qb2v/Google-G-logo-svg.webp',
+                                        width: 22,
+                                        height: 22,
+                                        errorBuilder:
+                                            (context, error, stackTrace) =>
+                                                const Icon(
+                                          Icons.g_mobiledata_rounded,
+                                          size: 26,
+                                          color: Color(0xFFDB4437),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    const Text(
+                                      'Continuar con Google',
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 22),
+
+                            // Acceso limpio de registro unificado
+                            Divider(color: AppTheme.borderOf(context)),
+                            const SizedBox(height: 14),
+                            InkWell(
+                              onTap: _cargando ? null : _irARegistro,
+                              borderRadius: BorderRadius.circular(14),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 13,
+                                  horizontal: 16,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.accentSoft(context),
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(
+                                    color: AppTheme.accent(context)
+                                        .withValues(alpha: 0.25),
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Text(
+                                      '¿No tienes cuenta? ',
+                                      style: TextStyle(
+                                        fontSize: 13.5,
+                                        fontWeight: FontWeight.w500,
+                                        color: AppTheme.textMuted(context),
+                                      ),
+                                    ),
+                                    Text(
+                                      'Regístrate',
+                                      style: TextStyle(
+                                        fontSize: 13.5,
+                                        fontWeight: FontWeight.bold,
+                                        color: AppTheme.accent(context),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Icon(
+                                      Icons.arrow_forward_rounded,
+                                      size: 16,
+                                      color: AppTheme.accent(context),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),

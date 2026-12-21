@@ -379,7 +379,7 @@ class _ExportReportSheetState extends State<_ExportReportSheet> {
               'Se creó exitosamente el documento nativo en tu cuenta de Google Drive:',
               style: TextStyle(
                 fontSize: 13,
-                color: Colors.grey.shade700,
+                color: AppTheme.textMuted(ctx),
                 height: 1.3,
               ),
             ),
@@ -387,24 +387,27 @@ class _ExportReportSheetState extends State<_ExportReportSheet> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: const Color(0xFFF1F8E9),
+                color: AppTheme.greenSoft(ctx),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFC8E6C9)),
+                border: Border.all(
+                  color: AppTheme.greenOf(ctx).withValues(alpha: 0.35),
+                ),
               ),
               child: Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.table_chart_rounded,
-                    color: Color(0xFF2E7D32),
+                    color: AppTheme.greenOf(ctx),
                     size: 22,
                   ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       resultado.name,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 13,
+                        color: AppTheme.textPrimary(ctx),
                       ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
@@ -418,7 +421,7 @@ class _ExportReportSheetState extends State<_ExportReportSheet> {
               'El archivo se convirtió a Google Sheets y permanece 100% privado en tu almacenamiento.',
               style: TextStyle(
                 fontSize: 11,
-                color: Colors.grey.shade600,
+                color: AppTheme.textMuted(ctx),
                 fontStyle: FontStyle.italic,
               ),
             ),
@@ -461,9 +464,9 @@ class _ExportReportSheetState extends State<_ExportReportSheet> {
           top: 14,
           bottom: MediaQuery.viewInsetsOf(context).bottom + 20,
         ),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+        decoration: BoxDecoration(
+          color: AppTheme.surface(context),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
         ),
         child: SafeArea(
           top: false,
@@ -477,7 +480,7 @@ class _ExportReportSheetState extends State<_ExportReportSheet> {
                     width: 42,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: Colors.grey.shade300,
+                      color: AppTheme.borderOf(context),
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -487,7 +490,7 @@ class _ExportReportSheetState extends State<_ExportReportSheet> {
                 // Encabezado
                 Row(
                   children: [
-                    const Expanded(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -496,15 +499,15 @@ class _ExportReportSheetState extends State<_ExportReportSheet> {
                             style: TextStyle(
                               fontSize: 19,
                               fontWeight: FontWeight.bold,
-                              color: AppTheme.dark,
+                              color: AppTheme.textPrimary(context),
                             ),
                           ),
-                          SizedBox(height: 2),
+                          const SizedBox(height: 2),
                           Text(
                             'Selecciona el formato de exportación',
                             style: TextStyle(
                               fontSize: 12,
-                              color: AppTheme.muted,
+                              color: AppTheme.textMuted(context),
                             ),
                           ),
                         ],
@@ -513,7 +516,10 @@ class _ExportReportSheetState extends State<_ExportReportSheet> {
                     IconButton(
                       onPressed:
                           _procesando ? null : () => Navigator.pop(context),
-                      icon: const Icon(Icons.close_rounded, color: AppTheme.muted),
+                      icon: Icon(
+                        Icons.close_rounded,
+                        color: AppTheme.textMuted(context),
+                      ),
                       tooltip: 'Cerrar',
                     ),
                   ],
@@ -533,9 +539,9 @@ class _ExportReportSheetState extends State<_ExportReportSheet> {
                         Text(
                           _mensajeProgreso,
                           textAlign: TextAlign.center,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13,
-                            color: AppTheme.dark,
+                            color: AppTheme.textPrimary(context),
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -547,8 +553,8 @@ class _ExportReportSheetState extends State<_ExportReportSheet> {
                   _buildFormatoCard(
                     seleccionada: esExcel,
                     icono: Icons.table_chart_rounded,
-                    colorIcono: const Color(0xFF1E7E34),
-                    colorFondoIcono: const Color(0xFFE8F5E9),
+                    colorIcono: AppTheme.greenOf(context),
+                    colorFondoIcono: AppTheme.greenSoft(context),
                     titulo: 'Excel (.xlsx)',
                     descripcion: 'Tablas editables y filtros',
                     onTap: () => _seleccionarFormato(_FormatoReporte.excel),
@@ -559,8 +565,8 @@ class _ExportReportSheetState extends State<_ExportReportSheet> {
                   _buildFormatoCard(
                     seleccionada: !esExcel,
                     icono: Icons.picture_as_pdf_rounded,
-                    colorIcono: const Color(0xFFD32F2F),
-                    colorFondoIcono: const Color(0xFFFFEBEE),
+                    colorIcono: AppTheme.redOf(context),
+                    colorFondoIcono: AppTheme.redSoft(context),
                     titulo: 'Documento PDF',
                     descripcion: 'Informe listo para compartir o imprimir',
                     onTap: () => _seleccionarFormato(_FormatoReporte.pdf),
@@ -568,12 +574,12 @@ class _ExportReportSheetState extends State<_ExportReportSheet> {
                   const SizedBox(height: 18),
 
                   // Selección de destino dinámica
-                  const Text(
+                  Text(
                     'Destino del reporte',
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.bold,
-                      color: AppTheme.dark,
+                      color: AppTheme.textPrimary(context),
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -647,8 +653,11 @@ class _ExportReportSheetState extends State<_ExportReportSheet> {
     required String descripcion,
     required VoidCallback onTap,
   }) {
+    final accent = AppTheme.accent(context);
     return Material(
-      color: seleccionada ? const Color(0xFFF7F2FE) : Colors.white,
+      color: seleccionada
+          ? AppTheme.accentSoft(context)
+          : AppTheme.surfaceAlt(context),
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         onTap: onTap,
@@ -658,7 +667,7 @@ class _ExportReportSheetState extends State<_ExportReportSheet> {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: seleccionada ? AppTheme.violet : AppTheme.border,
+              color: seleccionada ? accent : AppTheme.borderOf(context),
               width: seleccionada ? 1.6 : 1,
             ),
           ),
@@ -679,18 +688,18 @@ class _ExportReportSheetState extends State<_ExportReportSheet> {
                   children: [
                     Text(
                       titulo,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
-                        color: AppTheme.dark,
+                        color: AppTheme.textPrimary(context),
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       descripcion,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
-                        color: AppTheme.muted,
+                        color: AppTheme.textMuted(context),
                       ),
                     ),
                   ],
@@ -700,7 +709,7 @@ class _ExportReportSheetState extends State<_ExportReportSheet> {
                 seleccionada
                     ? Icons.radio_button_checked
                     : Icons.radio_button_unchecked,
-                color: seleccionada ? AppTheme.violet : AppTheme.muted,
+                color: seleccionada ? accent : AppTheme.textMuted(context),
                 size: 22,
               ),
             ],
@@ -716,8 +725,11 @@ class _ExportReportSheetState extends State<_ExportReportSheet> {
     required IconData icono,
   }) {
     final seleccionado = _destino == valor;
+    final accent = AppTheme.accent(context);
     return Material(
-      color: seleccionado ? const Color(0xFFF7F2FE) : AppTheme.background,
+      color: seleccionado
+          ? AppTheme.accentSoft(context)
+          : AppTheme.surfaceAlt(context),
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
         onTap: () => setState(() => _destino = valor),
@@ -727,7 +739,7 @@ class _ExportReportSheetState extends State<_ExportReportSheet> {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
-              color: seleccionado ? AppTheme.violet : AppTheme.border,
+              color: seleccionado ? accent : AppTheme.borderOf(context),
             ),
           ),
           child: Row(
@@ -737,13 +749,13 @@ class _ExportReportSheetState extends State<_ExportReportSheet> {
                     ? Icons.radio_button_checked
                     : Icons.radio_button_unchecked,
                 size: 19,
-                color: seleccionado ? AppTheme.violet : AppTheme.muted,
+                color: seleccionado ? accent : AppTheme.textMuted(context),
               ),
               const SizedBox(width: 10),
               Icon(
                 icono,
                 size: 18,
-                color: seleccionado ? AppTheme.violet : AppTheme.muted,
+                color: seleccionado ? accent : AppTheme.textMuted(context),
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -753,7 +765,7 @@ class _ExportReportSheetState extends State<_ExportReportSheet> {
                     fontSize: 13,
                     fontWeight:
                         seleccionado ? FontWeight.bold : FontWeight.w500,
-                    color: AppTheme.dark,
+                    color: AppTheme.textPrimary(context),
                   ),
                 ),
               ),

@@ -104,7 +104,7 @@ class _CreateEntrepreneurRequestScreenState
   Future<void> _seleccionarFoto({required bool esFrontal}) async {
     final fuente = await showModalBottomSheet<ImageSource>(
       context: context,
-      backgroundColor: Colors.white,
+      backgroundColor: AppTheme.surface(context),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
@@ -120,7 +120,7 @@ class _CreateEntrepreneurRequestScreenState
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: Colors.grey.shade300,
+                    color: AppTheme.borderOf(ctx),
                     borderRadius: BorderRadius.circular(4),
                   ),
                 ),
@@ -131,27 +131,27 @@ class _CreateEntrepreneurRequestScreenState
                     ? 'Cédula · Lado frontal'
                     : 'Cédula · Lado reverso',
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
-                  color: AppTheme.dark,
+                  color: AppTheme.textPrimary(ctx),
                 ),
               ),
               const SizedBox(height: 4),
-              const Text(
+              Text(
                 'Asegúrate de que la foto sea clara, completa y sin reflejos.',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 12, color: AppTheme.muted),
+                style: TextStyle(fontSize: 12, color: AppTheme.textMuted(ctx)),
               ),
               const SizedBox(height: 16),
               ListTile(
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
                 ),
-                tileColor: const Color(0xFFF6F2FC),
-                leading: const Icon(
+                tileColor: AppTheme.accentSoft(ctx),
+                leading: Icon(
                   Icons.camera_alt_outlined,
-                  color: AppTheme.violet,
+                  color: AppTheme.accent(ctx),
                 ),
                 title: const Text(
                   'Tomar foto con la cámara',
@@ -164,10 +164,10 @@ class _CreateEntrepreneurRequestScreenState
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
                 ),
-                tileColor: const Color(0xFFF6F2FC),
-                leading: const Icon(
+                tileColor: AppTheme.accentSoft(ctx),
+                leading: Icon(
                   Icons.photo_library_outlined,
-                  color: AppTheme.violet,
+                  color: AppTheme.accent(ctx),
                 ),
                 title: const Text(
                   'Elegir desde la galería',
@@ -409,15 +409,13 @@ class _CreateEntrepreneurRequestScreenState
 
     return Container(
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: tieneFoto
-              ? AppTheme.green.withValues(alpha: 0.5)
-              : AppTheme.border,
-          width: tieneFoto ? 1.4 : 1,
-        ),
+      decoration: AppTheme.cardDecoration(
+        context,
+        radius: 16,
+        borderColor: tieneFoto
+            ? AppTheme.greenOf(context).withValues(alpha: 0.5)
+            : AppTheme.borderOf(context),
+        borderWidth: tieneFoto ? 1.4 : 1,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -427,7 +425,7 @@ class _CreateEntrepreneurRequestScreenState
               Icon(
                 tieneFoto ? Icons.check_circle_rounded : Icons.credit_card,
                 size: 20,
-                color: tieneFoto ? AppTheme.green : AppTheme.violet,
+                color: tieneFoto ? AppTheme.greenOf(context) : AppTheme.accent(context),
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -436,17 +434,17 @@ class _CreateEntrepreneurRequestScreenState
                   children: [
                     Text(
                       titulo,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 13.5,
-                        color: AppTheme.dark,
+                        color: AppTheme.textPrimary(context),
                       ),
                     ),
                     Text(
                       subtitulo,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11.5,
-                        color: AppTheme.muted,
+                        color: AppTheme.textMuted(context),
                       ),
                     ),
                   ],
@@ -500,27 +498,27 @@ class _CreateEntrepreneurRequestScreenState
               child: Container(
                 height: 112,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF7F4FC),
+                  color: AppTheme.accentSoft(context),
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: AppTheme.violet.withValues(alpha: 0.3),
+                    color: AppTheme.accent(context).withValues(alpha: 0.35),
                   ),
                 ),
-                child: const Column(
+                child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Icon(
                       Icons.add_a_photo_outlined,
-                      color: AppTheme.violet,
+                      color: AppTheme.accent(context),
                       size: 30,
                     ),
-                    SizedBox(height: 6),
+                    const SizedBox(height: 6),
                     Text(
                       'Subir foto (Cámara o Galería)',
                       style: TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w600,
-                        color: AppTheme.violet,
+                        color: AppTheme.accent(context),
                       ),
                     ),
                   ],
@@ -536,20 +534,20 @@ class _CreateEntrepreneurRequestScreenState
   InputDecoration _decoracion(String hint, IconData icono) {
     return InputDecoration(
       hintText: hint,
-      prefixIcon: Icon(icono, color: AppTheme.violet),
+      prefixIcon: Icon(icono, color: AppTheme.accent(context)),
       filled: true,
-      fillColor: Colors.white,
+      fillColor: AppTheme.surface(context),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: AppTheme.border),
+        borderSide: BorderSide(color: AppTheme.borderOf(context)),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: AppTheme.border),
+        borderSide: BorderSide(color: AppTheme.borderOf(context)),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: AppTheme.violet, width: 1.5),
+        borderSide: BorderSide(color: AppTheme.accent(context), width: 1.5),
       ),
     );
   }
@@ -560,15 +558,15 @@ class _CreateEntrepreneurRequestScreenState
         widget.dataExistente?['motivo_rechazo']?.toString().trim() ?? '';
 
     return Scaffold(
-      backgroundColor: AppTheme.background,
+      backgroundColor: AppTheme.bg(context),
       appBar: AppBar(
         title: Text(
           widget.esCorreccion
               ? 'Actualizar información'
               : 'Registro de Emprendedor',
         ),
-        backgroundColor: AppTheme.background,
-        foregroundColor: AppTheme.dark,
+        backgroundColor: AppTheme.bg(context),
+        foregroundColor: AppTheme.textPrimary(context),
         elevation: 0,
       ),
       body: SafeArea(
@@ -586,16 +584,16 @@ class _CreateEntrepreneurRequestScreenState
                     padding: const EdgeInsets.all(14),
                     margin: const EdgeInsets.only(bottom: 16),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFFF8E1),
+                      color: AppTheme.amberSoft(context),
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: const Color(0xFFFFCC80)),
+                      border: Border.all(color: AppTheme.amberBorder(context)),
                     ),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.warning_amber_rounded,
-                          color: Color(0xFFE65100),
+                          color: AppTheme.orangeOf(context),
                           size: 22,
                         ),
                         const SizedBox(width: 10),
@@ -603,20 +601,20 @@ class _CreateEntrepreneurRequestScreenState
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
+                              Text(
                                 'Observación del Administrador',
                                 style: TextStyle(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 13,
-                                  color: Color(0xFFE65100),
+                                  color: AppTheme.orangeOf(context),
                                 ),
                               ),
                               const SizedBox(height: 3),
                               Text(
                                 motivoAnterior,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 12.5,
-                                  color: AppTheme.dark,
+                                  color: AppTheme.textPrimary(context),
                                   height: 1.35,
                                 ),
                               ),
@@ -676,12 +674,12 @@ class _CreateEntrepreneurRequestScreenState
                 const SizedBox(height: 20),
 
                 // 1. Nombre del emprendimiento
-                const Text(
+                Text(
                   'Nombre del emprendimiento *',
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 13,
-                    color: AppTheme.dark,
+                    color: AppTheme.textPrimary(context),
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -706,12 +704,12 @@ class _CreateEntrepreneurRequestScreenState
                 const SizedBox(height: 16),
 
                 // 2. Número de cédula (10 dígitos exactos)
-                const Text(
+                Text(
                   'Número de cédula *',
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 13,
-                    color: AppTheme.dark,
+                    color: AppTheme.textPrimary(context),
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -743,12 +741,12 @@ class _CreateEntrepreneurRequestScreenState
                 const SizedBox(height: 16),
 
                 // 3. Razón o giro de la tienda
-                const Text(
+                Text(
                   'Razón o giro de la tienda *',
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 13,
-                    color: AppTheme.dark,
+                    color: AppTheme.textPrimary(context),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -763,14 +761,14 @@ class _CreateEntrepreneurRequestScreenState
                         style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w600,
-                          color: activa ? Colors.white : AppTheme.dark,
+                          color: activa ? Colors.white : AppTheme.textPrimary(context),
                         ),
                       ),
                       selected: activa,
                       selectedColor: AppTheme.violet,
-                      backgroundColor: Colors.white,
+                      backgroundColor: AppTheme.surface(context),
                       side: BorderSide(
-                        color: activa ? AppTheme.violet : AppTheme.border,
+                        color: activa ? AppTheme.violet : AppTheme.borderOf(context),
                       ),
                       onSelected: _enviando
                           ? null
@@ -784,12 +782,12 @@ class _CreateEntrepreneurRequestScreenState
                 const SizedBox(height: 14),
 
                 // Descripción breve del negocio
-                const Text(
+                Text(
                   'Descripción breve del negocio *',
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 13,
-                    color: AppTheme.dark,
+                    color: AppTheme.textPrimary(context),
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -818,18 +816,18 @@ class _CreateEntrepreneurRequestScreenState
                 const SizedBox(height: 16),
 
                 // 4. Fotos de la cédula (Frontal y Reverso)
-                const Text(
+                Text(
                   'Fotos de tu cédula de identidad *',
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 13,
-                    color: AppTheme.dark,
+                    color: AppTheme.textPrimary(context),
                   ),
                 ),
                 const SizedBox(height: 4),
-                const Text(
+                Text(
                   'Solo tú y el Administrador podrán ver estos documentos para verificar tu identidad.',
-                  style: TextStyle(fontSize: 11.5, color: AppTheme.muted),
+                  style: TextStyle(fontSize: 11.5, color: AppTheme.textMuted(context)),
                 ),
                 const SizedBox(height: 10),
 

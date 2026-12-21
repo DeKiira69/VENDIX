@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../services/client_service.dart';
 import '../../services/google_auth_service.dart';
+import '../../theme/app_theme.dart';
 
 class RegisterEntrepreneurScreen extends StatefulWidget {
   const RegisterEntrepreneurScreen({super.key});
@@ -459,11 +460,11 @@ class _RegisterEntrepreneurScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFFAF8FC),
+      backgroundColor: AppTheme.bg(context),
       appBar: AppBar(
         title: const Text('Crear cuenta como secretario'),
-        foregroundColor: violeta,
-        backgroundColor: const Color(0xFFFAF8FC),
+        foregroundColor: AppTheme.accent(context),
+        backgroundColor: AppTheme.bg(context),
       ),
       body: SafeArea(
         child: Center(
@@ -475,18 +476,7 @@ class _RegisterEntrepreneurScreenState
                 key: _formKey,
                 child: Container(
                   padding: const EdgeInsets.all(22),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(23),
-                    border: Border.all(color: const Color(0xFFECE6F2)),
-                    boxShadow: [
-                      BoxShadow(
-                        color: violeta.withValues(alpha: 0.08),
-                        blurRadius: 22,
-                        offset: const Offset(0, 8),
-                      ),
-                    ],
-                  ),
+                  decoration: AppTheme.cardDecoration(context, radius: 23),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -505,20 +495,23 @@ class _RegisterEntrepreneurScreenState
                         ),
                       ),
                       const SizedBox(height: 18),
-                      const Text(
+                      Text(
                         'Registro de Secretario',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 25,
                           fontWeight: FontWeight.w800,
-                          color: Color(0xFF241B35),
+                          color: AppTheme.textPrimary(context),
                         ),
                       ),
                       const SizedBox(height: 7),
-                      const Text(
+                      Text(
                         'Crea tu cuenta para gestionar ventas y pedidos en vivo como operador.',
                         textAlign: TextAlign.center,
-                        style: TextStyle(color: Color(0xFF81798D), height: 1.5),
+                        style: TextStyle(
+                          color: AppTheme.textMuted(context),
+                          height: 1.5,
+                        ),
                       ),
                       const SizedBox(height: 25),
 
@@ -660,10 +653,10 @@ class _RegisterEntrepreneurScreenState
                         child: OutlinedButton(
                           onPressed: _cargando ? null : _registrarConGoogle,
                           style: OutlinedButton.styleFrom(
-                            backgroundColor: Colors.white,
-                            foregroundColor: const Color(0xFF241B35),
-                            side: const BorderSide(
-                              color: Color(0xFFECE6F2),
+                            backgroundColor: AppTheme.surface(context),
+                            foregroundColor: AppTheme.textPrimary(context),
+                            side: BorderSide(
+                              color: AppTheme.borderOf(context),
                               width: 1.5,
                             ),
                             shape: RoundedRectangleBorder(
@@ -713,20 +706,20 @@ class _RegisterEntrepreneurScreenState
   InputDecoration _decoracion(String texto, IconData icono) {
     return InputDecoration(
       hintText: texto,
-      prefixIcon: Icon(icono, color: violeta),
+      prefixIcon: Icon(icono, color: AppTheme.accent(context)),
       filled: true,
-      fillColor: const Color(0xFFFAF8FC),
+      fillColor: AppTheme.surfaceAlt(context),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(13),
-        borderSide: const BorderSide(color: Color(0xFFECE6F2)),
+        borderSide: BorderSide(color: AppTheme.borderOf(context)),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(13),
-        borderSide: const BorderSide(color: Color(0xFFECE6F2)),
+        borderSide: BorderSide(color: AppTheme.borderOf(context)),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(13),
-        borderSide: const BorderSide(color: violeta, width: 1.5),
+        borderSide: BorderSide(color: AppTheme.accent(context), width: 1.5),
       ),
     );
   }

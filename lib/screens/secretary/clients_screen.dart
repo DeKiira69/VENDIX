@@ -82,7 +82,7 @@ class _ClientsScreenState extends State<ClientsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.background,
+      backgroundColor: AppTheme.bg(context),
       body: SafeArea(
         child: StreamBuilder<QuerySnapshot>(
           stream: _db.collection('clientes').snapshots(),
@@ -151,10 +151,17 @@ class _ClientsScreenState extends State<ClientsScreen> {
                   builder: (context, snapPagos) {
                     final docsPagos = snapPagos.data?.docs ?? [];
 
-                    // Organizar compras por clienteId
+                    // Organizar compras por clienteId (aisladas por emprendimiento)
+                    final storeIds = ClientService.activeStoreIds;
                     final mapCompras = <String, List<Map<String, dynamic>>>{};
                     for (final doc in docsCompras) {
                       final data = doc.data() as Map<String, dynamic>;
+                      final admId = data['adminId']?.toString().trim() ?? '';
+                      if (admId.isNotEmpty &&
+                          admId != adminIdActivo &&
+                          !storeIds.contains(admId)) {
+                        continue;
+                      }
                       final cId = data['clienteId']?.toString() ?? '';
                       if (cId.isNotEmpty) {
                         mapCompras.putIfAbsent(cId, () => []).add({
@@ -164,10 +171,16 @@ class _ClientsScreenState extends State<ClientsScreen> {
                       }
                     }
 
-                    // Organizar pagos por clienteId
+                    // Organizar pagos por clienteId (aislados por emprendimiento)
                     final mapPagos = <String, List<Map<String, dynamic>>>{};
                     for (final doc in docsPagos) {
                       final data = doc.data() as Map<String, dynamic>;
+                      final admId = data['adminId']?.toString().trim() ?? '';
+                      if (admId.isNotEmpty &&
+                          admId != adminIdActivo &&
+                          !storeIds.contains(admId)) {
+                        continue;
+                      }
                       final cId = data['clienteId']?.toString() ?? '';
                       if (cId.isNotEmpty) {
                         mapPagos.putIfAbsent(cId, () => []).add({
@@ -263,13 +276,13 @@ class _ClientsScreenState extends State<ClientsScreen> {
                                   child: Container(
                                     padding: const EdgeInsets.all(8),
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFFF0E9FC),
+                                      color: AppTheme.accentSoft(context),
                                       borderRadius: BorderRadius.circular(12),
                                     ),
-                                    child: const Icon(
+                                    child: Icon(
                                       Icons.arrow_back_ios_new,
                                       size: 16,
-                                      color: AppTheme.violet,
+                                      color: AppTheme.accent(context),
                                     ),
                                   ),
                                 ),
@@ -281,20 +294,20 @@ class _ClientsScreenState extends State<ClientsScreen> {
                                   children: [
                                     Text(
                                       '${listaClientes.length} REGISTRADAS',
-                                      style: const TextStyle(
-                                        color: AppTheme.violet,
+                                      style: TextStyle(
+                                        color: AppTheme.accent(context),
                                         fontSize: 10,
                                         letterSpacing: 1,
                                         fontWeight: FontWeight.bold,
                                       ),
                                     ),
                                     const SizedBox(height: 4),
-                                    const Text(
+                                    Text(
                                       'Clientes',
                                       style: TextStyle(
                                         fontSize: 23,
                                         fontWeight: FontWeight.bold,
-                                        color: AppTheme.dark,
+                                        color: AppTheme.textPrimary(context),
                                       ),
                                     ),
                                   ],
@@ -333,7 +346,7 @@ class _ClientsScreenState extends State<ClientsScreen> {
                                   onSelected: (_) => setState(() => _filtro = filtro),
                                   selectedColor: AppTheme.violet,
                                   labelStyle: TextStyle(
-                                    color: activo ? Colors.white : AppTheme.dark,
+                                    color: activo ? Colors.white : AppTheme.textPrimary(context),
                                     fontSize: 11,
                                   ),
                                 ),
@@ -358,22 +371,18 @@ class _ClientsScreenState extends State<ClientsScreen> {
 
                                     return Container(
                                       margin: const EdgeInsets.only(bottom: 9),
-                                      decoration: BoxDecoration(
-                                        color: Colors.white,
-                                        border: Border.all(color: AppTheme.border),
-                                        borderRadius: BorderRadius.circular(16),
-                                      ),
+                                      decoration: AppTheme.cardDecoration(context, radius: 16),
                                       child: ListTile(
                                         contentPadding: const EdgeInsets.symmetric(
                                           horizontal: 12,
                                           vertical: 5,
                                         ),
                                         leading: CircleAvatar(
-                                          backgroundColor: const Color(0xFFFFEEF6),
+                                          backgroundColor: AppTheme.pinkSoft(context),
                                           child: Text(
                                             iniciales.isEmpty ? 'C' : iniciales,
-                                            style: const TextStyle(
-                                              color: AppTheme.violet,
+                                            style: TextStyle(
+                                              color: AppTheme.accent(context),
                                               fontSize: 11,
                                               fontWeight: FontWeight.bold,
                                             ),
@@ -560,9 +569,9 @@ class _ClientsScreenState extends State<ClientsScreen> {
                 .join();
 
             return Container(
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+              decoration: BoxDecoration(
+                color: AppTheme.surface(context),
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
               ),
               child: ListView(
                 controller: scrollController,
@@ -573,7 +582,7 @@ class _ClientsScreenState extends State<ClientsScreen> {
                       width: 38,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFDDD6E3),
+                        color: AppTheme.borderOf(context),
                         borderRadius: BorderRadius.circular(5),
                       ),
                     ),
@@ -583,11 +592,11 @@ class _ClientsScreenState extends State<ClientsScreen> {
                     children: [
                       CircleAvatar(
                         radius: 25,
-                        backgroundColor: const Color(0xFFFFEEF6),
+                        backgroundColor: AppTheme.pinkSoft(context),
                         child: Text(
                           iniciales.isEmpty ? 'C' : iniciales,
-                          style: const TextStyle(
-                            color: AppTheme.violet,
+                          style: TextStyle(
+                            color: AppTheme.accent(context),
                             fontWeight: FontWeight.bold,
                           ),
                         ),
@@ -597,10 +606,10 @@ class _ClientsScreenState extends State<ClientsScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
+                            Text(
                               'RESUMEN DE CLIENTA',
                               style: TextStyle(
-                                color: AppTheme.violet,
+                                color: AppTheme.accent(context),
                                 fontSize: 10,
                                 letterSpacing: 1,
                                 fontWeight: FontWeight.bold,
@@ -609,16 +618,16 @@ class _ClientsScreenState extends State<ClientsScreen> {
                             const SizedBox(height: 5),
                             Text(
                               cliente.nombre,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 19,
                                 fontWeight: FontWeight.bold,
-                                color: AppTheme.dark,
+                                color: AppTheme.textPrimary(context),
                               ),
                             ),
                             Text(
                               cliente.telefono,
-                              style: const TextStyle(
-                                color: AppTheme.muted,
+                              style: TextStyle(
+                                color: AppTheme.textMuted(context),
                                 fontSize: 11,
                               ),
                             ),
@@ -729,16 +738,16 @@ class _ClientsScreenState extends State<ClientsScreen> {
                   Container(
                     padding: const EdgeInsets.all(15),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFFF0E9),
+                      color: AppTheme.orangeSoft(context),
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: Row(
                       children: [
-                        const Expanded(
+                        Expanded(
                           child: Text(
                             'Saldo pendiente',
                             style: TextStyle(
-                              color: Color(0xFFD65C3B),
+                              color: AppTheme.orangeOf(context),
                               fontWeight: FontWeight.bold,
                               fontSize: 12,
                             ),
@@ -746,8 +755,8 @@ class _ClientsScreenState extends State<ClientsScreen> {
                         ),
                         Text(
                           '\$${cliente.deuda.toStringAsFixed(2)}',
-                          style: const TextStyle(
-                            color: Color(0xFFD65C3B),
+                          style: TextStyle(
+                            color: AppTheme.orangeOf(context),
                             fontSize: 21,
                             fontWeight: FontWeight.bold,
                           ),
@@ -849,9 +858,9 @@ class _ClientsScreenState extends State<ClientsScreen> {
             top: 16,
             bottom: MediaQuery.of(ctx).viewInsets.bottom + 22,
           ),
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          decoration: BoxDecoration(
+            color: AppTheme.surface(ctx),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           ),
           child: SingleChildScrollView(
             child: Column(
@@ -860,13 +869,13 @@ class _ClientsScreenState extends State<ClientsScreen> {
               children: [
                 Row(
                   children: [
-                    const Expanded(
+                    Expanded(
                       child: Text(
                         'Desasociar del emprendimiento',
                         style: TextStyle(
                           fontSize: 17,
                           fontWeight: FontWeight.bold,
-                          color: Colors.red,
+                          color: AppTheme.redOf(ctx),
                         ),
                       ),
                     ),
@@ -878,41 +887,41 @@ class _ClientsScreenState extends State<ClientsScreen> {
                 ),
                 Text(
                   'Cliente: ${cliente.nombre}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w600,
                     fontSize: 14,
-                    color: AppTheme.dark,
+                    color: AppTheme.textPrimary(ctx),
                   ),
                 ),
                 const SizedBox(height: 6),
-                const Text(
+                Text(
                   'El cliente dejará de aparecer en tus listas activas y no podrá volver a unirse por código o QR. Su historial comercial se conservará intacto.',
-                  style: TextStyle(fontSize: 12.5, color: AppTheme.muted),
+                  style: TextStyle(fontSize: 12.5, color: AppTheme.textMuted(ctx)),
                 ),
                 if (cliente.deuda > 0) ...[
                   const SizedBox(height: 12),
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFFF8E1),
+                      color: AppTheme.amberSoft(ctx),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFFFFCC80)),
+                      border: Border.all(color: AppTheme.amberBorder(ctx)),
                     ),
                     child: Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.warning_amber_rounded,
-                          color: Color(0xFFE65100),
+                          color: AppTheme.orangeOf(ctx),
                           size: 20,
                         ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             'Este cliente aún tiene un saldo pendiente de \$${cliente.deuda.toStringAsFixed(2)} que permanecerá en el historial.',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
-                              color: Color(0xFFE65100),
+                              color: AppTheme.orangeOf(ctx),
                             ),
                           ),
                         ),
@@ -927,7 +936,7 @@ class _ClientsScreenState extends State<ClientsScreen> {
                   children: motivosRapidos.map((m) {
                     return ActionChip(
                       label: Text(m, style: const TextStyle(fontSize: 11.5)),
-                      backgroundColor: const Color(0xFFF7F4FC),
+                      backgroundColor: AppTheme.accentSoft(ctx),
                       onPressed: () {
                         setModal(() {
                           motivoCtrl.text = m;
@@ -938,12 +947,12 @@ class _ClientsScreenState extends State<ClientsScreen> {
                   }).toList(),
                 ),
                 const SizedBox(height: 12),
-                const Text(
+                Text(
                   'Motivo de desasociación *',
                   style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w600,
-                    color: AppTheme.dark,
+                    color: AppTheme.textPrimary(ctx),
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -1212,9 +1221,9 @@ class _ClientsScreenState extends State<ClientsScreen> {
               ),
               child: Container(
                 padding: const EdgeInsets.fromLTRB(20, 26, 20, 24),
-                decoration: const BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+                decoration: BoxDecoration(
+                  color: AppTheme.surface(modalContext),
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
                 ),
                 child: Form(
                   key: formKey,
@@ -1222,10 +1231,10 @@ class _ClientsScreenState extends State<ClientsScreen> {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'REGISTRAR PAGO',
                         style: TextStyle(
-                          color: AppTheme.violet,
+                          color: AppTheme.accent(modalContext),
                           fontSize: 10,
                           letterSpacing: 1,
                           fontWeight: FontWeight.bold,
@@ -1234,10 +1243,10 @@ class _ClientsScreenState extends State<ClientsScreen> {
                       const SizedBox(height: 8),
                       Text(
                         'Pago de ${cliente.nombre}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.bold,
-                          color: AppTheme.dark,
+                          color: AppTheme.textPrimary(modalContext),
                         ),
                       ),
                       const SizedBox(height: 20),
@@ -1245,26 +1254,26 @@ class _ClientsScreenState extends State<ClientsScreen> {
                         width: double.infinity,
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFFFF0E9),
+                          color: AppTheme.orangeSoft(modalContext),
                           borderRadius: BorderRadius.circular(15),
                         ),
                         child: Row(
                           children: [
-                            const Expanded(
+                            Expanded(
                               child: Text(
                                 'Saldo pendiente',
                                 style: TextStyle(
                                   fontSize: 12,
-                                  color: Color(0xFFD65C3B),
+                                  color: AppTheme.orangeOf(modalContext),
                                 ),
                               ),
                             ),
                             Text(
                               '\$${cliente.deuda.toStringAsFixed(2)}',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 21,
                                 fontWeight: FontWeight.bold,
-                                color: Color(0xFFD65C3B),
+                                color: AppTheme.orangeOf(modalContext),
                               ),
                             ),
                           ],

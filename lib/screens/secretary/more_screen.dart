@@ -7,6 +7,8 @@ import '../../services/client_service.dart';
 import '../../services/comprobante_service.dart';
 import '../../services/perfil_foto_service.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/theme_controller.dart';
+import '../../widgets/theme_toggle_widget.dart';
 import '../admin/revisar_comprobantes_screen.dart';
 import '../auth/login_screen.dart';
 import '../client/client_shell.dart';
@@ -258,23 +260,39 @@ class _MoreScreenState extends State<MoreScreen> {
             );
           }
 
-          return Padding(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+          return SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text(
-                  'ADMINISTRACIÓN',
-                  style: TextStyle(
-                    color: AppTheme.violet,
-                    fontSize: 10,
-                    letterSpacing: 1.1,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const Text(
-                  'Más opciones',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'ADMINISTRACIÓN',
+                            style: TextStyle(
+                              color: AppTheme.accent(context),
+                              fontSize: 10,
+                              letterSpacing: 1.1,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          Text(
+                            'Más opciones',
+                            style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                              color: AppTheme.textPrimary(context),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const ThemeModeIconButton(),
+                  ],
                 ),
                 const SizedBox(height: 8),
 
@@ -345,23 +363,19 @@ class _MoreScreenState extends State<MoreScreen> {
                 // Tarjeta del Emprendimiento y Emprendedor Activo
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(15),
-                    border: Border.all(color: AppTheme.border),
-                  ),
+                  decoration: AppTheme.cardDecoration(context, radius: 15),
                   child: Row(
                     children: [
                       Container(
                         padding: const EdgeInsets.all(7),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF0E9FC),
+                          color: AppTheme.accentSoft(context),
                           borderRadius: BorderRadius.circular(9),
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.storefront_rounded,
                           size: 16,
-                          color: AppTheme.violet,
+                          color: AppTheme.accent(context),
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -369,13 +383,13 @@ class _MoreScreenState extends State<MoreScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
+                            Text(
                               'EMPRENDIMIENTO ACTIVO',
                               style: TextStyle(
                                 fontSize: 9,
                                 letterSpacing: 1.0,
                                 fontWeight: FontWeight.bold,
-                                color: AppTheme.violet,
+                                color: AppTheme.accent(context),
                               ),
                             ),
                             Text(
@@ -384,10 +398,10 @@ class _MoreScreenState extends State<MoreScreen> {
                                   : 'Sin emprendimiento asignado',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.bold,
-                                color: AppTheme.dark,
+                                color: AppTheme.textPrimary(context),
                               ),
                             ),
                             Text(
@@ -396,9 +410,9 @@ class _MoreScreenState extends State<MoreScreen> {
                                   : 'Emprendedor Propietario',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 11,
-                                color: AppTheme.muted,
+                                color: AppTheme.textMuted(context),
                               ),
                             ),
                           ],
@@ -413,7 +427,7 @@ class _MoreScreenState extends State<MoreScreen> {
                             ),
                             minimumSize: Size.zero,
                             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            side: const BorderSide(color: AppTheme.violet),
+                            side: BorderSide(color: AppTheme.accent(context)),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(9),
                             ),
@@ -424,12 +438,12 @@ class _MoreScreenState extends State<MoreScreen> {
                               empleosDocs,
                             );
                           },
-                          child: const Text(
+                          child: Text(
                             'Cambiar',
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.bold,
-                              color: AppTheme.violet,
+                              color: AppTheme.accent(context),
                             ),
                           ),
                         ),
@@ -461,27 +475,25 @@ class _MoreScreenState extends State<MoreScreen> {
                         horizontal: 12,
                         vertical: 10,
                       ),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(15),
-                        border: Border.all(
-                          color: codigoMostrar.isNotEmpty
-                              ? AppTheme.violet.withValues(alpha: 0.35)
-                              : AppTheme.border,
-                        ),
+                      decoration: AppTheme.cardDecoration(
+                        context,
+                        radius: 15,
+                        borderColor: codigoMostrar.isNotEmpty
+                            ? AppTheme.accent(context).withValues(alpha: 0.35)
+                            : AppTheme.borderOf(context),
                       ),
                       child: Row(
                         children: [
                           Container(
                             padding: const EdgeInsets.all(7),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFF0E9FC),
+                              color: AppTheme.accentSoft(context),
                               borderRadius: BorderRadius.circular(9),
                             ),
-                            child: const Icon(
+                            child: Icon(
                               Icons.vpn_key_outlined,
                               size: 16,
-                              color: AppTheme.violet,
+                              color: AppTheme.accent(context),
                             ),
                           ),
                           const SizedBox(width: 10),
@@ -489,32 +501,32 @@ class _MoreScreenState extends State<MoreScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text(
+                                Text(
                                   'CÓDIGO DE ACCESO PARA EL LIVE',
                                   style: TextStyle(
                                     fontSize: 9,
                                     letterSpacing: 1.0,
                                     fontWeight: FontWeight.bold,
-                                    color: AppTheme.violet,
+                                    color: AppTheme.accent(context),
                                   ),
                                 ),
                                 const SizedBox(height: 2),
                                 if (codigoMostrar.isNotEmpty)
                                   Text(
                                     codigoMostrar,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 19,
                                       fontWeight: FontWeight.bold,
                                       letterSpacing: 2.0,
-                                      color: AppTheme.violet,
+                                      color: AppTheme.accent(context),
                                     ),
                                   )
                                 else
-                                  const Text(
+                                  Text(
                                     'El administrador aún no genera el código.',
                                     style: TextStyle(
                                       fontSize: 11,
-                                      color: AppTheme.muted,
+                                      color: AppTheme.textMuted(context),
                                     ),
                                   ),
                               ],
@@ -540,8 +552,8 @@ class _MoreScreenState extends State<MoreScreen> {
                               tooltip: 'Copiar código',
                               visualDensity: VisualDensity.compact,
                               style: IconButton.styleFrom(
-                                backgroundColor: const Color(0xFFF1EAFE),
-                                foregroundColor: AppTheme.violet,
+                                backgroundColor: AppTheme.accentSoft(context),
+                                foregroundColor: AppTheme.accent(context),
                               ),
                             ),
                         ],
@@ -550,77 +562,78 @@ class _MoreScreenState extends State<MoreScreen> {
                   },
                 ),
 
-                const SizedBox(height: 8),
+                const SizedBox(height: 12),
 
-                // Accesos operativos principales
-                Container(
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    border: Border.all(color: AppTheme.border),
-                    borderRadius: BorderRadius.circular(15),
-                  ),
-                  child: Column(
-                    children: [
-                      _option(
-                        context,
-                        Icons.live_tv_outlined,
-                        'Jornadas de venta',
-                        'Crea y gestiona tus lives',
-                        const JornadasScreen(),
+                // Accesos operativos principales en cuadrícula Bento 2×2
+                GridView.count(
+                  crossAxisCount: 2,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  crossAxisSpacing: 12,
+                  mainAxisSpacing: 12,
+                  childAspectRatio: 1.38,
+                  children: [
+                    _bentoOption(
+                      context,
+                      icono: Icons.live_tv_rounded,
+                      iconBg: AppTheme.accentSoft(context),
+                      iconColor: AppTheme.accent(context),
+                      titulo: 'Jornadas',
+                      subtitulo: 'Crea y gestiona lives',
+                      destino: const JornadasScreen(),
+                    ),
+                    _bentoOption(
+                      context,
+                      icono: Icons.checkroom_outlined,
+                      iconBg: AppTheme.pinkSoft(context),
+                      iconColor: const Color(0xFFD84A75),
+                      titulo: 'Productos',
+                      subtitulo: 'Precios de hoy',
+                      destino: const ClothingPricesScreen(),
+                    ),
+                    _bentoOption(
+                      context,
+                      icono: Icons.account_balance_wallet_outlined,
+                      iconBg: AppTheme.greenSoft(context),
+                      iconColor: AppTheme.greenOf(context),
+                      titulo: 'Pagos',
+                      subtitulo: 'Abonos pendientes',
+                      destino: const PaymentsScreen(),
+                    ),
+                    StreamBuilder<int>(
+                      stream: ComprobanteService.streamPendientesCountTienda(
+                        adminIdActivo,
                       ),
-                      const Divider(height: 1, color: AppTheme.border),
-                      _option(
-                        context,
-                        Icons.checkroom_outlined,
-                        'Productos y precios',
-                        'Administra los precios de hoy',
-                        const ClothingPricesScreen(),
-                      ),
-                      const Divider(height: 1, color: AppTheme.border),
-                      _option(
-                        context,
-                        Icons.account_balance_wallet_outlined,
-                        'Pagos',
-                        'Registra abonos pendientes',
-                        const PaymentsScreen(),
-                      ),
-                      const Divider(height: 1, color: AppTheme.border),
-                      StreamBuilder<int>(
-                        stream: ComprobanteService.streamPendientesCountTienda(
-                          adminIdActivo,
-                        ),
-                        initialData: 0,
-                        builder: (context, snapPendientes) {
-                          final pendientes = snapPendientes.data ?? 0;
-                          return _option(
-                            context,
-                            Icons.receipt_long_rounded,
-                            pendientes > 0
-                                ? 'Comprobantes de pago ($pendientes)'
-                                : 'Comprobantes de pago',
-                            'Verifica transferencias y respaldos',
-                            RevisarComprobantesScreen(adminId: adminIdActivo),
-                          );
-                        },
-                      ),
-                    ],
-                  ),
+                      initialData: 0,
+                      builder: (context, snapPendientes) {
+                        final pendientes = snapPendientes.data ?? 0;
+                        return _bentoOption(
+                          context,
+                          icono: Icons.receipt_long_rounded,
+                          iconBg: AppTheme.amberSoft(context),
+                          iconColor: const Color(0xFFF57C00),
+                          titulo: 'Comprobantes',
+                          subtitulo: pendientes > 0
+                              ? '$pendientes por revisar'
+                              : 'Transferencias',
+                          badgeCount: pendientes,
+                          destino: RevisarComprobantesScreen(
+                            adminId: adminIdActivo,
+                          ),
+                        );
+                      },
+                    ),
+                  ],
                 ),
 
-                const SizedBox(height: 8),
+                const SizedBox(height: 12),
 
                 // Lista desplegable agrupada (contraída inicialmente)
-                Flexible(
-                  fit: FlexFit.loose,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      border: Border.all(color: AppTheme.border),
-                      borderRadius: BorderRadius.circular(15),
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
+                Container(
+                  decoration: AppTheme.cardDecoration(context, radius: 15),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
                         InkWell(
                           borderRadius: BorderRadius.circular(15),
                           onTap: () {
@@ -639,17 +652,17 @@ class _MoreScreenState extends State<MoreScreen> {
                                 Container(
                                   padding: const EdgeInsets.all(7),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFF0E9FC),
+                                    color: AppTheme.accentSoft(context),
                                     borderRadius: BorderRadius.circular(9),
                                   ),
-                                  child: const Icon(
+                                  child: Icon(
                                     Icons.tune_rounded,
                                     size: 18,
-                                    color: AppTheme.violet,
+                                    color: AppTheme.accent(context),
                                   ),
                                 ),
                                 const SizedBox(width: 10),
-                                const Expanded(
+                                Expanded(
                                   child: Column(
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
@@ -659,14 +672,14 @@ class _MoreScreenState extends State<MoreScreen> {
                                         style: TextStyle(
                                           fontSize: 13,
                                           fontWeight: FontWeight.bold,
-                                          color: AppTheme.dark,
+                                          color: AppTheme.textPrimary(context),
                                         ),
                                       ),
                                       Text(
-                                        'Modo cliente, reportes y desvinculación',
+                                        'Tema, modo cliente, reportes y desvinculación',
                                         style: TextStyle(
                                           fontSize: 11,
-                                          color: AppTheme.muted,
+                                          color: AppTheme.textMuted(context),
                                         ),
                                       ),
                                     ],
@@ -676,19 +689,51 @@ class _MoreScreenState extends State<MoreScreen> {
                                   _opcionesCuentaExpandidas
                                       ? Icons.keyboard_arrow_up_rounded
                                       : Icons.keyboard_arrow_down_rounded,
-                                  color: AppTheme.violet,
+                                  color: AppTheme.accent(context),
                                 ),
                               ],
                             ),
                           ),
                         ),
                         if (_opcionesCuentaExpandidas) ...[
-                          const Divider(height: 1, color: AppTheme.border),
-                          Flexible(
-                            child: SingleChildScrollView(
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
+                          Divider(height: 1, color: AppTheme.borderOf(context)),
+                          Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                                  ValueListenableBuilder<ThemeMode>(
+                                    valueListenable: ThemeController.mode,
+                                    builder: (context, mode, _) {
+                                      final isDark = mode == ThemeMode.dark;
+                                      return ListTile(
+                                        dense: true,
+                                        visualDensity: VisualDensity.compact,
+                                        leading: Icon(
+                                          isDark
+                                              ? Icons.dark_mode_rounded
+                                              : Icons.light_mode_rounded,
+                                          color: AppTheme.accent(context),
+                                          size: 20,
+                                        ),
+                                        title: Text(
+                                          isDark ? 'Modo oscuro' : 'Modo claro',
+                                          style: const TextStyle(
+                                            fontSize: 12.5,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                        trailing: Switch(
+                                          value: isDark,
+                                          onChanged: (_) =>
+                                              ThemeController.toggle(),
+                                        ),
+                                        onTap: ThemeController.toggle,
+                                      );
+                                    },
+                                  ),
+                                  Divider(
+                                    height: 1,
+                                    color: AppTheme.borderOf(context),
+                                  ),
                                   ListTile(
                                     dense: true,
                                     visualDensity: VisualDensity.compact,
@@ -720,9 +765,9 @@ class _MoreScreenState extends State<MoreScreen> {
                                       );
                                     },
                                   ),
-                                  const Divider(
+                                  Divider(
                                     height: 1,
-                                    color: AppTheme.border,
+                                    color: AppTheme.borderOf(context),
                                   ),
                                   ListTile(
                                     dense: true,
@@ -748,9 +793,9 @@ class _MoreScreenState extends State<MoreScreen> {
                                     },
                                   ),
                                   if (adminIdActivo.isNotEmpty) ...[
-                                    const Divider(
+                                    Divider(
                                       height: 1,
-                                      color: AppTheme.border,
+                                      color: AppTheme.borderOf(context),
                                     ),
                                     ListTile(
                                       dense: true,
@@ -787,16 +832,12 @@ class _MoreScreenState extends State<MoreScreen> {
                                   ],
                                 ],
                               ),
-                            ),
-                          ),
                         ],
                       ],
                     ),
                   ),
-                ),
 
-                const SizedBox(height: 8),
-                if (!_opcionesCuentaExpandidas) const Spacer(),
+                const SizedBox(height: 14),
 
                 // Botón de Cerrar Sesión siempre visible fuera de la lista desplegable
                 OutlinedButton.icon(
@@ -944,38 +985,108 @@ class _MoreScreenState extends State<MoreScreen> {
     );
   }
 
-  static Widget _icon(IconData icon) {
+  static Widget _bentoOption(
+    BuildContext context, {
+    required IconData icono,
+    required Color iconBg,
+    required Color iconColor,
+    required String titulo,
+    required String subtitulo,
+    required Widget destino,
+    int badgeCount = 0,
+  }) {
     return Container(
-      padding: const EdgeInsets.all(7),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF0E9FC),
-        borderRadius: BorderRadius.circular(9),
-      ),
-      child: Icon(icon, color: AppTheme.violet, size: 18),
-    );
-  }
-
-  static Widget _option(
-    BuildContext context,
-    IconData icon,
-    String title,
-    String subtitle,
-    Widget destination,
-  ) {
-    return ListTile(
-      dense: true,
-      visualDensity: const VisualDensity(vertical: -2),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 0),
-      leading: _icon(icon),
-      title: Text(
-        title,
-        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold),
-      ),
-      subtitle: Text(subtitle, style: const TextStyle(fontSize: 10.5)),
-      trailing: const Icon(Icons.chevron_right, size: 18),
-      onTap: () => Navigator.push(
+      decoration: AppTheme.cardDecoration(
         context,
-        MaterialPageRoute(builder: (_) => destination),
+        radius: 20,
+        elevated: true,
+        borderColor: badgeCount > 0
+            ? iconColor.withValues(alpha: 0.45)
+            : null,
+        borderWidth: badgeCount > 0 ? 1.3 : 1,
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => destino),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(9),
+                    decoration: BoxDecoration(
+                      color: iconBg,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(icono, color: iconColor, size: 20),
+                  ),
+                  if (badgeCount > 0)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 2.5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE03E7D),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        badgeCount > 99 ? '99+' : '$badgeCount',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    )
+                  else
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      size: 18,
+                      color: AppTheme.textMuted(context),
+                    ),
+                ],
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    titulo,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      color: AppTheme.textPrimary(context),
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitulo,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: badgeCount > 0
+                          ? iconColor
+                          : AppTheme.textMuted(context),
+                      fontWeight:
+                          badgeCount > 0 ? FontWeight.w600 : FontWeight.w400,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

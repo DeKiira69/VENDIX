@@ -39,52 +39,50 @@ class EmprendimientoBloqueadoGuard extends StatelessWidget {
           final motivo = data['motivo_bloqueo']?.toString().trim() ?? '';
 
           return Scaffold(
-            backgroundColor: AppTheme.background,
+            backgroundColor: AppTheme.bg(context),
             body: SafeArea(
               child: Center(
                 child: Padding(
                   padding: const EdgeInsets.all(24),
                   child: Container(
                     padding: const EdgeInsets.all(24),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(24),
-                      border: Border.all(
-                        color: Colors.red.withValues(alpha: 0.35),
-                      ),
+                    decoration: AppTheme.cardDecoration(
+                      context,
+                      radius: 24,
+                      borderColor: AppTheme.redOf(context).withValues(alpha: 0.35),
                     ),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Container(
                           padding: const EdgeInsets.all(16),
-                          decoration: const BoxDecoration(
-                            color: Color(0xFFFDECEA),
+                          decoration: BoxDecoration(
+                            color: AppTheme.redSoft(context),
                             shape: BoxShape.circle,
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.block_rounded,
-                            color: Colors.red,
+                            color: AppTheme.redOf(context),
                             size: 44,
                           ),
                         ),
                         const SizedBox(height: 16),
-                        const Text(
+                        Text(
                           'Emprendimiento bloqueado',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFFB71C1C),
+                            color: AppTheme.redOf(context),
                           ),
                         ),
                         const SizedBox(height: 8),
                         Text(
                           '$nombreNegocio se encuentra suspendido temporalmente y no permite operar hasta que el Administrador lo desbloquee.',
                           textAlign: TextAlign.center,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13.5,
-                            color: AppTheme.dark,
+                            color: AppTheme.textPrimary(context),
                             height: 1.4,
                           ),
                         ),
@@ -94,16 +92,16 @@ class EmprendimientoBloqueadoGuard extends StatelessWidget {
                             width: double.infinity,
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFFDECEA),
+                              color: AppTheme.redSoft(context),
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Text(
                               'Motivo: $motivo',
                               textAlign: TextAlign.center,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w600,
-                                color: Color(0xFFB71C1C),
+                                color: AppTheme.redOf(context),
                               ),
                             ),
                           ),

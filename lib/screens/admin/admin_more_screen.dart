@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 
 import '../../theme/app_theme.dart';
+import '../../theme/theme_controller.dart';
 import '../../models/administrador_model.dart';
 import '../../services/client_service.dart';
 import '../../services/comprobante_service.dart';
@@ -33,7 +34,7 @@ class AdminMoreScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.background,
+      backgroundColor: AppTheme.bg(context),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(18, 14, 18, 30),
@@ -54,26 +55,26 @@ class AdminMoreScreen extends StatelessWidget {
                     child: Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF0E9FC),
+                        color: AppTheme.accentSoft(context),
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.arrow_back_ios_new,
                         size: 16,
-                        color: AppTheme.violet,
+                        color: AppTheme.accent(context),
                       ),
                     ),
                   ),
                   const SizedBox(width: 12),
                 ],
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'PANEL DE ADMIN',
+                        'PANEL DE EMPRENDEDOR',
                         style: TextStyle(
-                          color: AppTheme.violet,
+                          color: AppTheme.accent(context),
                           fontSize: 10,
                           fontWeight: FontWeight.bold,
                           letterSpacing: 1.2,
@@ -82,7 +83,7 @@ class AdminMoreScreen extends StatelessWidget {
                       Text(
                         'Más opciones',
                         style: TextStyle(
-                          color: AppTheme.dark,
+                          color: AppTheme.textPrimary(context),
                           fontSize: 22,
                           fontWeight: FontWeight.bold,
                         ),
@@ -197,12 +198,12 @@ class AdminMoreScreen extends StatelessWidget {
             const SizedBox(height: 26),
 
             // ─── Acciones rápidas ───
-            const Text(
+            Text(
               'Acciones rápidas',
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.bold,
-                color: AppTheme.dark,
+                color: AppTheme.textPrimary(context),
               ),
             ),
             const SizedBox(height: 10),
@@ -210,8 +211,8 @@ class AdminMoreScreen extends StatelessWidget {
             _buildActionCard(
               context,
               icon: Icons.checkroom_outlined,
-              iconBg: const Color(0xFFF0E9FC),
-              iconColor: AppTheme.violet,
+              iconBg: AppTheme.accentSoft(context),
+              iconColor: AppTheme.accent(context),
               title: 'Gestionar productos',
               subtitle: 'Editar catálogo, códigos y precios oficiales',
               destination: const ClothingPricesScreen(),
@@ -221,8 +222,8 @@ class AdminMoreScreen extends StatelessWidget {
             _buildActionCard(
               context,
               icon: Icons.payments_outlined,
-              iconBg: const Color(0xFFE8F5E9),
-              iconColor: AppTheme.green,
+              iconBg: AppTheme.greenSoft(context),
+              iconColor: AppTheme.greenOf(context),
               title: 'Gestión de pagos',
               subtitle: 'Revisar abonos, verificar transferencias y saldos',
               destination: const PaymentsScreen(),
@@ -237,8 +238,8 @@ class AdminMoreScreen extends StatelessWidget {
                 return _buildActionCard(
                   context,
                   icon: Icons.receipt_long_rounded,
-                  iconBg: const Color(0xFFF0E9FC),
-                  iconColor: AppTheme.violet,
+                  iconBg: AppTheme.accentSoft(context),
+                  iconColor: AppTheme.accent(context),
                   title: pendientes > 0
                       ? 'Comprobantes de pago ($pendientes pendientes)'
                       : 'Comprobantes de pago',
@@ -252,8 +253,8 @@ class AdminMoreScreen extends StatelessWidget {
             _buildActionCard(
               context,
               icon: Icons.table_chart_rounded,
-              iconBg: const Color(0xFFF3E5F5),
-              iconColor: const Color(0xFF7B1FA2),
+              iconBg: AppTheme.accentSoft(context),
+              iconColor: AppTheme.accent(context),
               title: 'Exportar reportes comerciales',
               subtitle: 'Descargar Excel (.xlsx) o exportar a Google Sheets',
               onTap: () => ExportReportDialog.mostrar(context, adminIdManual: admin.id),
@@ -278,22 +279,22 @@ class AdminMoreScreen extends StatelessWidget {
 
                 switch (estadoSemanal.estado) {
                   case EstadoCicloReporte.atrasado:
-                    badgeBg = const Color(0xFFFFEBEE);
-                    badgeFg = const Color(0xFFC62828);
-                    iconBg = const Color(0xFFFFEBEE);
-                    iconColor = const Color(0xFFC62828);
+                    badgeBg = AppTheme.redSoft(context);
+                    badgeFg = AppTheme.redOf(context);
+                    iconBg = AppTheme.redSoft(context);
+                    iconColor = AppTheme.redOf(context);
                     break;
                   case EstadoCicloReporte.porVencer:
-                    badgeBg = const Color(0xFFFFF3E0);
-                    badgeFg = const Color(0xFFE65100);
-                    iconBg = const Color(0xFFFFF3E0);
-                    iconColor = const Color(0xFFE65100);
+                    badgeBg = AppTheme.orangeSoft(context);
+                    badgeFg = AppTheme.orangeOf(context);
+                    iconBg = AppTheme.orangeSoft(context);
+                    iconColor = AppTheme.orangeOf(context);
                     break;
                   case EstadoCicloReporte.alDia:
-                    badgeBg = const Color(0xFFE8F5E9);
-                    badgeFg = const Color(0xFF2E7D32);
-                    iconBg = const Color(0xFFEDE7F6);
-                    iconColor = AppTheme.violet;
+                    badgeBg = AppTheme.greenSoft(context);
+                    badgeFg = AppTheme.greenOf(context);
+                    iconBg = AppTheme.accentSoft(context);
+                    iconColor = AppTheme.accent(context);
                     break;
                 }
 
@@ -305,11 +306,7 @@ class AdminMoreScreen extends StatelessWidget {
                   ),
                   child: Container(
                     padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: AppTheme.border),
-                    ),
+                    decoration: AppTheme.cardDecoration(context, radius: 14),
                     child: Row(
                       children: [
                         Container(
@@ -332,13 +329,13 @@ class AdminMoreScreen extends StatelessWidget {
                             children: [
                               Row(
                                 children: [
-                                  const Expanded(
+                                  Expanded(
                                     child: Text(
                                       'Enviar reporte a soporte',
                                       style: TextStyle(
                                         fontWeight: FontWeight.bold,
                                         fontSize: 13,
-                                        color: AppTheme.dark,
+                                        color: AppTheme.textPrimary(context),
                                       ),
                                     ),
                                   ),
@@ -366,19 +363,19 @@ class AdminMoreScreen extends StatelessWidget {
                               const SizedBox(height: 2),
                               Text(
                                 estadoSemanal.subtituloDinamico,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 11,
-                                  color: AppTheme.muted,
+                                  color: AppTheme.textMuted(context),
                                 ),
                               ),
                             ],
                           ),
                         ),
                         const SizedBox(width: 4),
-                        const Icon(
+                        Icon(
                           Icons.arrow_forward_ios,
                           size: 14,
-                          color: AppTheme.muted,
+                          color: AppTheme.textMuted(context),
                         ),
                       ],
                     ),
@@ -391,8 +388,8 @@ class AdminMoreScreen extends StatelessWidget {
             _buildActionCard(
               context,
               icon: Icons.qr_code_2_rounded,
-              iconBg: const Color(0xFFF0E9FC),
-              iconColor: AppTheme.violet,
+              iconBg: AppTheme.accentSoft(context),
+              iconColor: AppTheme.accent(context),
               title: 'Código QR del emprendimiento',
               subtitle: 'Mostrar y compartir invitación para clientes',
               onTap: () => StoreQrDialog.mostrar(context, admin: admin),
@@ -400,46 +397,54 @@ class AdminMoreScreen extends StatelessWidget {
             const SizedBox(height: 26),
 
             // ─── Ajustes de la cuenta ───
-            const Text(
+            Text(
               'Ajustes de la cuenta',
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.bold,
-                color: AppTheme.dark,
+                color: AppTheme.textPrimary(context),
               ),
             ),
             const SizedBox(height: 10),
 
             Container(
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: AppTheme.border),
-              ),
+              decoration: AppTheme.cardDecoration(context, radius: 14),
               child: Column(
                 children: [
-                  ListTile(
-                    leading: const Icon(
-                      Icons.palette_outlined,
-                      color: AppTheme.violet,
-                    ),
-                    title: const Text(
-                      'Tema y apariencia',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    subtitle: const Text(
-                      'Colores del live y formato de moneda',
-                      style: TextStyle(fontSize: 11, color: AppTheme.muted),
-                    ),
-                    trailing: const Icon(
-                      Icons.arrow_forward_ios,
-                      size: 14,
-                      color: AppTheme.muted,
-                    ),
-                    onTap: () {},
+                  ValueListenableBuilder<ThemeMode>(
+                    valueListenable: ThemeController.mode,
+                    builder: (context, mode, _) {
+                      final isDark = mode == ThemeMode.dark;
+                      return ListTile(
+                        leading: Icon(
+                          isDark
+                              ? Icons.dark_mode_rounded
+                              : Icons.light_mode_rounded,
+                          color: AppTheme.accent(context),
+                        ),
+                        title: const Text(
+                          'Tema y apariencia',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        subtitle: Text(
+                          isDark
+                              ? 'Modo oscuro activado'
+                              : 'Modo claro activado',
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: AppTheme.textMuted(context),
+                          ),
+                        ),
+                        trailing: Switch(
+                          value: isDark,
+                          onChanged: (_) => ThemeController.toggle(),
+                        ),
+                        onTap: ThemeController.toggle,
+                      );
+                    },
                   ),
                   const Divider(height: 1, indent: 56, endIndent: 16),
                   ListTile(
@@ -524,11 +529,7 @@ class AdminMoreScreen extends StatelessWidget {
           },
       child: Container(
         padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppTheme.border),
-        ),
+        decoration: AppTheme.cardDecoration(context, radius: 14),
         child: Row(
           children: [
             Container(
@@ -546,24 +547,24 @@ class AdminMoreScreen extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
-                      color: AppTheme.dark,
+                      color: AppTheme.textPrimary(context),
                     ),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     subtitle,
-                    style: const TextStyle(fontSize: 11, color: AppTheme.muted),
+                    style: TextStyle(fontSize: 11, color: AppTheme.textMuted(context)),
                   ),
                 ],
               ),
             ),
-            const Icon(
+            Icon(
               Icons.arrow_forward_ios,
               size: 14,
-              color: AppTheme.muted,
+              color: AppTheme.textMuted(context),
             ),
           ],
         ),
@@ -595,31 +596,31 @@ class _SecretariosSectionState extends State<_SecretariosSection> {
         // ─── Título + botón Registrar ───
         Row(
           children: [
-            const Expanded(
+            Expanded(
               child: Text(
                 'Gestionar secretarios',
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.bold,
-                  color: AppTheme.dark,
+                  color: AppTheme.textPrimary(context),
                 ),
               ),
             ),
             GestureDetector(
               onTap: () => _mostrarRegistroSecretario(context),
-              child: const Row(
+              child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
                     Icons.add_circle_outline,
                     size: 16,
-                    color: AppTheme.violet,
+                    color: AppTheme.accent(context),
                   ),
-                  SizedBox(width: 4),
+                  const SizedBox(width: 4),
                   Text(
                     'Registrar',
                     style: TextStyle(
-                      color: AppTheme.violet,
+                      color: AppTheme.accent(context),
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
                     ),
@@ -665,8 +666,9 @@ class _SecretariosSectionState extends State<_SecretariosSection> {
             return Container(
               padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(
-                color: const Color(0xFFF0EBF8),
+                color: AppTheme.surfaceAlt(context),
                 borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppTheme.borderOf(context)),
               ),
               child: Row(
                 children: [
@@ -677,13 +679,13 @@ class _SecretariosSectionState extends State<_SecretariosSection> {
                         padding: const EdgeInsets.symmetric(vertical: 8),
                         decoration: BoxDecoration(
                           color: _tabSeleccionada == 0
-                              ? Colors.white
+                              ? AppTheme.surface(context)
                               : Colors.transparent,
                           borderRadius: BorderRadius.circular(10),
                           boxShadow: _tabSeleccionada == 0
                               ? [
                                   BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.05),
+                                    color: AppTheme.shadowColor(context),
                                     blurRadius: 4,
                                   ),
                                 ]
@@ -696,8 +698,8 @@ class _SecretariosSectionState extends State<_SecretariosSection> {
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
                               color: _tabSeleccionada == 0
-                                  ? AppTheme.violet
-                                  : AppTheme.muted,
+                                  ? AppTheme.accent(context)
+                                  : AppTheme.textMuted(context),
                             ),
                           ),
                         ),
@@ -711,13 +713,13 @@ class _SecretariosSectionState extends State<_SecretariosSection> {
                         padding: const EdgeInsets.symmetric(vertical: 8),
                         decoration: BoxDecoration(
                           color: _tabSeleccionada == 1
-                              ? Colors.white
+                              ? AppTheme.surface(context)
                               : Colors.transparent,
                           borderRadius: BorderRadius.circular(10),
                           boxShadow: _tabSeleccionada == 1
                               ? [
                                   BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.05),
+                                    color: AppTheme.shadowColor(context),
                                     blurRadius: 4,
                                   ),
                                 ]
@@ -732,8 +734,8 @@ class _SecretariosSectionState extends State<_SecretariosSection> {
                                 fontSize: 12,
                                 fontWeight: FontWeight.bold,
                                 color: _tabSeleccionada == 1
-                                    ? const Color(0xFFE67E22)
-                                    : AppTheme.muted,
+                                    ? AppTheme.orangeOf(context)
+                                    : AppTheme.textMuted(context),
                               ),
                             ),
                             if (countPendientes > 0) ...[
@@ -834,11 +836,7 @@ class _SecretariosSectionState extends State<_SecretariosSection> {
                   vertical: 22,
                   horizontal: 16,
                 ),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  border: Border.all(color: AppTheme.border),
-                  borderRadius: BorderRadius.circular(14),
-                ),
+                decoration: AppTheme.cardDecoration(context, radius: 14),
                 child: Column(
                   children: [
                     Icon(
@@ -846,7 +844,7 @@ class _SecretariosSectionState extends State<_SecretariosSection> {
                           ? Icons.pending_actions_rounded
                           : Icons.people_outline,
                       size: 32,
-                      color: AppTheme.muted,
+                      color: AppTheme.textMuted(context),
                     ),
                     const SizedBox(height: 6),
                     Text(
@@ -854,8 +852,8 @@ class _SecretariosSectionState extends State<_SecretariosSection> {
                           ? 'No hay solicitudes pendientes de aprobación'
                           : 'Aún no hay secretarios activos',
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: AppTheme.muted,
+                      style: TextStyle(
+                        color: AppTheme.textMuted(context),
                         fontSize: 12,
                       ),
                     ),
@@ -879,18 +877,10 @@ class _SecretariosSectionState extends State<_SecretariosSection> {
                   return Container(
                     margin: const EdgeInsets.only(bottom: 10),
                     padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      border: Border.all(color: const Color(0xFFFFE0B2)),
-                      borderRadius: BorderRadius.circular(14),
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFFE67E22)
-                              .withValues(alpha: 0.05),
-                          blurRadius: 8,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
+                    decoration: AppTheme.cardDecoration(
+                      context,
+                      radius: 14,
+                      borderColor: AppTheme.amberBorder(context),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -899,11 +889,11 @@ class _SecretariosSectionState extends State<_SecretariosSection> {
                           children: [
                             CircleAvatar(
                               radius: 19,
-                              backgroundColor: const Color(0xFFFFE0B2),
+                              backgroundColor: AppTheme.orangeSoft(context),
                               child: Text(
                                 iniciales,
-                                style: const TextStyle(
-                                  color: Color(0xFFD35400),
+                                style: TextStyle(
+                                  color: AppTheme.orangeOf(context),
                                   fontWeight: FontWeight.bold,
                                   fontSize: 12,
                                 ),
@@ -916,17 +906,17 @@ class _SecretariosSectionState extends State<_SecretariosSection> {
                                 children: [
                                   Text(
                                     nombre,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontWeight: FontWeight.bold,
                                       fontSize: 13,
-                                      color: AppTheme.dark,
+                                      color: AppTheme.textPrimary(context),
                                     ),
                                   ),
                                   Text(
                                     correo,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 11,
-                                      color: AppTheme.muted,
+                                      color: AppTheme.textMuted(context),
                                     ),
                                   ),
                                 ],
@@ -938,15 +928,15 @@ class _SecretariosSectionState extends State<_SecretariosSection> {
                                 vertical: 3,
                               ),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFFFF3E0),
+                                color: AppTheme.orangeSoft(context),
                                 borderRadius: BorderRadius.circular(8),
                               ),
-                              child: const Text(
+                              child: Text(
                                 'En Pendiente',
                                 style: TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.bold,
-                                  color: Color(0xFFE67E22),
+                                  color: AppTheme.orangeOf(context),
                                 ),
                               ),
                             ),
@@ -1054,11 +1044,7 @@ class _SecretariosSectionState extends State<_SecretariosSection> {
                 // En la pestaña "Activos"
                 return Container(
                   margin: const EdgeInsets.only(bottom: 8),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    border: Border.all(color: AppTheme.border),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
+                  decoration: AppTheme.cardDecoration(context, radius: 14),
                   child: Column(
                     children: [
                       ListTile(
@@ -1068,11 +1054,11 @@ class _SecretariosSectionState extends State<_SecretariosSection> {
                         ),
                         leading: CircleAvatar(
                           radius: 19,
-                          backgroundColor: const Color(0xFFF0E9FC),
+                          backgroundColor: AppTheme.accentSoft(context),
                           child: Text(
                             iniciales,
-                            style: const TextStyle(
-                              color: AppTheme.violet,
+                            style: TextStyle(
+                              color: AppTheme.accent(context),
                               fontWeight: FontWeight.bold,
                               fontSize: 12,
                             ),
@@ -1080,17 +1066,17 @@ class _SecretariosSectionState extends State<_SecretariosSection> {
                         ),
                         title: Text(
                           nombre,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.bold,
-                            color: AppTheme.dark,
+                            color: AppTheme.textPrimary(context),
                           ),
                         ),
                         subtitle: Text(
                           telefono.isNotEmpty ? telefono : correo,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11,
-                            color: AppTheme.muted,
+                            color: AppTheme.textMuted(context),
                           ),
                         ),
                         trailing: Container(
@@ -1099,27 +1085,27 @@ class _SecretariosSectionState extends State<_SecretariosSection> {
                             vertical: 3,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFE8F5E9),
+                            color: AppTheme.greenSoft(context),
                             borderRadius: BorderRadius.circular(20),
                           ),
-                          child: const Row(
+                          child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.circle, size: 6, color: Color(0xFF27AE60)),
-                              SizedBox(width: 4),
+                              Icon(Icons.circle, size: 6, color: AppTheme.greenOf(context)),
+                              const SizedBox(width: 4),
                               Text(
                                 'Activo',
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w600,
-                                  color: Color(0xFF27AE60),
+                                  color: AppTheme.greenOf(context),
                                 ),
                               ),
                             ],
                           ),
                         ),
                       ),
-                      const Divider(height: 1, color: AppTheme.border),
+                      Divider(height: 1, color: AppTheme.borderOf(context)),
                       Align(
                         alignment: Alignment.centerRight,
                         child: TextButton.icon(
@@ -1533,9 +1519,9 @@ class _SecretariosSectionState extends State<_SecretariosSection> {
       backgroundColor: Colors.transparent,
       builder: (bottomSheetContext) {
         return Container(
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          decoration: BoxDecoration(
+            color: AppTheme.surface(bottomSheetContext),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           ),
           padding: EdgeInsets.only(
             left: 20,
@@ -1555,46 +1541,46 @@ class _SecretariosSectionState extends State<_SecretariosSection> {
                       width: 40,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: Colors.grey.shade300,
+                        color: AppTheme.borderOf(bottomSheetContext),
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
                   ),
                   const SizedBox(height: 16),
-                  const Text(
+                  Text(
                     'NUEVO SECRETARIO',
                     style: TextStyle(
                       fontSize: 10,
                       letterSpacing: 1.2,
                       fontWeight: FontWeight.bold,
-                      color: AppTheme.violet,
+                      color: AppTheme.accent(bottomSheetContext),
                     ),
                   ),
                   const SizedBox(height: 4),
-                  const Text(
+                  Text(
                     'Registrar miembro del equipo',
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
-                      color: AppTheme.dark,
+                      color: AppTheme.textPrimary(bottomSheetContext),
                     ),
                   ),
                   const SizedBox(height: 14),
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF3EDFD),
+                      color: AppTheme.accentSoft(bottomSheetContext),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Row(
+                    child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Icon(
                           Icons.people_outline,
-                          color: AppTheme.violet,
+                          color: AppTheme.accent(bottomSheetContext),
                           size: 20,
                         ),
-                        SizedBox(width: 8),
+                        const SizedBox(width: 8),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1604,15 +1590,15 @@ class _SecretariosSectionState extends State<_SecretariosSection> {
                                 style: TextStyle(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 12,
-                                  color: AppTheme.violet,
+                                  color: AppTheme.accent(bottomSheetContext),
                                 ),
                               ),
-                              SizedBox(height: 2),
+                              const SizedBox(height: 2),
                               Text(
                                 'Al registrarlo directamente desde aquí, el secretario quedará Activo y aprobado de inmediato.',
                                 style: TextStyle(
                                   fontSize: 11,
-                                  color: AppTheme.muted,
+                                  color: AppTheme.textMuted(bottomSheetContext),
                                 ),
                               ),
                             ],
@@ -1635,7 +1621,7 @@ class _SecretariosSectionState extends State<_SecretariosSection> {
                     decoration: InputDecoration(
                       hintText: 'Ej. Luis Andrade',
                       filled: true,
-                      fillColor: const Color(0xFFF7F7FA),
+                      fillColor: AppTheme.surfaceAlt(bottomSheetContext),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
                         borderSide: BorderSide.none,
@@ -1662,7 +1648,7 @@ class _SecretariosSectionState extends State<_SecretariosSection> {
                     decoration: InputDecoration(
                       hintText: '099 000 0000',
                       filled: true,
-                      fillColor: const Color(0xFFF7F7FA),
+                      fillColor: AppTheme.surfaceAlt(bottomSheetContext),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
                         borderSide: BorderSide.none,
@@ -1685,7 +1671,7 @@ class _SecretariosSectionState extends State<_SecretariosSection> {
                     decoration: InputDecoration(
                       hintText: 'Dirección (opcional)',
                       filled: true,
-                      fillColor: const Color(0xFFF7F7FA),
+                      fillColor: AppTheme.surfaceAlt(bottomSheetContext),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
                         borderSide: BorderSide.none,
@@ -1709,7 +1695,7 @@ class _SecretariosSectionState extends State<_SecretariosSection> {
                     decoration: InputDecoration(
                       hintText: 'luis@vendix.com',
                       filled: true,
-                      fillColor: const Color(0xFFF7F7FA),
+                      fillColor: AppTheme.surfaceAlt(bottomSheetContext),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
                         borderSide: BorderSide.none,
@@ -1736,7 +1722,7 @@ class _SecretariosSectionState extends State<_SecretariosSection> {
                     decoration: InputDecoration(
                       hintText: 'Mínimo 6 caracteres y 1 símbolo (@, #, \$...)',
                       filled: true,
-                      fillColor: const Color(0xFFF7F7FA),
+                      fillColor: AppTheme.surfaceAlt(bottomSheetContext),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
                         borderSide: BorderSide.none,

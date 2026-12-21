@@ -7,6 +7,7 @@ import '../../services/client_service.dart';
 import '../../services/perfil_foto_service.dart';
 import '../../services/support_service.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/theme_toggle_widget.dart';
 import '../admin/admin_home_screen.dart';
 import '../auth/login_screen.dart';
 import '../secretary/secretary_shell.dart';
@@ -32,7 +33,6 @@ class _ClientWelcomeHubScreenState extends State<ClientWelcomeHubScreen> {
   static const Color violeta = Color(0xFF6C4AB6);
   static const Color violetaOscuro = Color(0xFF4D2C91);
   static const Color rosa = Color(0xFFE9A6C8);
-  static const Color fondo = Color(0xFFF8F6FA);
 
   bool _cargando = true;
   List<Map<String, dynamic>> _misTiendas = [];
@@ -144,7 +144,8 @@ class _ClientWelcomeHubScreenState extends State<ClientWelcomeHubScreen> {
     );
   }
 
-  /// Navega al modo secretario con los datos del empleo (verificando que la tienda no esté bloqueada)
+  /// Navega al modo secretario con los datos del empleo, verificando que el
+  /// emprendimiento no esté bloqueado.
   Future<void> _entrarComoSecretario(Map<String, dynamic> empleo) async {
     final adminId = empleo['adminId']?.toString().trim() ?? '';
     if (adminId.isNotEmpty) {
@@ -153,29 +154,44 @@ class _ClientWelcomeHubScreenState extends State<ClientWelcomeHubScreen> {
             .collection('emprendedores')
             .doc(adminId)
             .get();
-        final data = empDoc.data();
-        if (data != null &&
-            SupportService.obtenerEstadoValidacion(data) == 'bloqueado') {
-          final motivo = data['motivo_bloqueo']?.toString().trim() ?? '';
+        final empData = empDoc.data();
+        if (empData != null &&
+            SupportService.obtenerEstadoValidacion(empData) == 'bloqueado') {
+          final motivo = empData['motivo_bloqueo']?.toString().trim() ?? '';
+          final nombreEmp = (empData['nombreEmprendimiento'] ??
+                  empleo['nombreEmprendimiento'] ??
+                  'este emprendimiento')
+              .toString()
+              .trim();
           if (!mounted) return;
           await showDialog<void>(
             context: context,
-            builder: (ctx) => AlertDialog(
+            builder: (dialogCtx) => AlertDialog(
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(20),
               ),
-              title: const Text(
-                'Emprendimiento bloqueado',
-                style: TextStyle(fontWeight: FontWeight.bold),
+              title: const Row(
+                children: [
+                  Icon(Icons.block_rounded, color: Color(0xFFC62828)),
+                  SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Emprendimiento bloqueado',
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                    ),
+                  ),
+                ],
               ),
               content: Text(
                 motivo.isNotEmpty
-                    ? 'Este emprendimiento se encuentra suspendido temporalmente y no permite operar.\n\nMotivo: $motivo'
-                    : 'Este emprendimiento se encuentra suspendido temporalmente por el Administrador y no permite operar.',
+                    ? 'El emprendimiento "$nombreEmp" está suspendido temporalmente.\n\nMotivo: $motivo\n\nNo puedes operar como secretario hasta que el Administrador lo desbloquee.'
+                    : 'El emprendimiento "$nombreEmp" está suspendido temporalmente. No puedes operar como secretario hasta que el Administrador lo desbloquee.',
+                style: const TextStyle(fontSize: 13, height: 1.4),
               ),
               actions: [
                 FilledButton(
-                  onPressed: () => Navigator.pop(ctx),
+                  style: FilledButton.styleFrom(backgroundColor: violeta),
+                  onPressed: () => Navigator.pop(dialogCtx),
                   child: const Text('Entendido'),
                 ),
               ],
@@ -204,7 +220,7 @@ class _ClientWelcomeHubScreenState extends State<ClientWelcomeHubScreen> {
     final usuarioId = usuario?.uid ?? '';
 
     return Scaffold(
-      backgroundColor: fondo,
+      backgroundColor: AppTheme.bg(context),
       body: SafeArea(
         child: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
           stream: FirebaseFirestore.instance
@@ -280,12 +296,12 @@ class _ClientWelcomeHubScreenState extends State<ClientWelcomeHubScreen> {
                   ),
                 ] else ...[
                   // ─── Sin asociaciones: Mostrar tarjetas originales ───
-                  const Text(
+                  Text(
                     'Selecciona una opción',
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.bold,
-                      color: AppTheme.dark,
+                      color: AppTheme.textPrimary(context),
                     ),
                   ),
                   const SizedBox(height: 14),
@@ -296,7 +312,7 @@ class _ClientWelcomeHubScreenState extends State<ClientWelcomeHubScreen> {
                     etiqueta: 'MODO COMPRADOR',
                     etiquetaColor: const Color(0xFFE91E63),
                     icono: Icons.shopping_bag_outlined,
-                    colorFondoIcono: const Color(0xFFFDECEF),
+                    colorFondoIcono: AppTheme.pinkSoft(context),
                     colorIcono: const Color(0xFFE91E63),
                     botonTexto: 'Ingresar código del Live',
                     onTap: () {
@@ -312,10 +328,10 @@ class _ClientWelcomeHubScreenState extends State<ClientWelcomeHubScreen> {
                     subtitulo:
                         'Explora todos los emprendimientos registrados y postúlate para ser secretario y operador de ventas en transmisiones en vivo.',
                     etiqueta: 'OPORTUNIDAD LABORAL',
-                    etiquetaColor: violeta,
+                    etiquetaColor: AppTheme.accent(context),
                     icono: Icons.work_outline_rounded,
-                    colorFondoIcono: const Color(0xFFF0E9FC),
-                    colorIcono: violeta,
+                    colorFondoIcono: AppTheme.accentSoft(context),
+                    colorIcono: AppTheme.accent(context),
                     botonTexto: 'Ver tiendas y postular',
                     onTap: () {
                       Navigator.push(
@@ -330,10 +346,10 @@ class _ClientWelcomeHubScreenState extends State<ClientWelcomeHubScreen> {
                     subtitulo:
                         'Crea tu propia tienda en VendiX, registra productos, gestiona ventas en vivo y haz crecer tu negocio.',
                     etiqueta: 'EMPRENDIMIENTO',
-                    etiquetaColor: const Color(0xFF2E7D32),
+                    etiquetaColor: AppTheme.greenOf(context),
                     icono: Icons.storefront_outlined,
-                    colorFondoIcono: const Color(0xFFE8F5E9),
-                    colorIcono: const Color(0xFF2E7D32),
+                    colorFondoIcono: AppTheme.greenSoft(context),
+                    colorIcono: AppTheme.greenOf(context),
                     botonTexto: 'Crear mi emprendimiento',
                     onTap: () => _mostrarModalEmprendedor(),
                   ),
@@ -357,67 +373,72 @@ class _ClientWelcomeHubScreenState extends State<ClientWelcomeHubScreen> {
   // ─── Widgets auxiliares del Hub Inteligente ───
 
   Widget _buildHeader(String usuarioId, String inicial, String nombreMostrar) {
-    return Row(
-      children: [
-        StreamBuilder<String?>(
-          stream: PerfilFotoService.fotoStream(usuarioId),
-          builder: (context, fotoSnap) {
-            final foto = fotoSnap.data;
-            if (foto != null && foto.isNotEmpty) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: AppTheme.cardDecoration(context, radius: 20),
+      child: Row(
+        children: [
+          StreamBuilder<String?>(
+            stream: PerfilFotoService.fotoStream(usuarioId),
+            builder: (context, fotoSnap) {
+              final foto = fotoSnap.data;
+              if (foto != null && foto.isNotEmpty) {
+                return CircleAvatar(
+                  radius: 23,
+                  backgroundColor: violeta,
+                  backgroundImage: NetworkImage(foto),
+                );
+              }
               return CircleAvatar(
-                radius: 24,
-                backgroundColor: violeta,
-                backgroundImage: NetworkImage(foto),
+                radius: 23,
+                backgroundColor: rosa,
+                child: Text(
+                  inicial,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 18,
+                  ),
+                ),
               );
-            }
-            return CircleAvatar(
-              radius: 24,
-              backgroundColor: rosa,
-              child: Text(
-                inicial,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 18,
-                ),
-              ),
-            );
-          },
-        ),
-        const SizedBox(width: 14),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'BIENVENIDO A VENDIX',
-                style: TextStyle(
-                  color: violeta,
-                  fontSize: 10,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 1.2,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                '${_saludo()}, $nombreMostrar',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 19,
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.dark,
-                ),
-              ),
-            ],
+            },
           ),
-        ),
-        IconButton(
-          tooltip: 'Cerrar sesión',
-          icon: const Icon(Icons.logout_rounded, color: Colors.grey),
-          onPressed: () => _confirmarCerrarSesion(context),
-        ),
-      ],
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'BIENVENIDO A VENDIX',
+                  style: TextStyle(
+                    color: AppTheme.accent(context),
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 1.2,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '${_saludo()}, $nombreMostrar',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    color: AppTheme.textPrimary(context),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const ThemeModeIconButton(),
+          IconButton(
+            tooltip: 'Cerrar sesión',
+            icon: Icon(Icons.logout_rounded, color: AppTheme.textMuted(context)),
+            onPressed: () => _confirmarCerrarSesion(context),
+          ),
+        ],
+      ),
     );
   }
 
@@ -511,83 +532,95 @@ class _ClientWelcomeHubScreenState extends State<ClientWelcomeHubScreen> {
     final nombre = tienda['nombreEmprendimiento']?.toString() ?? 'Tienda';
     final admin = tienda['adminNombre']?.toString() ?? '';
     final codigo = tienda['codigoLive']?.toString() ?? '';
+    final adminIdTienda =
+        (tienda['adminId'] ?? tienda['docId'] ?? '').toString().trim();
+    final clienteDocIdTienda = tienda['clienteDocId']?.toString().trim();
+    final uidActual = FirebaseAuth.instance.currentUser?.uid ?? '';
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFECE6F0)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: AppTheme.cardDecoration(context, radius: 20, elevated: true),
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
         child: InkWell(
           onTap: () => _activarTiendaYEntrar(tienda),
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(20),
           child: Padding(
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(16),
             child: Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.all(10),
+                  padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFDECEF),
-                    borderRadius: BorderRadius.circular(12),
+                    color: AppTheme.pinkSoft(context),
+                    borderRadius: BorderRadius.circular(14),
                   ),
-                  child: const Icon(Icons.storefront, color: Color(0xFFE91E63), size: 22),
+                  child: const Icon(
+                    Icons.storefront_rounded,
+                    color: Color(0xFFE91E63),
+                    size: 24,
+                  ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 14),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         nombre,
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 15,
+                          color: AppTheme.textPrimary(context),
+                        ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      if (admin.isNotEmpty)
+                      if (admin.isNotEmpty) ...[
+                        const SizedBox(height: 2),
                         Text(
-                          'Dueño: $admin',
-                          style: const TextStyle(fontSize: 11, color: Colors.grey),
-                        ),
-                      if (codigo.isNotEmpty)
-                        Container(
-                          margin: const EdgeInsets.only(top: 4),
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFF0E8FC),
-                            borderRadius: BorderRadius.circular(6),
+                          admin,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: AppTheme.textMuted(context),
                           ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                      if (uidActual.isNotEmpty && adminIdTienda.isNotEmpty)
+                        _SaldoTiendaBadge(
+                          adminId: adminIdTienda,
+                          clienteDocId: clienteDocIdTienda,
+                        )
+                      else if (codigo.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
                           child: Text(
                             'Código: $codigo',
-                            style: const TextStyle(color: violeta, fontSize: 10, fontWeight: FontWeight.bold),
+                            style: TextStyle(
+                              color: AppTheme.accent(context),
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
-                      _SaldoTiendaBadge(
-                        adminId: tienda['adminId']?.toString().trim() ?? '',
-                        clienteDocId: tienda['clienteDocId']?.toString().trim() ?? '',
-                      ),
                     ],
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.link_off, size: 20, color: Color(0xFF9E9E9E)),
+                  icon: Icon(
+                    Icons.link_off_rounded,
+                    size: 19,
+                    color: AppTheme.textMuted(context),
+                  ),
                   tooltip: 'Desvincularme',
                   onPressed: () => _desvincularTiendaDesdeHub(tienda),
                 ),
                 const SizedBox(width: 4),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                   decoration: BoxDecoration(
                     color: const Color(0xFFE91E63),
                     borderRadius: BorderRadius.circular(10),
@@ -712,18 +745,7 @@ class _ClientWelcomeHubScreenState extends State<ClientWelcomeHubScreen> {
 
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFECE6F0)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
+      decoration: AppTheme.cardDecoration(context, radius: 16, elevated: true),
       child: Material(
         color: Colors.transparent,
         borderRadius: BorderRadius.circular(16),
@@ -737,10 +759,10 @@ class _ClientWelcomeHubScreenState extends State<ClientWelcomeHubScreen> {
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF0E9FC),
+                    color: AppTheme.accentSoft(context),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(Icons.badge_outlined, color: violeta, size: 22),
+                  child: Icon(Icons.badge_outlined, color: AppTheme.accent(context), size: 22),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -968,18 +990,7 @@ class _HubCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppTheme.border),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
+      decoration: AppTheme.cardDecoration(context, radius: 20, elevated: true),
       child: Material(
         color: Colors.transparent,
         borderRadius: BorderRadius.circular(20),
@@ -1012,7 +1023,7 @@ class _HubCard extends StatelessWidget {
                               vertical: 3,
                             ),
                             decoration: BoxDecoration(
-                              color: etiquetaColor.withValues(alpha: 0.1),
+                              color: etiquetaColor.withValues(alpha: 0.14),
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Text(
@@ -1028,28 +1039,28 @@ class _HubCard extends StatelessWidget {
                           const SizedBox(height: 4),
                           Text(
                             titulo,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.bold,
-                              color: AppTheme.dark,
+                              color: AppTheme.textPrimary(context),
                             ),
                           ),
                         ],
                       ),
                     ),
-                    const Icon(
+                    Icon(
                       Icons.arrow_forward_ios_rounded,
                       size: 16,
-                      color: AppTheme.muted,
+                      color: AppTheme.textMuted(context),
                     ),
                   ],
                 ),
                 const SizedBox(height: 12),
                 Text(
                   subtitulo,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
-                    color: AppTheme.muted,
+                    color: AppTheme.textMuted(context),
                     height: 1.35,
                   ),
                 ),
@@ -1116,12 +1127,12 @@ class _MisSolicitudesSection extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'Tus Solicitudes de Empleo',
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.bold,
-                color: AppTheme.dark,
+                color: AppTheme.textPrimary(context),
               ),
             ),
             const SizedBox(height: 10),
@@ -1132,33 +1143,38 @@ class _MisSolicitudesSection extends StatelessWidget {
                 margin: const EdgeInsets.only(bottom: 12),
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE8F8F5),
+                  color: AppTheme.greenSoft(context),
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0xFFA3E4D7)),
+                  border: Border.all(
+                    color: AppTheme.greenOf(context).withValues(alpha: 0.35),
+                  ),
                 ),
                 child: Row(
                   children: [
-                    const CircleAvatar(
-                      backgroundColor: Color(0xFF27AE60),
+                    CircleAvatar(
+                      backgroundColor: AppTheme.greenOf(context),
                       radius: 18,
-                      child: Icon(Icons.check, color: Colors.white, size: 20),
+                      child: const Icon(Icons.check, color: Colors.white, size: 20),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
+                          Text(
                             '¡Has sido contratado!',
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.bold,
-                              color: Color(0xFF1E8449),
+                              color: AppTheme.greenOf(context),
                             ),
                           ),
                           Text(
                             'Tienes ${aprobados.length} empleo(s) activo(s) como secretario.',
-                            style: const TextStyle(fontSize: 11, color: Color(0xFF145A32)),
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: AppTheme.textPrimary(context),
+                            ),
                           ),
                         ],
                       ),
@@ -1197,17 +1213,13 @@ class _MisSolicitudesSection extends StatelessWidget {
               return Container(
                 margin: const EdgeInsets.only(bottom: 8),
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: AppTheme.border),
-                ),
+                decoration: AppTheme.cardDecoration(context, radius: 14),
                 child: Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.schedule_rounded,
                       size: 18,
-                      color: Color(0xFFE67E22),
+                      color: AppTheme.orangeOf(context),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -1216,15 +1228,18 @@ class _MisSolicitudesSection extends StatelessWidget {
                         children: [
                           Text(
                             tienda,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
-                              color: AppTheme.dark,
+                              color: AppTheme.textPrimary(context),
                             ),
                           ),
-                          const Text(
+                          Text(
                             'Solicitud en revisión por el emprendedor',
-                            style: TextStyle(fontSize: 10, color: AppTheme.muted),
+                            style: TextStyle(
+                              fontSize: 10,
+                              color: AppTheme.textMuted(context),
+                            ),
                           ),
                         ],
                       ),
@@ -1235,15 +1250,15 @@ class _MisSolicitudesSection extends StatelessWidget {
                         vertical: 3,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFFF3E0),
+                        color: AppTheme.orangeSoft(context),
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: const Text(
+                      child: Text(
                         'En Pendiente',
                         style: TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFFE67E22),
+                          color: AppTheme.orangeOf(context),
                         ),
                       ),
                     ),
@@ -1304,6 +1319,9 @@ class _MiSolicitudEmprendimientoSection extends StatelessWidget {
             .toString()
             .trim();
         final motivo = data['motivo_rechazo']?.toString().trim() ?? '';
+        final motivoBloqueo = data['motivo_bloqueo']?.toString().trim() ?? '';
+        final motivoCancelacion =
+            data['motivo_cancelacion']?.toString().trim() ?? '';
 
         Color bg;
         Color border;
@@ -1313,54 +1331,53 @@ class _MiSolicitudEmprendimientoSection extends StatelessWidget {
         String descripcion;
 
         if (estado == 'aprobado') {
-          bg = const Color(0xFFF1F9F2);
-          border = const Color(0xFFC8E6C9);
-          accent = const Color(0xFF2E7D32);
+          bg = AppTheme.greenSoft(context);
+          border = AppTheme.greenOf(context).withValues(alpha: 0.35);
+          accent = AppTheme.greenOf(context);
           icono = Icons.verified_rounded;
           titulo = '¡Tu emprendimiento fue aprobado! ($nombreNegocio)';
           descripcion =
-              'Ya puedes usar todas las funciones de VendiX en tu panel de emprendedor.';
+              'Ya puedes usar todas las funciones de VendiX en tu panel de Emprendedor.';
         } else if (estado == 'bloqueado') {
-          final motivoBloqueo =
-              data['motivo_bloqueo']?.toString().trim() ?? '';
-          bg = const Color(0xFFFDECEA);
-          border = const Color(0xFFF5C6CB);
-          accent = const Color(0xFFB71C1C);
+          bg = AppTheme.redSoft(context);
+          border = AppTheme.redOf(context).withValues(alpha: 0.35);
+          accent = AppTheme.redOf(context);
           icono = Icons.block_rounded;
-          titulo = 'Emprendimiento bloqueado ($nombreNegocio)';
+          titulo = 'Tu emprendimiento está bloqueado ($nombreNegocio)';
           descripcion = motivoBloqueo.isNotEmpty
-              ? 'Motivo: $motivoBloqueo'
-              : 'Tu emprendimiento fue suspendido temporalmente por el Administrador. Sigues conservando tu acceso como Cliente.';
+              ? 'Motivo: $motivoBloqueo. Conservas tu acceso como Cliente.'
+              : 'Tu emprendimiento fue suspendido temporalmente por el Administrador. Conservas tu acceso como Cliente.';
         } else if (estado == 'cancelado') {
-          bg = const Color(0xFFF5F6F8);
-          border = const Color(0xFFD9DEE5);
-          accent = const Color(0xFF546E7A);
-          icono = Icons.do_not_disturb_on_outlined;
+          bg = AppTheme.surface(context);
+          border = AppTheme.borderOf(context);
+          accent = AppTheme.textMuted(context);
+          icono = Icons.cancel_schedule_send_rounded;
           titulo = 'Solicitud cancelada ($nombreNegocio)';
-          descripcion =
-              'Cancelaste la espera de este emprendimiento. Puedes enviar una nueva solicitud cuando lo desees.';
+          descripcion = motivoCancelacion.isNotEmpty
+              ? 'Cancelaste tu espera ($motivoCancelacion). Puedes enviar una nueva solicitud cuando desees.'
+              : 'Cancelaste tu espera. Conservas tu cuenta de Cliente y puedes solicitar de nuevo cuando desees.';
         } else if (estado == 'requiere_actualizacion') {
-          bg = const Color(0xFFFFF8E1);
-          border = const Color(0xFFFFCC80);
-          accent = const Color(0xFFE65100);
+          bg = AppTheme.amberSoft(context);
+          border = AppTheme.amberBorder(context);
+          accent = AppTheme.orangeOf(context);
           icono = Icons.edit_document;
           titulo = 'Actualiza tus datos para aprobar tu cuenta';
           descripcion = motivo.isNotEmpty
               ? 'Motivo: $motivo'
               : 'El Administrador solicitó corregir algunos datos o fotos de tu cédula.';
         } else if (estado == 'rechazado') {
-          bg = const Color(0xFFFFF5F5);
-          border = const Color(0xFFFFCDD2);
-          accent = const Color(0xFFC62828);
+          bg = AppTheme.redSoft(context);
+          border = AppTheme.redOf(context).withValues(alpha: 0.35);
+          accent = AppTheme.redOf(context);
           icono = Icons.error_outline_rounded;
           titulo = 'Tu solicitud fue rechazada ($nombreNegocio)';
           descripcion = motivo.isNotEmpty
               ? 'Motivo: $motivo'
               : 'Tu solicitud no cumplió los criterios de validación.';
         } else {
-          bg = const Color(0xFFF7F4FC);
-          border = const Color(0xFFD8CCF0);
-          accent = const Color(0xFF6C4AB6);
+          bg = AppTheme.accentSoft(context);
+          border = AppTheme.accent(context).withValues(alpha: 0.3);
+          accent = AppTheme.accent(context);
           icono = Icons.hourglass_top_rounded;
           titulo = 'Estamos revisando tus documentos ($nombreNegocio)';
           descripcion =
@@ -1397,9 +1414,9 @@ class _MiSolicitudEmprendimientoSection extends StatelessWidget {
                         const SizedBox(height: 4),
                         Text(
                           descripcion,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12.5,
-                            color: Color(0xFF423A4F),
+                            color: AppTheme.textPrimary(context),
                             height: 1.35,
                           ),
                         ),
@@ -1460,36 +1477,38 @@ class _MiSolicitudEmprendimientoSection extends StatelessWidget {
                 const SizedBox(height: 8),
                 OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.red,
-                    side: const BorderSide(color: Colors.red),
+                    foregroundColor: const Color(0xFFC62828),
+                    side: const BorderSide(color: Color(0xFFC62828)),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  onPressed: () => _cancelarEsperaDesdeHub(
+                  onPressed: () =>
+                      EntrepreneurStatusScreen.mostrarDialogoCancelarEspera(
                     context,
                     adminDocId: doc.id,
                     nombreNegocio: nombreNegocio,
                   ),
-                  icon: const Icon(Icons.close_rounded, size: 18),
+                  icon: const Icon(Icons.cancel_schedule_send_rounded, size: 17),
                   label: const Text('Cancelar espera'),
                 ),
               ] else if (estado == 'pendiente') ...[
                 const SizedBox(height: 10),
                 OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.red,
-                    side: const BorderSide(color: Colors.red),
+                    foregroundColor: const Color(0xFFC62828),
+                    side: const BorderSide(color: Color(0xFFC62828)),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  onPressed: () => _cancelarEsperaDesdeHub(
+                  onPressed: () =>
+                      EntrepreneurStatusScreen.mostrarDialogoCancelarEspera(
                     context,
                     adminDocId: doc.id,
                     nombreNegocio: nombreNegocio,
                   ),
-                  icon: const Icon(Icons.close_rounded, size: 18),
+                  icon: const Icon(Icons.cancel_schedule_send_rounded, size: 17),
                   label: const Text('Cancelar espera'),
                 ),
               ] else if (estado == 'rechazado' || estado == 'cancelado') ...[
@@ -1538,86 +1557,11 @@ class _MiSolicitudEmprendimientoSection extends StatelessWidget {
   }
 }
 
-Future<void> _cancelarEsperaDesdeHub(
-  BuildContext context, {
-  required String adminDocId,
-  required String nombreNegocio,
-}) async {
-  final motivoCtrl = TextEditingController();
-  final confirmar = await showDialog<bool>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      title: const Text(
-        'Cancelar espera',
-        style: TextStyle(fontWeight: FontWeight.bold),
-      ),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            '¿Deseas cancelar la solicitud de "$nombreNegocio"? Conservarás tu acceso normal como Cliente y podrás volver a postularte cuando quieras.',
-            style: const TextStyle(fontSize: 13, height: 1.35),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: motivoCtrl,
-            maxLines: 2,
-            decoration: InputDecoration(
-              labelText: 'Motivo de cancelación (opcional)',
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-          ),
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(ctx, false),
-          child: const Text('Volver'),
-        ),
-        FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: Colors.red),
-          onPressed: () => Navigator.pop(ctx, true),
-          child: const Text('Confirmar cancelación'),
-        ),
-      ],
-    ),
-  );
-  final motivo = motivoCtrl.text.trim();
-  motivoCtrl.dispose();
-  if (confirmar != true || !context.mounted) return;
-
-  try {
-    await SupportService.cancelarSolicitudEmprendimiento(
-      adminDocId: adminDocId,
-      motivo: motivo,
-    );
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Solicitud cancelada. Sigues operando como Cliente.'),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
-  } catch (e) {
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('No se pudo cancelar: $e'),
-          backgroundColor: Colors.red,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-    }
-  }
-}
-
+/// Badge reactivo que calcula el saldo pendiente estricto para una tienda
+/// específica usando ClientService.compras y ClientService.pagos con adminId.
 class _SaldoTiendaBadge extends StatelessWidget {
   final String adminId;
-  final String clienteDocId;
+  final String? clienteDocId;
 
   const _SaldoTiendaBadge({
     required this.adminId,
@@ -1626,60 +1570,53 @@ class _SaldoTiendaBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
-    if (uid.isEmpty || adminId.isEmpty) return const SizedBox.shrink();
+    final docId = (clienteDocId ?? '').trim();
+    if (docId.isEmpty) return const SizedBox.shrink();
 
-    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-      stream: FirebaseFirestore.instance
-          .collection('clientes')
-          .where('uid', isEqualTo: uid)
-          .snapshots(),
-      builder: (context, cliSnap) {
-        final docs = cliSnap.data?.docs ?? [];
-        String docId = clienteDocId;
-        for (final d in docs) {
-          if (ClientService.clientePerteneceATienda(d.data(), adminId)) {
-            docId = d.id;
-            break;
-          }
-        }
-        if (docId.isEmpty) return const SizedBox.shrink();
-
+    return StreamBuilder<List<Map<String, dynamic>>>(
+      stream: ClientService.compras(docId, adminId: adminId),
+      builder: (context, comprasSnap) {
         return StreamBuilder<List<Map<String, dynamic>>>(
-          stream: ClientService.compras(docId, adminId: adminId),
-          builder: (context, comprasSnap) {
-            return StreamBuilder<List<Map<String, dynamic>>>(
-              stream: ClientService.pagos(docId, adminId: adminId),
-              builder: (context, pagosSnap) {
-                final compras = comprasSnap.data ?? [];
-                final pagos = pagosSnap.data ?? [];
-                final totalC = compras.fold<double>(0.0, (s, c) {
-                  final sub = c['subtotal'] is num
-                      ? ClientService.numero(c['subtotal'])
-                      : ClientService.numero(c['precioUnitario']) *
-                            ClientService.numero(c['cantidad']);
-                  return s + sub;
-                });
-                final totalP = pagos.fold<double>(
-                  0.0,
-                  (s, p) => s + ClientService.numero(p['monto']),
-                );
-                final saldo = (totalC - totalP).clamp(0.0, double.infinity);
+          stream: ClientService.pagos(docId, adminId: adminId),
+          builder: (context, pagosSnap) {
+            final compras = comprasSnap.data ?? const [];
+            final pagos = pagosSnap.data ?? const [];
 
-                return Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Text(
-                    'Saldo: \$${saldo.toStringAsFixed(2)}',
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w700,
-                      color: saldo > 0
-                          ? const Color(0xFFD65C3B)
-                          : const Color(0xFF15956B),
-                    ),
-                  ),
-                );
-              },
+            double totalComprado = 0;
+            for (final c in compras) {
+              totalComprado +=
+                  ((c['total'] ?? c['subtotal'] ?? 0) as num).toDouble();
+            }
+
+            double totalPagado = 0;
+            for (final p in pagos) {
+              totalPagado += ((p['monto'] ?? 0) as num).toDouble();
+            }
+
+            final saldo = (totalComprado - totalPagado).clamp(0.0, double.infinity);
+            final tieneSaldo = saldo > 0.009;
+
+            return Container(
+              margin: const EdgeInsets.only(top: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: tieneSaldo
+                    ? AppTheme.orangeSoft(context)
+                    : AppTheme.greenSoft(context),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                tieneSaldo
+                    ? 'Saldo: \$${saldo.toStringAsFixed(2)}'
+                    : 'Al día',
+                style: TextStyle(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w700,
+                  color: tieneSaldo
+                      ? AppTheme.orangeOf(context)
+                      : AppTheme.greenOf(context),
+                ),
+              ),
             );
           },
         );

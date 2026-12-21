@@ -93,7 +93,7 @@ class _SendWeeklyReportDialogState extends State<SendWeeklyReportDialog> {
       Navigator.of(context).pop();
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Reporte enviado correctamente a Soporte Técnico'),
+          content: Text('Reporte enviado correctamente al Administrador'),
           backgroundColor: AppTheme.green,
           behavior: SnackBarBehavior.floating,
           duration: Duration(seconds: 4),
@@ -137,10 +137,10 @@ class _SendWeeklyReportDialogState extends State<SendWeeklyReportDialog> {
             const SizedBox(height: 4),
             Text(
               valor,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
-                color: AppTheme.dark,
+                color: AppTheme.textPrimary(context),
               ),
             ),
           ],
@@ -161,9 +161,9 @@ class _SendWeeklyReportDialogState extends State<SendWeeklyReportDialog> {
         top: 14,
         bottom: MediaQuery.of(context).viewInsets.bottom + 20,
       ),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      decoration: BoxDecoration(
+        color: AppTheme.surface(context),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
       ),
       child: FutureBuilder<ResumenReporteSemanal>(
         future: _resumenFuture,
@@ -212,7 +212,7 @@ class _SendWeeklyReportDialogState extends State<SendWeeklyReportDialog> {
                     width: 42,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: Colors.grey.shade300,
+                      color: AppTheme.borderOf(context),
                       borderRadius: BorderRadius.circular(4),
                     ),
                   ),
@@ -223,12 +223,12 @@ class _SendWeeklyReportDialogState extends State<SendWeeklyReportDialog> {
                     Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF0E9FC),
+                        color: AppTheme.accentSoft(context),
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.assignment_turned_in_outlined,
-                        color: AppTheme.violet,
+                        color: AppTheme.accent(context),
                         size: 22,
                       ),
                     ),
@@ -237,19 +237,19 @@ class _SendWeeklyReportDialogState extends State<SendWeeklyReportDialog> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
+                          Text(
                             'Reporte Semanal a Soporte',
                             style: TextStyle(
                               fontSize: 17,
                               fontWeight: FontWeight.bold,
-                              color: AppTheme.dark,
+                              color: AppTheme.textPrimary(context),
                             ),
                           ),
                           Text(
                             'Periodo: ${_fmtFecha(resumen.fechaInicio)} → ${_fmtFecha(resumen.fechaFin)}',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
-                              color: AppTheme.muted,
+                              color: AppTheme.textMuted(context),
                             ),
                           ),
                         ],
@@ -258,7 +258,7 @@ class _SendWeeklyReportDialogState extends State<SendWeeklyReportDialog> {
                     IconButton(
                       onPressed: () => Navigator.pop(context),
                       icon: const Icon(Icons.close_rounded),
-                      color: AppTheme.muted,
+                      color: AppTheme.textMuted(context),
                     ),
                   ],
                 ),
@@ -301,10 +301,10 @@ class _SendWeeklyReportDialogState extends State<SendWeeklyReportDialog> {
                 // Listado resumido de ventas
                 Text(
                   'Ventas del periodo (${resumen.ventasResumen.length})',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.bold,
-                    color: AppTheme.dark,
+                    color: AppTheme.textPrimary(context),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -312,28 +312,33 @@ class _SendWeeklyReportDialogState extends State<SendWeeklyReportDialog> {
                   Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFAF8FC),
+                      color: AppTheme.surfaceAlt(context),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppTheme.border),
+                      border: Border.all(color: AppTheme.borderOf(context)),
                     ),
-                    child: const Text(
+                    child: Text(
                       'No se registraron ventas en este periodo. Igual puedes enviar el reporte para mantener al día tu seguimiento semanal.',
-                      style: TextStyle(fontSize: 12, color: AppTheme.muted),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AppTheme.textMuted(context),
+                      ),
                     ),
                   )
                 else
                   Container(
                     constraints: const BoxConstraints(maxHeight: 160),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFAF8FC),
+                      color: AppTheme.surfaceAlt(context),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppTheme.border),
+                      border: Border.all(color: AppTheme.borderOf(context)),
                     ),
                     child: ListView.separated(
                       shrinkWrap: true,
                       itemCount: resumen.ventasResumen.length,
-                      separatorBuilder: (_, _) =>
-                          const Divider(height: 1, color: AppTheme.border),
+                      separatorBuilder: (_, _) => Divider(
+                        height: 1,
+                        color: AppTheme.borderOf(context),
+                      ),
                       itemBuilder: (_, i) {
                         final v = resumen.ventasResumen[i];
                         final ts = v['fecha'];
@@ -359,9 +364,9 @@ class _SendWeeklyReportDialogState extends State<SendWeeklyReportDialog> {
                           ),
                           trailing: Text(
                             '\$${(v['subtotal'] as num).toDouble().toStringAsFixed(2)}',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontWeight: FontWeight.bold,
-                              color: AppTheme.violet,
+                              color: AppTheme.accent(context),
                               fontSize: 12.5,
                             ),
                           ),
@@ -371,12 +376,12 @@ class _SendWeeklyReportDialogState extends State<SendWeeklyReportDialog> {
                   ),
 
                 const SizedBox(height: 14),
-                const Text(
+                Text(
                   'Notas o comentarios para Soporte (opcional)',
                   style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w600,
-                    color: AppTheme.dark,
+                    color: AppTheme.textPrimary(context),
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -387,10 +392,10 @@ class _SendWeeklyReportDialogState extends State<SendWeeklyReportDialog> {
                   decoration: InputDecoration(
                     hintText: 'Ej. Semana con 2 transmisiones en vivo...',
                     filled: true,
-                    fillColor: const Color(0xFFFAF8FC),
+                    fillColor: AppTheme.surfaceAlt(context),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: AppTheme.border),
+                      borderSide: BorderSide(color: AppTheme.borderOf(context)),
                     ),
                   ),
                 ),

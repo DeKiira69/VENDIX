@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../client/client_welcome_hub_screen.dart';
 import '../../services/google_auth_service.dart';
 import '../../services/id_service.dart';
+import '../../theme/app_theme.dart';
 
 class RegisterClientScreen extends StatefulWidget {
   const RegisterClientScreen({super.key});
@@ -405,11 +406,11 @@ class _RegisterClientScreenState extends State<RegisterClientScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFFAF8FC),
+      backgroundColor: AppTheme.bg(context),
       appBar: AppBar(
         title: const Text('Crear cuenta'),
-        foregroundColor: violeta,
-        backgroundColor: const Color(0xFFFAF8FC),
+        foregroundColor: AppTheme.accent(context),
+        backgroundColor: AppTheme.bg(context),
       ),
       body: SafeArea(
         child: Center(
@@ -421,18 +422,7 @@ class _RegisterClientScreenState extends State<RegisterClientScreen> {
                 key: _formKey,
                 child: Container(
                   padding: const EdgeInsets.all(22),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(23),
-                    border: Border.all(color: const Color(0xFFECE6F2)),
-                    boxShadow: [
-                      BoxShadow(
-                        color: violeta.withValues(alpha: 0.08),
-                        blurRadius: 22,
-                        offset: const Offset(0, 8),
-                      ),
-                    ],
-                  ),
+                  decoration: AppTheme.cardDecoration(context, radius: 23),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -451,20 +441,23 @@ class _RegisterClientScreenState extends State<RegisterClientScreen> {
                         ),
                       ),
                       const SizedBox(height: 18),
-                      const Text(
+                      Text(
                         'Únete a Vendix',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 25,
                           fontWeight: FontWeight.w800,
-                          color: Color(0xFF241B35),
+                          color: AppTheme.textPrimary(context),
                         ),
                       ),
                       const SizedBox(height: 7),
-                      const Text(
+                      Text(
                         'Crea tu cuenta para comprar, postularte o emprender en Vendix.',
                         textAlign: TextAlign.center,
-                        style: TextStyle(color: Color(0xFF81798D), height: 1.5),
+                        style: TextStyle(
+                          color: AppTheme.textMuted(context),
+                          height: 1.5,
+                        ),
                       ),
                       const SizedBox(height: 25),
 
@@ -577,9 +570,12 @@ class _RegisterClientScreenState extends State<RegisterClientScreen> {
                         validator: _validarContrasena,
                       ),
                       const SizedBox(height: 5),
-                      const Text(
+                      Text(
                         'Debe contener mínimo 6 caracteres, letras/números y al menos un carácter especial (@, #, \$, *, !).',
-                        style: TextStyle(fontSize: 11, color: Colors.black54),
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: AppTheme.textMuted(context),
+                        ),
                       ),
                       const SizedBox(height: 16),
 
@@ -655,10 +651,10 @@ class _RegisterClientScreenState extends State<RegisterClientScreen> {
                         child: OutlinedButton(
                           onPressed: _cargando ? null : _registrarConGoogle,
                           style: OutlinedButton.styleFrom(
-                            backgroundColor: Colors.white,
-                            foregroundColor: const Color(0xFF241B35),
-                            side: const BorderSide(
-                              color: Color(0xFFECE6F2),
+                            backgroundColor: AppTheme.surface(context),
+                            foregroundColor: AppTheme.textPrimary(context),
+                            side: BorderSide(
+                              color: AppTheme.borderOf(context),
                               width: 1.5,
                             ),
                             shape: RoundedRectangleBorder(
@@ -708,20 +704,20 @@ class _RegisterClientScreenState extends State<RegisterClientScreen> {
   InputDecoration _decoracion(String texto, IconData icono) {
     return InputDecoration(
       hintText: texto,
-      prefixIcon: Icon(icono, color: violeta),
+      prefixIcon: Icon(icono, color: AppTheme.accent(context)),
       filled: true,
-      fillColor: const Color(0xFFFAF8FC),
+      fillColor: AppTheme.surfaceAlt(context),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(13),
-        borderSide: const BorderSide(color: Color(0xFFECE6F2)),
+        borderSide: BorderSide(color: AppTheme.borderOf(context)),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(13),
-        borderSide: const BorderSide(color: Color(0xFFECE6F2)),
+        borderSide: BorderSide(color: AppTheme.borderOf(context)),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(13),
-        borderSide: const BorderSide(color: violeta, width: 1.5),
+        borderSide: BorderSide(color: AppTheme.accent(context), width: 1.5),
       ),
     );
   }

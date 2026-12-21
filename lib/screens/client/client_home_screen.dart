@@ -6,7 +6,9 @@ import 'package:firebase_auth/firebase_auth.dart';
 
 import '../../services/client_service.dart';
 import '../../services/perfil_foto_service.dart';
+import '../../theme/app_theme.dart';
 import '../../widgets/store_location_map.dart';
+import '../../widgets/theme_toggle_widget.dart';
 
 class ClientHomeScreen extends StatelessWidget {
   const ClientHomeScreen({super.key});
@@ -41,9 +43,9 @@ class ClientHomeScreen extends StatelessWidget {
       builder: (context) => Container(
         height: MediaQuery.of(context).size.height * 0.72,
         padding: const EdgeInsets.fromLTRB(18, 16, 18, 24),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        decoration: BoxDecoration(
+          color: AppTheme.surface(context),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -53,7 +55,7 @@ class ClientHomeScreen extends StatelessWidget {
                 width: 42,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: Colors.black26,
+                  color: AppTheme.borderOf(context),
                   borderRadius: BorderRadius.circular(4),
                 ),
               ),
@@ -61,15 +63,15 @@ class ClientHomeScreen extends StatelessWidget {
             const SizedBox(height: 18),
             Text(
               nombre.isEmpty ? 'Ubicación de la tienda' : nombre,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
-                color: oscuro,
+                color: AppTheme.textPrimary(context),
               ),
             ),
             if (direccion.isNotEmpty) ...[
               const SizedBox(height: 4),
-              Text(direccion, style: const TextStyle(color: Colors.black54)),
+              Text(direccion, style: TextStyle(color: AppTheme.textMuted(context))),
             ],
             const SizedBox(height: 16),
             Expanded(
@@ -87,8 +89,10 @@ class ClientHomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SafeArea(
-      child: StreamBuilder<Map<String, dynamic>?>(
-        stream: ClientService.clienteActual(),
+      child: ValueListenableBuilder<int>(
+        valueListenable: ClientService.sessionVersion,
+        builder: (context, _, _) => StreamBuilder<Map<String, dynamic>?>(
+          stream: ClientService.clienteActual(),
         builder: (context, clienteSnapshot) {
           if (clienteSnapshot.hasError) {
             return const Center(child: Text('No se pudo cargar tu perfil.'));
@@ -114,10 +118,10 @@ class ClientHomeScreen extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
+                          Text(
                             'QUÉ GUSTO VERTE',
                             style: TextStyle(
-                              color: violeta,
+                              color: AppTheme.accent(context),
                               fontSize: 10,
                               letterSpacing: 1.2,
                               fontWeight: FontWeight.bold,
@@ -126,8 +130,8 @@ class ClientHomeScreen extends StatelessWidget {
                           const SizedBox(height: 4),
                           Text(
                             'Hola, $saludoAuth',
-                            style: const TextStyle(
-                              color: oscuro,
+                            style: TextStyle(
+                              color: AppTheme.textPrimary(context),
                               fontSize: 22,
                               fontWeight: FontWeight.bold,
                             ),
@@ -231,6 +235,7 @@ class ClientHomeScreen extends StatelessWidget {
             nombres: nombres,
           );
         },
+        ),
       ),
     );
   }
@@ -305,224 +310,250 @@ class ClientHomeScreen extends StatelessWidget {
             final ultimaCompra = compras.isEmpty ? null : compras.first;
 
             return ListView(
-              padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
+              padding: const EdgeInsets.only(bottom: 96),
               children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'QUÉ GUSTO VERTE',
-                            style: TextStyle(
-                              color: violeta,
-                              fontSize: 10,
-                              letterSpacing: 1.2,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'Hola, $saludo',
-                            style: const TextStyle(
-                              color: oscuro,
-                              fontSize: 22,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ),
+                // Cabecera minimalista curva con gradiente VendiX
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 44),
+                  decoration: BoxDecoration(
+                    gradient: AppTheme.brandGradient(context),
+                    borderRadius: const BorderRadius.vertical(
+                      bottom: Radius.circular(32),
                     ),
-                    StreamBuilder<String?>(
-                      stream: PerfilFotoService.fotoStream(
-                        FirebaseAuth.instance.currentUser?.uid,
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'QUÉ GUSTO VERTE',
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.8),
+                                fontSize: 10,
+                                letterSpacing: 1.3,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Hola, $saludo',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 23,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.3,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                      builder: (context, fotoSnapshot) {
-                        final fotoData =
-                            fotoSnapshot.data ??
-                            cliente['fotoBase64']?.toString() ??
-                            cliente['fotoUrl']?.toString();
+                      const ThemeModeIconButton(onBrandSurface: true),
+                      const SizedBox(width: 8),
+                      StreamBuilder<String?>(
+                        stream: PerfilFotoService.fotoStream(
+                          FirebaseAuth.instance.currentUser?.uid,
+                        ),
+                        builder: (context, fotoSnapshot) {
+                          final fotoData =
+                              fotoSnapshot.data ??
+                              cliente['fotoBase64']?.toString() ??
+                              cliente['fotoUrl']?.toString();
 
-                        if (fotoData != null && fotoData.isNotEmpty) {
                           ImageProvider? imageProvider;
-                          if (fotoData.startsWith('http://') ||
-                              fotoData.startsWith('https://')) {
-                            imageProvider = NetworkImage(fotoData);
-                          } else {
-                            try {
-                              final cleanBase64 = fotoData.contains(',')
-                                  ? fotoData.split(',').last
-                                  : fotoData;
-                              imageProvider = MemoryImage(
-                                base64Decode(cleanBase64),
-                              );
-                            } catch (_) {
-                              imageProvider = null;
+                          if (fotoData != null && fotoData.isNotEmpty) {
+                            if (fotoData.startsWith('http://') ||
+                                fotoData.startsWith('https://')) {
+                              imageProvider = NetworkImage(fotoData);
+                            } else {
+                              try {
+                                final cleanBase64 = fotoData.contains(',')
+                                    ? fotoData.split(',').last
+                                    : fotoData;
+                                imageProvider = MemoryImage(
+                                  base64Decode(cleanBase64),
+                                );
+                              } catch (_) {
+                                imageProvider = null;
+                              }
                             }
                           }
 
-                          return CircleAvatar(
-                            radius: 22,
-                            backgroundColor: rosa,
-                            backgroundImage: imageProvider,
-                            child: imageProvider == null
-                                ? Text(
-                                    nombres
-                                        .map(
-                                          (n) => n.isNotEmpty ? n[0] : '',
-                                        )
-                                        .take(2)
-                                        .join()
-                                        .toUpperCase(),
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  )
-                                : null,
-                          );
-                        }
-
-                        return CircleAvatar(
-                          radius: 22,
-                          backgroundColor: rosa,
-                          child: Text(
-                            nombres
-                                .map((n) => n.isNotEmpty ? n[0] : '')
-                                .take(2)
-                                .join()
-                                .toUpperCase(),
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ],
-                ),
-                if (adminId.isNotEmpty) ...[
-                  const SizedBox(height: 14),
-                  FutureBuilder<DocumentSnapshot>(
-                    future: FirebaseFirestore.instance
-                        .collection('emprendedores')
-                        .doc(adminId)
-                        .get(),
-                    builder: (context, snapAdmin) {
-                      final dataAdmin =
-                          snapAdmin.data?.data() as Map<String, dynamic>?;
-                      final nombreAdmin =
-                          dataAdmin?['nombre']?.toString() ??
-                          dataAdmin?['negocio']?.toString() ??
-                          'Emprendimiento Oficial';
-                      final telefonoAdmin =
-                          dataAdmin?['telefono']?.toString() ?? '';
-
-                      return Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 12,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: const Color(0xFFE5DCF5),
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: violeta.withValues(alpha: 0.04),
-                              blurRadius: 10,
-                              offset: const Offset(0, 3),
-                            ),
-                          ],
-                        ),
-                        child: Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(9),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFF1EAFE),
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: const Icon(
-                                Icons.storefront_rounded,
-                                color: violeta,
-                                size: 22,
+                          return Container(
+                            padding: const EdgeInsets.all(2.5),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.45),
+                                width: 1.5,
                               ),
                             ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Text(
-                                    'TIENDA / EMPRENDEDOR',
-                                    style: TextStyle(
-                                      fontSize: 9,
-                                      fontWeight: FontWeight.bold,
-                                      color: violeta,
-                                      letterSpacing: 0.8,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    nombreAdmin,
-                                    style: const TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.bold,
-                                      color: oscuro,
-                                    ),
-                                  ),
-                                  if (telefonoAdmin.isNotEmpty) ...[
-                                    const SizedBox(height: 1),
-                                    Text(
-                                      'Contacto: $telefonoAdmin',
+                            child: CircleAvatar(
+                              radius: 21,
+                              backgroundColor:
+                                  Colors.white.withValues(alpha: 0.22),
+                              backgroundImage: imageProvider,
+                              child: imageProvider == null
+                                  ? Text(
+                                      nombres
+                                          .map(
+                                            (n) => n.isNotEmpty ? n[0] : '',
+                                          )
+                                          .take(2)
+                                          .join()
+                                          .toUpperCase(),
                                       style: const TextStyle(
-                                        fontSize: 11,
-                                        color: Colors.black54,
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    )
+                                  : null,
+                            ),
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+
+                Transform.translate(
+                  offset: const Offset(0, -26),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 18),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _ResumenFinancieroCliente(
+                          saldo: saldo,
+                          prendas: prendas,
+                          cargando: cargandoFinanzas,
+                          totalComprado: totalComprado,
+                          totalPagado: totalPagado,
+                        ),
+                        const SizedBox(height: 16),
+
+                        if (adminId.isNotEmpty) ...[
+                          FutureBuilder<DocumentSnapshot>(
+                            future: FirebaseFirestore.instance
+                                .collection('emprendedores')
+                                .doc(adminId)
+                                .get(),
+                            builder: (context, snapAdmin) {
+                              final dataAdmin =
+                                  snapAdmin.data?.data() as Map<String, dynamic>?;
+                              final nombreAdmin =
+                                  dataAdmin?['nombre']?.toString() ??
+                                  dataAdmin?['negocio']?.toString() ??
+                                  'Emprendimiento Oficial';
+                              final telefonoAdmin =
+                                  dataAdmin?['telefono']?.toString() ?? '';
+
+                              return Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 14,
+                                ),
+                                decoration: AppTheme.cardDecoration(
+                                  context,
+                                  radius: 20,
+                                  elevated: true,
+                                ),
+                                child: Row(
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.all(10),
+                                      decoration: BoxDecoration(
+                                        color: AppTheme.accentSoft(context),
+                                        borderRadius: BorderRadius.circular(14),
+                                      ),
+                                      child: Icon(
+                                        Icons.storefront_rounded,
+                                        color: AppTheme.accent(context),
+                                        size: 22,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 14),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            'TIENDA CONECTADA',
+                                            style: TextStyle(
+                                              fontSize: 9.5,
+                                              fontWeight: FontWeight.bold,
+                                              color: AppTheme.accent(context),
+                                              letterSpacing: 0.9,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 3),
+                                          Text(
+                                            nombreAdmin,
+                                            style: TextStyle(
+                                              fontSize: 15,
+                                              fontWeight: FontWeight.w700,
+                                              color:
+                                                  AppTheme.textPrimary(context),
+                                            ),
+                                          ),
+                                          if (telefonoAdmin.isNotEmpty) ...[
+                                            const SizedBox(height: 2),
+                                            Text(
+                                              telefonoAdmin,
+                                              style: TextStyle(
+                                                fontSize: 12,
+                                                color:
+                                                    AppTheme.textMuted(context),
+                                              ),
+                                            ),
+                                          ],
+                                        ],
+                                      ),
+                                    ),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 5,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: AppTheme.greenSoft(context),
+                                        borderRadius: BorderRadius.circular(20),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Container(
+                                            width: 6,
+                                            height: 6,
+                                            decoration: BoxDecoration(
+                                              color: AppTheme.greenOf(context),
+                                              shape: BoxShape.circle,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 5),
+                                          Text(
+                                            'Activo',
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w700,
+                                              color: AppTheme.greenOf(context),
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     ),
                                   ],
-                                ],
-                              ),
-                            ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFF1EAFE),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: const Text(
-                                'Conectado',
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
-                                  color: violeta,
                                 ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
-                ],
-                const SizedBox(height: 22),
-
-                _ResumenFinancieroCliente(
-                  saldo: saldo,
-                  prendas: prendas,
-                  cargando: cargandoFinanzas,
-                  totalComprado: totalComprado,
-                  totalPagado: totalPagado,
-                ),
-                const SizedBox(height: 16),
+                              );
+                            },
+                          ),
+                          const SizedBox(height: 16),
+                        ],
 
                 // ── Tarjeta VISÍTANOS con ubicación ──────────────────────────
                 StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
@@ -570,7 +601,7 @@ class ClientHomeScreen extends StatelessWidget {
 
                     return Container(
                       padding: const EdgeInsets.all(16),
-                      decoration: _tarjeta(),
+                      decoration: _tarjeta(context),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -585,9 +616,9 @@ class ClientHomeScreen extends StatelessWidget {
                             ),
                             child: Row(
                               children: [
-                                const Icon(
+                                Icon(
                                   Icons.storefront_outlined,
-                                  color: violeta,
+                                  color: AppTheme.accent(context),
                                   size: 36,
                                 ),
                                 const SizedBox(width: 12),
@@ -596,10 +627,10 @@ class ClientHomeScreen extends StatelessWidget {
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      const Text(
+                                      Text(
                                         'VISÍTANOS',
                                         style: TextStyle(
-                                          color: violeta,
+                                          color: AppTheme.accent(context),
                                           fontSize: 10,
                                           letterSpacing: 1,
                                           fontWeight: FontWeight.bold,
@@ -610,27 +641,27 @@ class ClientHomeScreen extends StatelessWidget {
                                         nombreTienda?.isNotEmpty == true
                                             ? nombreTienda!
                                             : 'Tienda del emprendedor',
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontWeight: FontWeight.bold,
-                                          color: oscuro,
+                                          color: AppTheme.textPrimary(context),
                                         ),
                                       ),
                                       Text(
                                         direccionTienda.isNotEmpty
                                             ? direccionTienda
                                             : 'Dirección pendiente',
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 11,
-                                          color: Colors.grey,
+                                          color: AppTheme.textMuted(context),
                                         ),
                                       ),
                                     ],
                                   ),
                                 ),
                                 const SizedBox(width: 8),
-                                const Icon(
+                                Icon(
                                   Icons.map_outlined,
-                                  color: violeta,
+                                  color: AppTheme.accent(context),
                                   size: 18,
                                 ),
                               ],
@@ -675,12 +706,12 @@ class ClientHomeScreen extends StatelessWidget {
 
                 Row(
                   children: [
-                    const Expanded(
+                    Expanded(
                       child: Text(
                         'Última compra',
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
-                          color: oscuro,
+                          color: AppTheme.textPrimary(context),
                         ),
                       ),
                     ),
@@ -688,8 +719,8 @@ class ClientHomeScreen extends StatelessWidget {
                       cargandoFinanzas
                           ? '...'
                           : '${compras.length} registros',
-                      style: const TextStyle(
-                        color: violeta,
+                      style: TextStyle(
+                        color: AppTheme.accent(context),
                         fontSize: 12,
                       ),
                     ),
@@ -708,12 +739,12 @@ class ClientHomeScreen extends StatelessWidget {
                 else
                   Container(
                     padding: const EdgeInsets.all(14),
-                    decoration: _tarjeta(),
+                    decoration: _tarjeta(context),
                     child: Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.receipt_long_outlined,
-                          color: violeta,
+                          color: AppTheme.accent(context),
                           size: 28,
                         ),
                         const SizedBox(width: 12),
@@ -752,6 +783,10 @@ class ClientHomeScreen extends StatelessWidget {
                       ],
                     ),
                   ),
+                    ],
+                  ),
+                ),
+                ),
               ],
             );
           },
@@ -769,11 +804,8 @@ class ClientHomeScreen extends StatelessWidget {
         ClientService.numero(compra['cantidad']);
   }
 
-  static BoxDecoration _tarjeta() => BoxDecoration(
-    color: Colors.white,
-    borderRadius: BorderRadius.circular(17),
-    border: Border.all(color: const Color(0xFFECE6F0)),
-  );
+  static BoxDecoration _tarjeta(BuildContext context) =>
+      AppTheme.cardDecoration(context, radius: 17);
 }
 
 class _ResumenFinancieroCliente extends StatefulWidget {
@@ -809,17 +841,10 @@ class _ResumenFinancieroClienteState
       children: [
         Container(
           padding: const EdgeInsets.all(22),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [
-                Color(0xFF6440AB),
-                Color(0xFF9A69C6),
-                ClientHomeScreen.rosa,
-              ],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            borderRadius: BorderRadius.circular(24),
+          decoration: AppTheme.cardDecoration(
+            context,
+            radius: 26,
+            elevated: true,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -827,9 +852,30 @@ class _ResumenFinancieroClienteState
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
-                    'Tu saldo pendiente',
-                    style: TextStyle(color: Colors.white, fontSize: 12),
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: AppTheme.accentSoft(context),
+                          borderRadius: BorderRadius.circular(11),
+                        ),
+                        child: Icon(
+                          Icons.account_balance_wallet_rounded,
+                          size: 18,
+                          color: AppTheme.accent(context),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Text(
+                        'Tu saldo pendiente',
+                        style: TextStyle(
+                          color: AppTheme.textMuted(context),
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
                   ),
                   IconButton(
                     tooltip: _mostrarImportes
@@ -837,11 +883,11 @@ class _ResumenFinancieroClienteState
                         : 'Mostrar importes',
                     visualDensity: VisualDensity.compact,
                     constraints: const BoxConstraints(
-                      minWidth: 40,
-                      minHeight: 40,
+                      minWidth: 38,
+                      minHeight: 38,
                     ),
                     padding: EdgeInsets.zero,
-                    color: Colors.white,
+                    color: AppTheme.textMuted(context),
                     onPressed: () => setState(
                       () => _mostrarImportes = !_mostrarImportes,
                     ),
@@ -849,22 +895,21 @@ class _ResumenFinancieroClienteState
                       _mostrarImportes
                           ? Icons.visibility_outlined
                           : Icons.visibility_off_outlined,
+                      size: 20,
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 12),
               widget.cargando
-                  ? const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 8),
+                  ? Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
                       child: SizedBox(
                         width: 22,
                         height: 22,
                         child: CircularProgressIndicator(
                           strokeWidth: 2.2,
-                          valueColor: AlwaysStoppedAnimation<Color>(
-                            Colors.white,
-                          ),
+                          color: AppTheme.accent(context),
                         ),
                       ),
                     )
@@ -872,22 +917,37 @@ class _ResumenFinancieroClienteState
                       _mostrarImportes
                           ? ClientService.dinero(widget.saldo)
                           : _mascaraImporte(widget.saldo),
-                      style: const TextStyle(
-                        color: Colors.white,
+                      style: TextStyle(
+                        color: AppTheme.textPrimary(context),
                         fontSize: 36,
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.8,
                       ),
                     ),
-              Text(
-                widget.cargando
-                    ? 'Actualizando compras...'
-                    : 'Por ${widget.prendas} productos comprados',
-                style: const TextStyle(color: Colors.white, fontSize: 11),
-              ),
-              const SizedBox(height: 22),
-              const Text(
-                'Tu estado de cuenta se actualiza con tus compras y pagos.',
-                style: TextStyle(color: Colors.white, fontSize: 11),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppTheme.accentSoft(context),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      widget.cargando
+                          ? 'Actualizando...'
+                          : '${widget.prendas} productos comprados',
+                      style: TextStyle(
+                        color: AppTheme.accent(context),
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -903,9 +963,10 @@ class _ResumenFinancieroClienteState
                     : _mostrarImportes
                     ? ClientService.dinero(widget.totalComprado)
                     : _mascaraImporte(widget.totalComprado),
+                icono: Icons.shopping_bag_outlined,
               ),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 12),
             Expanded(
               child: _Resumen(
                 titulo: 'Total pagado',
@@ -914,7 +975,8 @@ class _ResumenFinancieroClienteState
                     : _mostrarImportes
                     ? ClientService.dinero(widget.totalPagado)
                     : _mascaraImporte(widget.totalPagado),
-                color: Colors.teal,
+                color: AppTheme.greenOf(context),
+                icono: Icons.check_circle_outline_rounded,
               ),
             ),
           ],
@@ -927,37 +989,49 @@ class _ResumenFinancieroClienteState
 class _Resumen extends StatelessWidget {
   final String titulo;
   final String valor;
-  final Color color;
+  final Color? color;
+  final IconData icono;
 
   const _Resumen({
     required this.titulo,
     required this.valor,
-    this.color = const Color(0xFF241B35),
+    this.color,
+    required this.icono,
   });
 
   @override
   Widget build(BuildContext context) {
+    final c = color ?? AppTheme.accent(context);
     return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFECE6F0)),
-      ),
+      padding: const EdgeInsets.all(16),
+      decoration: AppTheme.cardDecoration(context, radius: 20, elevated: true),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Container(
+            padding: const EdgeInsets.all(7),
+            decoration: BoxDecoration(
+              color: c.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(icono, size: 17, color: c),
+          ),
+          const SizedBox(height: 10),
           Text(
             titulo,
-            style: const TextStyle(fontSize: 10, color: Colors.grey),
+            style: TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w500,
+              color: AppTheme.textMuted(context),
+            ),
           ),
-          const SizedBox(height: 7),
+          const SizedBox(height: 4),
           Text(
             valor,
             style: TextStyle(
-              fontSize: 17,
-              fontWeight: FontWeight.bold,
-              color: color,
+              fontSize: 19,
+              fontWeight: FontWeight.w800,
+              color: color ?? AppTheme.textPrimary(context),
             ),
           ),
         ],
@@ -1032,7 +1106,7 @@ class _SinFicha extends StatelessWidget {
                   if (tieneUbicacion)
                     Container(
                       padding: const EdgeInsets.all(16),
-                      decoration: ClientHomeScreen._tarjeta(),
+                      decoration: ClientHomeScreen._tarjeta(context),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [

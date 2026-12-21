@@ -11,9 +11,117 @@ import 'create_entrepreneur_request_screen.dart';
 
 /// Pantalla de seguimiento de verificación y notificaciones del emprendedor
 /// (estilo PedidosYa / inDrive) para estados `pendiente`,
-/// `requiere_actualizacion`, `aprobado` y `rechazado`.
+/// `requiere_actualizacion`, `aprobado`, `rechazado`, `bloqueado` y `cancelado`.
 class EntrepreneurStatusScreen extends StatelessWidget {
   const EntrepreneurStatusScreen({super.key});
+
+  /// Diálogo reutilizable para confirmar la cancelación de espera de una solicitud
+  /// de emprendimiento (`pendiente` o `requiere_actualizacion`).
+  static Future<bool> mostrarDialogoCancelarEspera(
+    BuildContext context, {
+    required String adminDocId,
+    required String nombreNegocio,
+  }) async {
+    final motivoCtrl = TextEditingController();
+    final confirmado = await showDialog<bool>(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Row(
+          children: [
+            Icon(Icons.cancel_schedule_send_rounded, color: Color(0xFFC62828)),
+            SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'Cancelar espera',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17),
+              ),
+            ),
+          ],
+        ),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '¿Deseas cancelar la solicitud de "$nombreNegocio"?\n\n'
+                'Conservarás tu cuenta normal de Cliente y podrás enviar una nueva solicitud de emprendimiento cuando lo desees.',
+                style: TextStyle(
+                  fontSize: 13,
+                  color: AppTheme.textPrimary(dialogCtx),
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: motivoCtrl,
+                maxLines: 3,
+                minLines: 2,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: InputDecoration(
+                  labelText: 'Motivo de cancelación (opcional)',
+                  hintText: 'Ej. Corregiré mis datos después...',
+                  filled: true,
+                  fillColor: AppTheme.surfaceAlt(dialogCtx),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogCtx, false),
+            child: const Text('Volver'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFFC62828),
+            ),
+            onPressed: () => Navigator.pop(dialogCtx, true),
+            child: const Text('Confirmar cancelación'),
+          ),
+        ],
+      ),
+    );
+
+    final motivo = motivoCtrl.text.trim();
+    motivoCtrl.dispose();
+    if (confirmado != true) return false;
+
+    try {
+      await SupportService.cancelarSolicitudEmprendimiento(
+        adminDocId: adminDocId,
+        motivo: motivo,
+      );
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Solicitud cancelada. Conservas tu acceso normal como Cliente.',
+            ),
+            backgroundColor: AppTheme.violet,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+      return true;
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('No se pudo cancelar la solicitud: $e'),
+            backgroundColor: Colors.red,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+      return false;
+    }
+  }
 
   String _formatearFecha(dynamic valor) {
     if (valor is Timestamp) {
@@ -33,11 +141,11 @@ class EntrepreneurStatusScreen extends StatelessWidget {
     final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
 
     return Scaffold(
-      backgroundColor: AppTheme.background,
+      backgroundColor: AppTheme.bg(context),
       appBar: AppBar(
         title: const Text('Estado de mi Emprendimiento'),
-        backgroundColor: AppTheme.background,
-        foregroundColor: AppTheme.dark,
+        backgroundColor: AppTheme.bg(context),
+        foregroundColor: AppTheme.textPrimary(context),
         elevation: 0,
       ),
       body: uid.isEmpty
@@ -86,12 +194,12 @@ class EntrepreneurStatusScreen extends StatelessWidget {
                         motivo: motivo,
                       ),
                     const SizedBox(height: 22),
-                    const Text(
-                      'Notificaciones de Administrador',
+                    Text(
+                      'Notificaciones del Administrador',
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.bold,
-                        color: AppTheme.dark,
+                        color: AppTheme.textPrimary(context),
                       ),
                     ),
                     const SizedBox(height: 10),
@@ -114,16 +222,12 @@ class EntrepreneurStatusScreen extends StatelessWidget {
                         if (notifs.isEmpty) {
                           return Container(
                             padding: const EdgeInsets.all(20),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(color: AppTheme.border),
-                            ),
-                            child: const Text(
-                              'Aún no tienes notificaciones de Administrador.',
+                            decoration: AppTheme.cardDecoration(context, radius: 16),
+                            child: Text(
+                              'Aún no tienes notificaciones del Administrador.',
                               textAlign: TextAlign.center,
                               style: TextStyle(
-                                color: AppTheme.muted,
+                                color: AppTheme.textMuted(context),
                                 fontSize: 13,
                               ),
                             ),
@@ -157,13 +261,13 @@ class EntrepreneurStatusScreen extends StatelessWidget {
                               margin: const EdgeInsets.only(bottom: 10),
                               decoration: BoxDecoration(
                                 color: leida
-                                    ? Colors.white
-                                    : const Color(0xFFF6F2FC),
+                                    ? AppTheme.surface(context)
+                                    : AppTheme.accentSoft(context),
                                 borderRadius: BorderRadius.circular(16),
                                 border: Border.all(
                                   color: leida
-                                      ? AppTheme.border
-                                      : AppTheme.violet.withValues(alpha: 0.3),
+                                      ? AppTheme.borderOf(context)
+                                      : AppTheme.accent(context).withValues(alpha: 0.35),
                                 ),
                               ),
                               child: ListTile(
@@ -173,7 +277,7 @@ class EntrepreneurStatusScreen extends StatelessWidget {
                                 ),
                                 leading: CircleAvatar(
                                   backgroundColor:
-                                      color.withValues(alpha: 0.12),
+                                      color.withValues(alpha: 0.14),
                                   child: Icon(icono, color: color, size: 20),
                                 ),
                                 title: Text(
@@ -183,7 +287,7 @@ class EntrepreneurStatusScreen extends StatelessWidget {
                                         ? FontWeight.w600
                                         : FontWeight.bold,
                                     fontSize: 13.5,
-                                    color: AppTheme.dark,
+                                    color: AppTheme.textPrimary(context),
                                   ),
                                 ),
                                 subtitle: Column(
@@ -192,9 +296,9 @@ class EntrepreneurStatusScreen extends StatelessWidget {
                                     const SizedBox(height: 4),
                                     Text(
                                       mensaje,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 12.5,
-                                        color: AppTheme.dark,
+                                        color: AppTheme.textPrimary(context),
                                         height: 1.35,
                                       ),
                                     ),
@@ -202,9 +306,9 @@ class EntrepreneurStatusScreen extends StatelessWidget {
                                       const SizedBox(height: 4),
                                       Text(
                                         fecha,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 11,
-                                          color: AppTheme.muted,
+                                          color: AppTheme.textMuted(context),
                                         ),
                                       ),
                                     ],
@@ -231,84 +335,6 @@ class EntrepreneurStatusScreen extends StatelessWidget {
     );
   }
 
-  Future<void> _confirmarCancelarEspera(
-    BuildContext context, {
-    required String adminDocId,
-    required String nombreNegocio,
-  }) async {
-    final motivoCtrl = TextEditingController();
-    final confirmar = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text(
-          'Cancelar espera',
-          style: TextStyle(fontWeight: FontWeight.bold),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              '¿Deseas cancelar la solicitud de "$nombreNegocio"? Conservarás tu acceso normal como Cliente y podrás volver a postularte cuando quieras.',
-              style: const TextStyle(fontSize: 13, height: 1.35),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: motivoCtrl,
-              maxLines: 2,
-              decoration: InputDecoration(
-                labelText: 'Motivo de cancelación (opcional)',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Volver'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Colors.red),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Confirmar cancelación'),
-          ),
-        ],
-      ),
-    );
-    final motivo = motivoCtrl.text.trim();
-    motivoCtrl.dispose();
-    if (confirmar != true || !context.mounted) return;
-
-    try {
-      await SupportService.cancelarSolicitudEmprendimiento(
-        adminDocId: adminDocId,
-        motivo: motivo,
-      );
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Solicitud cancelada. Sigues operando como Cliente.'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-      Navigator.of(context).pop();
-    } catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('No se pudo cancelar: $e'),
-            backgroundColor: Colors.red,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-      }
-    }
-  }
-
   Widget _buildEstadoPrincipal(
     BuildContext context, {
     required String adminDocId,
@@ -321,33 +347,33 @@ class EntrepreneurStatusScreen extends StatelessWidget {
       return Container(
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
-          color: const Color(0xFFF1F9F2),
+          color: AppTheme.greenSoft(context),
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: const Color(0xFFC8E6C9)),
+          border: Border.all(color: AppTheme.greenOf(context).withValues(alpha: 0.35)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Icon(
+            Icon(
               Icons.verified_rounded,
-              color: Color(0xFF2E7D32),
+              color: AppTheme.greenOf(context),
               size: 46,
             ),
             const SizedBox(height: 12),
-            const Text(
+            Text(
               '¡Tu emprendimiento fue aprobado!',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF2E7D32),
+                color: AppTheme.greenOf(context),
               ),
             ),
             const SizedBox(height: 6),
             Text(
               'Ya puedes usar todas las funciones de VendiX con "$nombreNegocio".',
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 13, color: AppTheme.dark),
+              style: TextStyle(fontSize: 13, color: AppTheme.textPrimary(context)),
             ),
             const SizedBox(height: 18),
             SizedBox(
@@ -384,43 +410,43 @@ class EntrepreneurStatusScreen extends StatelessWidget {
       return Container(
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
-          color: const Color(0xFFFFF8E1),
+          color: AppTheme.amberSoft(context),
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: const Color(0xFFFFCC80)),
+          border: Border.all(color: AppTheme.amberBorder(context)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Icon(
+            Icon(
               Icons.edit_document,
-              color: Color(0xFFE65100),
+              color: AppTheme.orangeOf(context),
               size: 44,
             ),
             const SizedBox(height: 12),
-            const Text(
+            Text(
               'Actualiza tus datos para aprobar tu cuenta',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFFE65100),
+                color: AppTheme.orangeOf(context),
               ),
             ),
             const SizedBox(height: 8),
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: AppTheme.surface(context),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
                 motivo.isNotEmpty
                     ? 'Motivo: $motivo'
                     : 'El Administrador solicitó corregir algunos datos o fotos de tu solicitud.',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: AppTheme.dark,
+                  color: AppTheme.textPrimary(context),
                   height: 1.4,
                 ),
               ),
@@ -453,24 +479,26 @@ class EntrepreneurStatusScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 10),
-            OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(
-                foregroundColor: Colors.red,
-                side: const BorderSide(color: Colors.red),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
+            SizedBox(
+              height: 46,
+              child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFFC62828),
+                  side: const BorderSide(color: Color(0xFFC62828)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
                 ),
-                padding: const EdgeInsets.symmetric(vertical: 12),
-              ),
-              onPressed: () => _confirmarCancelarEspera(
-                context,
-                adminDocId: adminDocId,
-                nombreNegocio: nombreNegocio,
-              ),
-              icon: const Icon(Icons.close_rounded),
-              label: const Text(
-                'Cancelar espera',
-                style: TextStyle(fontWeight: FontWeight.bold),
+                onPressed: () => mostrarDialogoCancelarEspera(
+                  context,
+                  adminDocId: adminDocId,
+                  nombreNegocio: nombreNegocio,
+                ),
+                icon: const Icon(Icons.cancel_schedule_send_rounded, size: 18),
+                label: const Text(
+                  'Cancelar espera',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
               ),
             ),
           ],
@@ -479,35 +507,50 @@ class EntrepreneurStatusScreen extends StatelessWidget {
     }
 
     if (estado == 'bloqueado') {
-      final motivoBloqueo = data['motivo_bloqueo']?.toString().trim() ?? '';
+      final motivoBloq = (data['motivo_bloqueo'] ?? '').toString().trim();
       return Container(
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
-          color: const Color(0xFFFDECEA),
+          color: AppTheme.redSoft(context),
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: const Color(0xFFF5C6CB)),
+          border: Border.all(color: AppTheme.redOf(context).withValues(alpha: 0.35)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Icon(Icons.block_rounded, color: Color(0xFFB71C1C), size: 46),
+            Icon(
+              Icons.block_rounded,
+              color: AppTheme.redOf(context),
+              size: 46,
+            ),
             const SizedBox(height: 12),
-            const Text(
-              'Emprendimiento bloqueado',
+            Text(
+              'Tu emprendimiento está bloqueado',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFFB71C1C),
+                color: AppTheme.redOf(context),
               ),
             ),
             const SizedBox(height: 8),
-            Text(
-              motivoBloqueo.isNotEmpty
-                  ? 'Motivo: $motivoBloqueo'
-                  : 'Tu emprendimiento "$nombreNegocio" está suspendido temporalmente por el Administrador.',
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 13, color: AppTheme.dark, height: 1.4),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppTheme.surface(context),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                motivoBloq.isNotEmpty
+                    ? 'Motivo: $motivoBloq'
+                    : 'Tu cuenta de emprendimiento fue suspendida temporalmente por el Administrador. Conservas tu acceso como Cliente.',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: AppTheme.textPrimary(context),
+                  height: 1.4,
+                ),
+              ),
             ),
           ],
         ),
@@ -515,34 +558,48 @@ class EntrepreneurStatusScreen extends StatelessWidget {
     }
 
     if (estado == 'cancelado') {
+      final motivoCanc = (data['motivo_cancelacion'] ?? '').toString().trim();
       return Container(
         padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: AppTheme.border),
-        ),
+        decoration: AppTheme.cardDecoration(context, radius: 20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Icon(Icons.do_not_disturb_on_outlined, color: AppTheme.muted, size: 44),
+            Icon(
+              Icons.cancel_schedule_send_rounded,
+              color: AppTheme.textMuted(context),
+              size: 46,
+            ),
             const SizedBox(height: 12),
-            const Text(
+            Text(
               'Solicitud cancelada',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppTheme.dark),
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: AppTheme.textPrimary(context),
+              ),
             ),
             const SizedBox(height: 6),
-            const Text(
-              'Cancelaste la espera de este emprendimiento. Puedes enviar una nueva solicitud cuando desees.',
+            Text(
+              motivoCanc.isNotEmpty
+                  ? 'Cancelaste tu espera para "$nombreNegocio". Motivo: $motivoCanc'
+                  : 'Cancelaste tu solicitud de espera para "$nombreNegocio". Puedes crear una nueva solicitud cuando desees.',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13, color: AppTheme.muted),
+              style: TextStyle(
+                fontSize: 13,
+                color: AppTheme.textMuted(context),
+                height: 1.4,
+              ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
             FilledButton.icon(
               style: FilledButton.styleFrom(
                 backgroundColor: AppTheme.violet,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                padding: const EdgeInsets.symmetric(vertical: 13),
               ),
               onPressed: () {
                 Navigator.of(context).push(
@@ -552,7 +609,10 @@ class EntrepreneurStatusScreen extends StatelessWidget {
                 );
               },
               icon: const Icon(Icons.add_business_rounded),
-              label: const Text('Enviar nueva solicitud'),
+              label: const Text(
+                'Crear nueva solicitud',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
             ),
           ],
         ),
@@ -563,43 +623,43 @@ class EntrepreneurStatusScreen extends StatelessWidget {
       return Container(
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
-          color: const Color(0xFFFFF5F5),
+          color: AppTheme.redSoft(context),
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: const Color(0xFFFFCDD2)),
+          border: Border.all(color: AppTheme.redOf(context).withValues(alpha: 0.35)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Icon(
+            Icon(
               Icons.cancel_rounded,
-              color: Color(0xFFC62828),
+              color: AppTheme.redOf(context),
               size: 46,
             ),
             const SizedBox(height: 12),
-            const Text(
+            Text(
               'Tu solicitud fue rechazada',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFFC62828),
+                color: AppTheme.redOf(context),
               ),
             ),
             const SizedBox(height: 8),
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: AppTheme.surface(context),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
                 motivo.isNotEmpty
                     ? 'Motivo: $motivo'
                     : 'No cumplió los criterios de validación de VendiX.',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: AppTheme.dark,
+                  color: AppTheme.textPrimary(context),
                   height: 1.4,
                 ),
               ),
@@ -621,7 +681,7 @@ class EntrepreneurStatusScreen extends StatelessWidget {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
                     content: Text(
-                      'Correo de Administrador copiado: susan@vendix.com',
+                      'Correo del Administrador copiado: susan@vendix.com',
                     ),
                     behavior: SnackBarBehavior.floating,
                   ),
@@ -641,36 +701,32 @@ class EntrepreneurStatusScreen extends StatelessWidget {
     // Estado: pendiente
     return Container(
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppTheme.border),
-      ),
+      decoration: AppTheme.cardDecoration(context, radius: 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Icon(
+          Icon(
             Icons.hourglass_top_rounded,
-            color: AppTheme.violet,
+            color: AppTheme.accent(context),
             size: 46,
           ),
           const SizedBox(height: 12),
-          const Text(
+          Text(
             'Estamos revisando tus documentos',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.bold,
-              color: AppTheme.dark,
+              color: AppTheme.textPrimary(context),
             ),
           ),
           const SizedBox(height: 6),
           Text(
             'Tu emprendimiento "$nombreNegocio" está en cola de verificación por el Administrador.',
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
-              color: AppTheme.muted,
+              color: AppTheme.textMuted(context),
               height: 1.4,
             ),
           ),
@@ -688,25 +744,27 @@ class EntrepreneurStatusScreen extends StatelessWidget {
             completado: false,
             titulo: 'Activación de tu panel de Emprendedor',
           ),
-          const SizedBox(height: 16),
-          OutlinedButton.icon(
-            style: OutlinedButton.styleFrom(
-              foregroundColor: Colors.red,
-              side: const BorderSide(color: Colors.red),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
+          const SizedBox(height: 18),
+          SizedBox(
+            height: 46,
+            child: OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: const Color(0xFFC62828),
+                side: const BorderSide(color: Color(0xFFC62828)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
               ),
-              padding: const EdgeInsets.symmetric(vertical: 12),
-            ),
-            onPressed: () => _confirmarCancelarEspera(
-              context,
-              adminDocId: adminDocId,
-              nombreNegocio: nombreNegocio,
-            ),
-            icon: const Icon(Icons.close_rounded),
-            label: const Text(
-              'Cancelar espera',
-              style: TextStyle(fontWeight: FontWeight.bold),
+              onPressed: () => mostrarDialogoCancelarEspera(
+                context,
+                adminDocId: adminDocId,
+                nombreNegocio: nombreNegocio,
+              ),
+              icon: const Icon(Icons.cancel_schedule_send_rounded, size: 18),
+              label: const Text(
+                'Cancelar espera',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
             ),
           ),
         ],
