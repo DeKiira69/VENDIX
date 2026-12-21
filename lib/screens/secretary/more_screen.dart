@@ -943,10 +943,10 @@ class _MoreScreenState extends State<MoreScreen> {
                   leading: CircleAvatar(
                     backgroundColor: esActivo
                         ? AppTheme.violet
-                        : const Color(0xFFF0E9FC),
+                        : AppTheme.accentSoft(context),
                     child: Icon(
                       Icons.storefront_outlined,
-                      color: esActivo ? Colors.white : AppTheme.violet,
+                      color: esActivo ? Colors.white : AppTheme.accent(context),
                     ),
                   ),
                   title: Text(

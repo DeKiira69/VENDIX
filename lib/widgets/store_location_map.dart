@@ -836,6 +836,8 @@ class StoreLocationAddressField extends StatefulWidget {
   final ValueChanged<StoreLocation> onLocationSelected;
   final FormFieldValidator<String>? validator;
   final String mapTitle;
+  final bool enabled;
+  final int maxLines;
 
   const StoreLocationAddressField({
     super.key,
@@ -845,6 +847,8 @@ class StoreLocationAddressField extends StatefulWidget {
     this.initialLocation,
     this.validator,
     this.mapTitle = 'Ubicación de la tienda',
+    this.enabled = true,
+    this.maxLines = 1,
   });
 
   @override
@@ -856,8 +860,17 @@ class _StoreLocationAddressFieldState extends State<StoreLocationAddressField> {
   late StoreLocation? _location = widget.initialLocation;
   bool _openingMap = false;
 
+  @override
+  void didUpdateWidget(covariant StoreLocationAddressField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.initialLocation != oldWidget.initialLocation &&
+        widget.initialLocation != null) {
+      _location = widget.initialLocation;
+    }
+  }
+
   Future<void> _selectOnMap() async {
-    if (_openingMap) return;
+    if (_openingMap || !widget.enabled) return;
     setState(() => _openingMap = true);
     try {
       final selected = await StoreLocationPickerPage.show(
@@ -887,19 +900,27 @@ class _StoreLocationAddressFieldState extends State<StoreLocationAddressField> {
   Widget build(BuildContext context) {
     return TextFormField(
       controller: widget.controller,
+      enabled: widget.enabled,
+      maxLines: widget.maxLines,
+      style: TextStyle(color: AppTheme.textPrimary(context)),
       textCapitalization: TextCapitalization.sentences,
       validator: widget.validator,
       decoration: widget.decoration.copyWith(
         suffixIcon: IconButton(
           tooltip: 'Seleccionar ubicación en el mapa',
-          onPressed: _openingMap ? null : _selectOnMap,
+          onPressed: (!widget.enabled || _openingMap) ? null : _selectOnMap,
           icon: _openingMap
               ? const SizedBox(
                   width: 18,
                   height: 18,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
-              : Icon(Icons.map_outlined, color: AppTheme.accent(context)),
+              : Icon(
+                  Icons.map_outlined,
+                  color: widget.enabled
+                      ? AppTheme.accent(context)
+                      : AppTheme.textMuted(context),
+                ),
         ),
       ),
     );

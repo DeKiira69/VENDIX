@@ -17,6 +17,27 @@ class _SolicitudEmpleoScreenState extends State<SolicitudEmpleoScreen> {
   final _busquedaCtrl = TextEditingController();
   String _filtro = '';
 
+  bool _esEmprendimientoAprobadoYActivo(Map<String, dynamic> d) {
+    if (d['activo'] == false) return false;
+    if (d['estado'] == false) return false;
+
+    final estadoValidacion =
+        (d['estado_validacion'] ?? '').toString().trim().toLowerCase();
+    const estadosExcluidos = {
+      'pendiente',
+      'requiere_actualizacion',
+      'rechazado',
+      'bloqueado',
+      'cancelado',
+    };
+    if (estadosExcluidos.contains(estadoValidacion)) return false;
+
+    if (estadoValidacion == 'aprobado') return true;
+    // Retrocompatibilidad para registros antiguos sin campo estado_validacion
+    if (estadoValidacion.isEmpty && d['aprobado'] == true) return true;
+    return false;
+  }
+
   @override
   void dispose() {
     _busquedaCtrl.dispose();
@@ -184,10 +205,18 @@ class _SolicitudEmpleoScreenState extends State<SolicitudEmpleoScreen> {
                   return const Center(child: CircularProgressIndicator());
                 }
 
-                final docs = snapAdmins.data?.docs ?? [];
+                final docs = (snapAdmins.data?.docs ?? []).where((doc) {
+                  final d = doc.data() as Map<String, dynamic>;
+                  return _esEmprendimientoAprobadoYActivo(d);
+                }).toList();
+
                 if (docs.isEmpty) {
-                  return const Center(
-                    child: Text('No hay emprendedores registrados en este momento.'),
+                  return Center(
+                    child: Text(
+                      'No hay emprendimientos aprobados disponibles en este momento.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: AppTheme.textMuted(context)),
+                    ),
                   );
                 }
 

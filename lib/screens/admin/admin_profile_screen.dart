@@ -209,7 +209,7 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
                       const SizedBox(height: 24),
 
                       Text(
-                        'Dirección de la tienda (opcional)',
+                        'Dirección del local / emprendimiento (opcional)',
                         style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
                       ),
                       const SizedBox(height: 6),

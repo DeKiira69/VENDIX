@@ -11,6 +11,7 @@ import '../../services/client_service.dart';
 import '../../services/perfil_foto_service.dart';
 import '../../services/support_service.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/store_location_map.dart';
 import '../../widgets/theme_toggle_widget.dart';
 import '../auth/login_screen.dart';
 
@@ -79,9 +80,9 @@ class _ClientProfileScreenState extends State<ClientProfileScreen> {
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
               ),
               const SizedBox(height: 4),
-              const Text(
+              Text(
                 'Elige la tienda que deseas ver o vincula una nueva con QR o código:',
-                style: TextStyle(fontSize: 12, color: Color(0xFF81798D)),
+                style: TextStyle(fontSize: 12, color: AppTheme.textMuted(context)),
               ),
               const SizedBox(height: 12),
               ConstrainedBox(
@@ -98,10 +99,10 @@ class _ClientProfileScreenState extends State<ClientProfileScreen> {
                     return ListTile(
                       dense: true,
                       leading: CircleAvatar(
-                        backgroundColor: esActiva ? violeta : const Color(0xFFF0E8FC),
+                        backgroundColor: esActiva ? violeta : AppTheme.accentSoft(context),
                         child: Icon(
                           Icons.storefront_outlined,
-                          color: esActiva ? Colors.white : violeta,
+                          color: esActiva ? Colors.white : AppTheme.accent(context),
                           size: 18,
                         ),
                       ),
@@ -388,8 +389,8 @@ class _ClientProfileScreenState extends State<ClientProfileScreen> {
                                       tieneTiendaActiva
                                           ? 'EMPRENDIMIENTO ACTIVO'
                                           : 'TIENDA EN VIVO',
-                                      style: const TextStyle(
-                                        color: Color(0xFF81798D),
+                                      style: TextStyle(
+                                        color: AppTheme.textMuted(context),
                                         fontSize: 9,
                                         fontWeight: FontWeight.bold,
                                         letterSpacing: 0.8,
@@ -567,9 +568,9 @@ class _ClientProfileScreenState extends State<ClientProfileScreen> {
                                             empleos.isNotEmpty
                                                 ? '${empleos.length} empleo(s) activo(s) y postulación'
                                                 : 'Postularse para trabajar como secretario',
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               fontSize: 11,
-                                              color: Color(0xFF81798D),
+                                              color: AppTheme.textMuted(context),
                                             ),
                                           ),
                                         ],
@@ -1101,6 +1102,10 @@ class _FormularioDatosPersonalesModalState
   final FocusNode _nombreFocus = FocusNode();
   bool _estaEditando = false;
   bool _guardando = false;
+  bool _esEmprendedor = false;
+  String? _emprendedorDocId;
+  double? _latitud;
+  double? _longitud;
 
   static const Color violeta = Color(0xFF7950C2);
 
@@ -1116,6 +1121,83 @@ class _FormularioDatosPersonalesModalState
     _direccionController = TextEditingController(
       text: widget.cliente['direccion']?.toString() ?? '',
     );
+    _latitud = (widget.cliente['latitudTienda'] as num?)?.toDouble() ??
+        (widget.cliente['latitud'] as num?)?.toDouble();
+    _longitud = (widget.cliente['longitudTienda'] as num?)?.toDouble() ??
+        (widget.cliente['longitud'] as num?)?.toDouble();
+    _cargarContextoUbicacion();
+  }
+
+  Future<void> _cargarContextoUbicacion() async {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null || uid.isEmpty) return;
+
+    try {
+      final db = FirebaseFirestore.instance;
+      final empSnap = await db
+          .collection('emprendedores')
+          .where('uid', isEqualTo: uid)
+          .limit(1)
+          .get();
+
+      if (empSnap.docs.isNotEmpty) {
+        final doc = empSnap.docs.first;
+        final d = doc.data();
+        if (!mounted) return;
+        setState(() {
+          _esEmprendedor = true;
+          _emprendedorDocId = doc.id;
+          _latitud ??= (d['latitudTienda'] as num?)?.toDouble() ??
+              (d['latitud'] as num?)?.toDouble();
+          _longitud ??= (d['longitudTienda'] as num?)?.toDouble() ??
+              (d['longitud'] as num?)?.toDouble();
+          if (_direccionController.text.trim().isEmpty) {
+            final dirTienda =
+                (d['direccionTienda'] ?? d['direccion'] ?? '').toString().trim();
+            if (dirTienda.isNotEmpty) {
+              _direccionController.text = dirTienda;
+            }
+          }
+        });
+        return;
+      }
+
+      if (_latitud == null || _longitud == null) {
+        final userDoc = await db.collection('usuarios').doc(uid).get();
+        final ud = userDoc.data();
+        if (ud != null && mounted) {
+          setState(() {
+            _latitud ??= (ud['latitudTienda'] as num?)?.toDouble() ??
+                (ud['latitud'] as num?)?.toDouble();
+            _longitud ??= (ud['longitudTienda'] as num?)?.toDouble() ??
+                (ud['longitud'] as num?)?.toDouble();
+          });
+        }
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _abrirSelectorMapa() async {
+    final selected = await StoreLocationPickerPage.show(
+      context,
+      initialLocation: _latitud != null && _longitud != null
+          ? StoreLocation(latitude: _latitud!, longitude: _longitud!)
+          : null,
+      queryAddress: _direccionController.text.trim(),
+      title: _esEmprendedor
+          ? 'Ubicación del emprendimiento'
+          : 'Ubicación de entrega',
+    );
+    if (selected == null || !mounted) return;
+
+    setState(() {
+      _latitud = selected.latitude;
+      _longitud = selected.longitude;
+      final addr = selected.address?.trim();
+      if (addr != null && addr.isNotEmpty) {
+        _direccionController.text = addr;
+      }
+    });
   }
 
   @override
@@ -1160,7 +1242,35 @@ class _FormularioDatosPersonalesModalState
         nombre: _nombreController.text,
         telefono: _telefonoController.text,
         direccion: _direccionController.text,
+        latitud: _latitud,
+        longitud: _longitud,
       );
+
+      // Si el usuario tiene emprendimiento propio, sincronizar dirección y coordenadas en 'emprendedores'
+      if (_emprendedorDocId != null && _emprendedorDocId!.isNotEmpty) {
+        try {
+          final dir = _direccionController.text.trim();
+          final cambiosEmp = <String, dynamic>{
+            'direccion': dir,
+            'direccionTienda': dir,
+            'actualizadoEn': FieldValue.serverTimestamp(),
+            if (_latitud != null) 'latitud': _latitud,
+            if (_longitud != null) 'longitud': _longitud,
+            if (_latitud != null) 'latitudTienda': _latitud,
+            if (_longitud != null) 'longitudTienda': _longitud,
+            if (_latitud != null && _longitud != null)
+              'ubicacion_tienda': {
+                'direccion': dir,
+                'latitud': _latitud,
+                'longitud': _longitud,
+              },
+          };
+          await FirebaseFirestore.instance
+              .collection('emprendedores')
+              .doc(_emprendedorDocId)
+              .set(cambiosEmp, SetOptions(merge: true));
+        } catch (_) {}
+      }
 
       if (!mounted) return;
 
@@ -1307,19 +1417,73 @@ class _FormularioDatosPersonalesModalState
               ),
               const SizedBox(height: 14),
 
-              // Campo: Dirección
-              _campoLabel('Dirección de entrega'),
-              TextFormField(
+              // Campo: Dirección con mapa Mapbox
+              _campoLabel(
+                _esEmprendedor
+                    ? 'Dirección del emprendimiento'
+                    : 'Dirección de entrega',
+              ),
+              StoreLocationAddressField(
                 controller: _direccionController,
                 enabled: _estaEditando && !_guardando,
                 maxLines: 2,
-                textCapitalization: TextCapitalization.sentences,
+                initialLocation: _latitud != null && _longitud != null
+                    ? StoreLocation(latitude: _latitud!, longitude: _longitud!)
+                    : null,
+                mapTitle: _esEmprendedor
+                    ? 'Ubicación del emprendimiento'
+                    : 'Ubicación de entrega',
                 decoration: _inputDecoration(
-                  hintText: 'Calle, número, sector o referencia',
+                  hintText: _esEmprendedor
+                      ? 'Calle, sector o referencia del local'
+                      : 'Calle, número, sector o referencia',
                   icono: Icons.location_on_outlined,
                   activo: _estaEditando,
                 ),
+                onLocationSelected: (ubicacion) {
+                  setState(() {
+                    _latitud = ubicacion.latitude;
+                    _longitud = ubicacion.longitude;
+                  });
+                },
               ),
+              if (_estaEditando && !_guardando) ...[
+                const SizedBox(height: 8),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: _abrirSelectorMapa,
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppTheme.accent(context),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                    ),
+                    icon: const Icon(Icons.map_rounded, size: 18),
+                    label: Text(
+                      _latitud != null && _longitud != null
+                          ? 'Editar ubicación en el mapa'
+                          : 'Seleccionar ubicación en el mapa',
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+              if (_latitud != null && _longitud != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(
+                    'Ubicación guardada: ${_latitud!.toStringAsFixed(5)}, ${_longitud!.toStringAsFixed(5)}',
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: AppTheme.textMuted(context),
+                    ),
+                  ),
+                ),
               const SizedBox(height: 24),
 
               // Botones: Editar y Guardar
@@ -1347,10 +1511,13 @@ class _FormularioDatosPersonalesModalState
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         side: BorderSide(
-                          color: _estaEditando ? Colors.grey.shade400 : violeta,
+                          color: _estaEditando
+                              ? AppTheme.borderOf(context)
+                              : AppTheme.accent(context),
                         ),
-                        foregroundColor:
-                            _estaEditando ? Colors.grey.shade700 : violeta,
+                        foregroundColor: _estaEditando
+                            ? AppTheme.textMuted(context)
+                            : AppTheme.accent(context),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14),
                         ),

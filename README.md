@@ -27,8 +27,10 @@
 
 ## 🆕 Novedades de la versión v1.6.1
 
-- **Modo Oscuro Integral y Selector de Tema (`ThemeController` / `ThemeModeIconButton`):** Soporte completo de tema Claro/Oscuro adaptativo (`AppTheme`) en todas las pantallas y modales (Autenticación, Administrador, Secretario, Cliente, Soporte, Chat y Reportes) con persistencia de preferencia visual.
-- **Integración visual sin regresiones sobre `v1.6.0`:** Fusión quirúrgica que mantiene intactos el aislamiento estricto de `productos` y saldos multi-tienda por `(clienteId + adminId)`, el guard de bloqueo en tiempo real (`EmprendimientoBloqueadoGuard`), los comprobantes de pago, el chat interno y la cancelación de espera.
+- **Modo Oscuro Integral y Selector de Tema (`ThemeController` / `ThemeModeIconButton`):** Soporte completo de tema Claro/Oscuro adaptativo (`AppTheme`) en todas las pantallas y modales (Autenticación, Administrador, Secretario, Cliente, Soporte, Chat y Reportes) con persistencia de preferencia visual y corrección global de contraste en formularios y modales de Google Sign-In.
+- **Edición de dirección con mapa Mapbox en Perfil (*Datos personales*):** Integración de `StoreLocationAddressField` y selector Mapbox para fijar o editar la ubicación del emprendimiento/entrega con guardado de coordenadas (`latitudTienda` / `longitudTienda`) en Firestore.
+- **Filtro estricto en *Solicitar empleo*:** Únicamente se muestran emprendimientos aprobados y activos (`estado_validacion == 'aprobado'` y `activo != false`), ocultando negocios pendientes, por corregir, rechazados, bloqueados o cancelados.
+- **Integración visual sin regresiones sobre `v1.6.0`:** Mantiene intactos el aislamiento estricto de `productos` y saldos multi-tienda por `(clienteId + adminId)`, el guard de bloqueo en tiempo real (`EmprendimientoBloqueadoGuard`), los comprobantes de pago, el chat interno y la cancelación de espera.
 
 ### Versión anterior (v1.6.0)
 

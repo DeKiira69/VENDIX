@@ -853,23 +853,25 @@ class _CreateEntrepreneurRequestScreenState
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFFEBEE),
+                      color: AppTheme.redSoft(context),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFFFFCDD2)),
+                      border: Border.all(
+                        color: AppTheme.redOf(context).withValues(alpha: 0.35),
+                      ),
                     ),
                     child: Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.error_outline,
-                          color: Colors.red,
+                          color: AppTheme.redOf(context),
                           size: 18,
                         ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             _errorFotos!,
-                            style: const TextStyle(
-                              color: Color(0xFFC62828),
+                            style: TextStyle(
+                              color: AppTheme.redOf(context),
                               fontSize: 12.5,
                               fontWeight: FontWeight.w600,
                             ),

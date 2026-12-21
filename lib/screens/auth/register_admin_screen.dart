@@ -203,9 +203,9 @@ class _RegisterAdminScreenState extends State<RegisterAdminScreen> {
             top: 20,
             bottom: MediaQuery.of(bottomCtx).viewInsets.bottom + 24,
           ),
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+          decoration: BoxDecoration(
+            color: AppTheme.surface(bottomCtx),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
           ),
           child: SingleChildScrollView(
             child: Form(
@@ -220,37 +220,42 @@ class _RegisterAdminScreenState extends State<RegisterAdminScreen> {
                       width: 44,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: Colors.grey.shade300,
+                        color: AppTheme.borderOf(bottomCtx),
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
                   ),
                   const SizedBox(height: 18),
-                  const Text(
+                  Text(
                     'Completa tus datos de Emprendedor',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFF241B35),
+                      color: AppTheme.textPrimary(bottomCtx),
                     ),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     'Cuenta Google: ${usuario.email ?? ""}',
                     textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 12, color: Color(0xFF81798D)),
+                    style: TextStyle(fontSize: 12, color: AppTheme.textMuted(bottomCtx)),
                   ),
                   const SizedBox(height: 20),
 
                   // Nombre
-                  const Text(
+                  Text(
                     'Nombre',
-                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                      color: AppTheme.textPrimary(bottomCtx),
+                    ),
                   ),
                   const SizedBox(height: 6),
                   TextFormField(
                     controller: nombreCtrl,
+                    style: TextStyle(color: AppTheme.textPrimary(bottomCtx)),
                     decoration: _decoracion('Tu nombre', Icons.person_outline),
                     validator: (v) =>
                         (v == null || v.trim().isEmpty) ? 'Ingresa tu nombre' : null,
@@ -258,13 +263,18 @@ class _RegisterAdminScreenState extends State<RegisterAdminScreen> {
                   const SizedBox(height: 14),
 
                   // Apellido
-                  const Text(
+                  Text(
                     'Apellido',
-                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                      color: AppTheme.textPrimary(bottomCtx),
+                    ),
                   ),
                   const SizedBox(height: 6),
                   TextFormField(
                     controller: apellidoCtrl,
+                    style: TextStyle(color: AppTheme.textPrimary(bottomCtx)),
                     decoration: _decoracion('Tu apellido', Icons.badge_outlined),
                     validator: (v) =>
                         (v == null || v.trim().isEmpty) ? 'Ingresa tu apellido' : null,
@@ -272,14 +282,19 @@ class _RegisterAdminScreenState extends State<RegisterAdminScreen> {
                   const SizedBox(height: 14),
 
                   // Nombre del Emprendimiento
-                  const Text(
+                  Text(
                     'Nombre del Emprendimiento / Tienda',
-                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                      color: AppTheme.textPrimary(bottomCtx),
+                    ),
                   ),
                   const SizedBox(height: 6),
                   TextFormField(
                     controller: emprendimientoCtrl,
                     textCapitalization: TextCapitalization.words,
+                    style: TextStyle(color: AppTheme.textPrimary(bottomCtx)),
                     decoration: _decoracion('Ej. Boutique Vendix', Icons.storefront_outlined),
                     validator: (v) =>
                         (v == null || v.trim().isEmpty) ? 'Ingresa el nombre de tu emprendimiento' : null,
@@ -287,14 +302,19 @@ class _RegisterAdminScreenState extends State<RegisterAdminScreen> {
                   const SizedBox(height: 14),
 
                   // Teléfono
-                  const Text(
+                  Text(
                     'Teléfono (opcional)',
-                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                      color: AppTheme.textPrimary(bottomCtx),
+                    ),
                   ),
                   const SizedBox(height: 6),
                   TextFormField(
                     controller: telefonoCtrl,
                     keyboardType: TextInputType.phone,
+                    style: TextStyle(color: AppTheme.textPrimary(bottomCtx)),
                     decoration: _decoracion('Ej. 0991234567 (opcional)', Icons.phone_outlined),
                   ),
                   const SizedBox(height: 24),

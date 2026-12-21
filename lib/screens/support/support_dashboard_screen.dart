@@ -93,33 +93,33 @@ class _SupportDashboardScreenState extends State<SupportDashboardScreen> {
 
     switch (estado) {
       case 'aprobado':
-        bg = const Color(0xFFE8F5E9);
-        fg = const Color(0xFF2E7D32);
+        bg = AppTheme.greenSoft(context);
+        fg = AppTheme.greenOf(context);
         texto = 'Aprobado';
         break;
       case 'requiere_actualizacion':
-        bg = const Color(0xFFFFF3E0);
-        fg = const Color(0xFFE65100);
+        bg = AppTheme.orangeSoft(context);
+        fg = AppTheme.orangeOf(context);
         texto = 'Por corregir';
         break;
       case 'rechazado':
-        bg = const Color(0xFFFFEBEE);
-        fg = const Color(0xFFC62828);
+        bg = AppTheme.redSoft(context);
+        fg = AppTheme.redOf(context);
         texto = 'Rechazado';
         break;
       case 'bloqueado':
-        bg = const Color(0xFFFFEBEE);
-        fg = const Color(0xFFB71C1C);
+        bg = AppTheme.redSoft(context);
+        fg = AppTheme.redOf(context);
         texto = 'Bloqueado';
         break;
       case 'cancelado':
-        bg = const Color(0xFFECEFF1);
-        fg = const Color(0xFF546E7A);
+        bg = AppTheme.surfaceAlt(context);
+        fg = AppTheme.textMuted(context);
         texto = 'Cancelado';
         break;
       default:
-        bg = const Color(0xFFF0E9FC);
-        fg = AppTheme.violet;
+        bg = AppTheme.accentSoft(context);
+        fg = AppTheme.accent(context);
         texto = 'Pendiente';
     }
 
@@ -370,16 +370,16 @@ class _SupportDashboardScreenState extends State<SupportDashboardScreen> {
                     Color badgeFg;
                     switch (est.estado) {
                       case EstadoCicloReporte.atrasado:
-                        badgeBg = const Color(0xFFFFEBEE);
-                        badgeFg = const Color(0xFFC62828);
+                        badgeBg = AppTheme.redSoft(context);
+                        badgeFg = AppTheme.redOf(context);
                         break;
                       case EstadoCicloReporte.porVencer:
-                        badgeBg = const Color(0xFFFFF3E0);
-                        badgeFg = const Color(0xFFE65100);
+                        badgeBg = AppTheme.orangeSoft(context);
+                        badgeFg = AppTheme.orangeOf(context);
                         break;
                       case EstadoCicloReporte.alDia:
-                        badgeBg = const Color(0xFFE8F5E9);
-                        badgeFg = const Color(0xFF2E7D32);
+                        badgeBg = AppTheme.greenSoft(context);
+                        badgeFg = AppTheme.greenOf(context);
                         break;
                     }
 

@@ -461,38 +461,38 @@ class _SupportRequestDetailScreenState
 
     switch (estado) {
       case 'aprobado':
-        bg = const Color(0xFFE8F5E9);
-        fg = const Color(0xFF2E7D32);
+        bg = AppTheme.greenSoft(context);
+        fg = AppTheme.greenOf(context);
         texto = 'Aprobado';
         icono = Icons.verified_rounded;
         break;
       case 'requiere_actualizacion':
-        bg = const Color(0xFFFFF3E0);
-        fg = const Color(0xFFE65100);
+        bg = AppTheme.orangeSoft(context);
+        fg = AppTheme.orangeOf(context);
         texto = 'Requiere actualización';
         icono = Icons.edit_document;
         break;
       case 'rechazado':
-        bg = const Color(0xFFFFEBEE);
-        fg = const Color(0xFFC62828);
+        bg = AppTheme.redSoft(context);
+        fg = AppTheme.redOf(context);
         texto = 'Rechazado';
         icono = Icons.cancel_rounded;
         break;
       case 'bloqueado':
-        bg = const Color(0xFFFFEBEE);
-        fg = const Color(0xFFB71C1C);
+        bg = AppTheme.redSoft(context);
+        fg = AppTheme.redOf(context);
         texto = 'Bloqueado';
         icono = Icons.block_rounded;
         break;
       case 'cancelado':
-        bg = const Color(0xFFECEFF1);
-        fg = const Color(0xFF546E7A);
+        bg = AppTheme.surfaceAlt(context);
+        fg = AppTheme.textMuted(context);
         texto = 'Cancelado';
         icono = Icons.cancel_schedule_send_rounded;
         break;
       default:
-        bg = const Color(0xFFF0E9FC);
-        fg = AppTheme.violet;
+        bg = AppTheme.accentSoft(context);
+        fg = AppTheme.accent(context);
         texto = 'Pendiente';
         icono = Icons.hourglass_top_rounded;
     }

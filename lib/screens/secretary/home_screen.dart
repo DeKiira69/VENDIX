@@ -834,10 +834,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   leading: CircleAvatar(
                     backgroundColor: esActivo
                         ? AppTheme.violet
-                        : const Color(0xFFF0E8FC),
+                        : AppTheme.accentSoft(context),
                     child: Icon(
                       Icons.storefront_outlined,
-                      color: esActivo ? Colors.white : AppTheme.violet,
+                      color: esActivo ? Colors.white : AppTheme.accent(context),
                     ),
                   ),
                   title: Text(

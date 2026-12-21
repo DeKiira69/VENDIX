@@ -258,9 +258,9 @@ class _RegisterEntrepreneurScreenState
             top: 20,
             bottom: MediaQuery.of(bottomCtx).viewInsets.bottom + 24,
           ),
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+          decoration: BoxDecoration(
+            color: AppTheme.surface(bottomCtx),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
           ),
           child: SingleChildScrollView(
             child: Form(
@@ -274,42 +274,59 @@ class _RegisterEntrepreneurScreenState
                       width: 44,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: Colors.grey.shade300,
+                        color: AppTheme.borderOf(bottomCtx),
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
                   ),
                   const SizedBox(height: 18),
-                  const Text(
+                  Text(
                     'Completa tus datos de Secretario',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFF241B35),
+                      color: AppTheme.textPrimary(bottomCtx),
                     ),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     'Vinculado a: ${usuario.email ?? ""}',
                     textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 12, color: Color(0xFF81798D)),
+                    style: TextStyle(fontSize: 12, color: AppTheme.textMuted(bottomCtx)),
                   ),
                   const SizedBox(height: 20),
 
                   // Nombre
-                  const Text('Nombre', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                  Text(
+                    'Nombre',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                      color: AppTheme.textPrimary(bottomCtx),
+                    ),
+                  ),
                   const SizedBox(height: 6),
                   TextFormField(
                     controller: nombreCtrl,
+                    style: TextStyle(color: AppTheme.textPrimary(bottomCtx)),
                     decoration: InputDecoration(
                       hintText: 'Tu nombre',
-                      prefixIcon: const Icon(Icons.person_outline, color: violeta),
+                      hintStyle: TextStyle(color: AppTheme.textMuted(bottomCtx)),
+                      prefixIcon: Icon(Icons.person_outline, color: AppTheme.accent(bottomCtx)),
                       filled: true,
-                      fillColor: const Color(0xFFFAF8FC),
+                      fillColor: AppTheme.surfaceAlt(bottomCtx),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
-                        borderSide: const BorderSide(color: Color(0xFFECE6F2)),
+                        borderSide: BorderSide(color: AppTheme.borderOf(bottomCtx)),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide(color: AppTheme.borderOf(bottomCtx)),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide(color: AppTheme.accent(bottomCtx), width: 1.5),
                       ),
                     ),
                     validator: (v) => (v == null || v.trim().isEmpty) ? 'Ingresa tu nombre' : null,
@@ -317,18 +334,35 @@ class _RegisterEntrepreneurScreenState
                   const SizedBox(height: 14),
 
                   // Apellido
-                  const Text('Apellido', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                  Text(
+                    'Apellido',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                      color: AppTheme.textPrimary(bottomCtx),
+                    ),
+                  ),
                   const SizedBox(height: 6),
                   TextFormField(
                     controller: apellidoCtrl,
+                    style: TextStyle(color: AppTheme.textPrimary(bottomCtx)),
                     decoration: InputDecoration(
                       hintText: 'Tu apellido',
-                      prefixIcon: const Icon(Icons.badge_outlined, color: violeta),
+                      hintStyle: TextStyle(color: AppTheme.textMuted(bottomCtx)),
+                      prefixIcon: Icon(Icons.badge_outlined, color: AppTheme.accent(bottomCtx)),
                       filled: true,
-                      fillColor: const Color(0xFFFAF8FC),
+                      fillColor: AppTheme.surfaceAlt(bottomCtx),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
-                        borderSide: const BorderSide(color: Color(0xFFECE6F2)),
+                        borderSide: BorderSide(color: AppTheme.borderOf(bottomCtx)),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide(color: AppTheme.borderOf(bottomCtx)),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide(color: AppTheme.accent(bottomCtx), width: 1.5),
                       ),
                     ),
                     validator: (v) => (v == null || v.trim().isEmpty) ? 'Ingresa tu apellido' : null,
@@ -336,19 +370,36 @@ class _RegisterEntrepreneurScreenState
                   const SizedBox(height: 14),
 
                   // Teléfono (opcional)
-                  const Text('Número de teléfono (opcional)', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                  Text(
+                    'Número de teléfono (opcional)',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                      color: AppTheme.textPrimary(bottomCtx),
+                    ),
+                  ),
                   const SizedBox(height: 6),
                   TextFormField(
                     controller: telefonoCtrl,
                     keyboardType: TextInputType.phone,
+                    style: TextStyle(color: AppTheme.textPrimary(bottomCtx)),
                     decoration: InputDecoration(
                       hintText: 'Ej. 0991234567 (opcional)',
-                      prefixIcon: const Icon(Icons.phone_outlined, color: violeta),
+                      hintStyle: TextStyle(color: AppTheme.textMuted(bottomCtx)),
+                      prefixIcon: Icon(Icons.phone_outlined, color: AppTheme.accent(bottomCtx)),
                       filled: true,
-                      fillColor: const Color(0xFFFAF8FC),
+                      fillColor: AppTheme.surfaceAlt(bottomCtx),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
-                        borderSide: const BorderSide(color: Color(0xFFECE6F2)),
+                        borderSide: BorderSide(color: AppTheme.borderOf(bottomCtx)),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide(color: AppTheme.borderOf(bottomCtx)),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide(color: AppTheme.accent(bottomCtx), width: 1.5),
                       ),
                     ),
                   ),

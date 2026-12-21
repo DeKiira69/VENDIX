@@ -915,6 +915,8 @@ class ClientService {
     required String nombre,
     required String telefono,
     required String direccion,
+    double? latitud,
+    double? longitud,
   }) async {
     final nombreLimpio = nombre.trim();
     final telefonoLimpio = telefono.trim();
@@ -926,24 +928,32 @@ class ClientService {
       );
     }
 
-    // 1. Actualizar documento en la colección 'clientes'
-    await _db.collection('clientes').doc(clienteId).update({
+    final payload = <String, dynamic>{
       'nombre': nombreLimpio,
       'telefono': telefonoLimpio,
       'direccion': direccionLimpia,
       'actualizadoEn': FieldValue.serverTimestamp(),
-    });
+    };
+    if (latitud != null) {
+      payload['latitud'] = latitud;
+      payload['latitudTienda'] = latitud;
+    }
+    if (longitud != null) {
+      payload['longitud'] = longitud;
+      payload['longitudTienda'] = longitud;
+    }
+
+    // 1. Actualizar documento en la colección 'clientes'
+    await _db.collection('clientes').doc(clienteId).update(payload);
 
     // 2. Sincronizar también en la colección 'usuarios' si existe UID
     final usuarioId = uid;
     if (usuarioId != null) {
       try {
-        await _db.collection('usuarios').doc(usuarioId).set({
-          'nombre': nombreLimpio,
-          'telefono': telefonoLimpio,
-          'direccion': direccionLimpia,
-          'actualizadoEn': FieldValue.serverTimestamp(),
-        }, SetOptions(merge: true));
+        await _db
+            .collection('usuarios')
+            .doc(usuarioId)
+            .set(payload, SetOptions(merge: true));
       } catch (_) {}
 
       // 3. Actualizar el displayName en Firebase Auth

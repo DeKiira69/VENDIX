@@ -35,8 +35,6 @@ class _LoginScreenState extends State<LoginScreen> {
   DateTime? _ultimoToqueAtras;
 
   static const Color violeta = Color(0xFF6C4AB6);
-  static const Color texto = Color(0xFF241B35);
-  static const Color textoSecundario = Color(0xFF81798D);
 
   @override
   void initState() {
@@ -410,9 +408,9 @@ class _LoginScreenState extends State<LoginScreen> {
             top: 20,
             bottom: MediaQuery.of(bottomCtx).viewInsets.bottom + 24,
           ),
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+          decoration: BoxDecoration(
+            color: AppTheme.surface(bottomCtx),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
           ),
           child: SingleChildScrollView(
             child: Form(
@@ -426,51 +424,68 @@ class _LoginScreenState extends State<LoginScreen> {
                       width: 44,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: Colors.grey.shade300,
+                        color: AppTheme.borderOf(bottomCtx),
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
                   ),
                   const SizedBox(height: 18),
-                  const Text(
+                  Text(
                     'Completa tus datos personales',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
-                      color: texto,
+                      color: AppTheme.textPrimary(bottomCtx),
                     ),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     'Vinculado a: ${usuario.email ?? ""}',
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
-                      color: textoSecundario,
+                      color: AppTheme.textMuted(bottomCtx),
                     ),
                   ),
                   const SizedBox(height: 20),
 
                   // Nombre
-                  const Text(
+                  Text(
                     'Nombre',
-                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                      color: AppTheme.textPrimary(bottomCtx),
+                    ),
                   ),
                   const SizedBox(height: 6),
                   TextFormField(
                     controller: nombreCtrl,
+                    style: TextStyle(color: AppTheme.textPrimary(bottomCtx)),
                     decoration: InputDecoration(
                       hintText: 'Tu nombre',
-                      prefixIcon: const Icon(
+                      hintStyle: TextStyle(color: AppTheme.textMuted(bottomCtx)),
+                      prefixIcon: Icon(
                         Icons.person_outline,
-                        color: violeta,
+                        color: AppTheme.accent(bottomCtx),
                       ),
                       filled: true,
-                      fillColor: const Color(0xFFFAF8FC),
+                      fillColor: AppTheme.surfaceAlt(bottomCtx),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
-                        borderSide: const BorderSide(color: Color(0xFFECE6F2)),
+                        borderSide: BorderSide(color: AppTheme.borderOf(bottomCtx)),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide(color: AppTheme.borderOf(bottomCtx)),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide(
+                          color: AppTheme.accent(bottomCtx),
+                          width: 1.5,
+                        ),
                       ),
                     ),
                     validator: (v) => (v == null || v.trim().isEmpty)
@@ -480,24 +495,41 @@ class _LoginScreenState extends State<LoginScreen> {
                   const SizedBox(height: 14),
 
                   // Apellido
-                  const Text(
+                  Text(
                     'Apellido',
-                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                      color: AppTheme.textPrimary(bottomCtx),
+                    ),
                   ),
                   const SizedBox(height: 6),
                   TextFormField(
                     controller: apellidoCtrl,
+                    style: TextStyle(color: AppTheme.textPrimary(bottomCtx)),
                     decoration: InputDecoration(
                       hintText: 'Tu apellido',
-                      prefixIcon: const Icon(
+                      hintStyle: TextStyle(color: AppTheme.textMuted(bottomCtx)),
+                      prefixIcon: Icon(
                         Icons.badge_outlined,
-                        color: violeta,
+                        color: AppTheme.accent(bottomCtx),
                       ),
                       filled: true,
-                      fillColor: const Color(0xFFFAF8FC),
+                      fillColor: AppTheme.surfaceAlt(bottomCtx),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
-                        borderSide: const BorderSide(color: Color(0xFFECE6F2)),
+                        borderSide: BorderSide(color: AppTheme.borderOf(bottomCtx)),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide(color: AppTheme.borderOf(bottomCtx)),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide(
+                          color: AppTheme.accent(bottomCtx),
+                          width: 1.5,
+                        ),
                       ),
                     ),
                     validator: (v) => (v == null || v.trim().isEmpty)
@@ -507,25 +539,42 @@ class _LoginScreenState extends State<LoginScreen> {
                   const SizedBox(height: 14),
 
                   // Teléfono (obligatorio)
-                  const Text(
+                  Text(
                     'Número de teléfono',
-                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                      color: AppTheme.textPrimary(bottomCtx),
+                    ),
                   ),
                   const SizedBox(height: 6),
                   TextFormField(
                     controller: telefonoCtrl,
                     keyboardType: TextInputType.phone,
+                    style: TextStyle(color: AppTheme.textPrimary(bottomCtx)),
                     decoration: InputDecoration(
                       hintText: 'Ej. 0991234567',
-                      prefixIcon: const Icon(
+                      hintStyle: TextStyle(color: AppTheme.textMuted(bottomCtx)),
+                      prefixIcon: Icon(
                         Icons.phone_outlined,
-                        color: violeta,
+                        color: AppTheme.accent(bottomCtx),
                       ),
                       filled: true,
-                      fillColor: const Color(0xFFFAF8FC),
+                      fillColor: AppTheme.surfaceAlt(bottomCtx),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
-                        borderSide: const BorderSide(color: Color(0xFFECE6F2)),
+                        borderSide: BorderSide(color: AppTheme.borderOf(bottomCtx)),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide(color: AppTheme.borderOf(bottomCtx)),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide(
+                          color: AppTheme.accent(bottomCtx),
+                          width: 1.5,
+                        ),
                       ),
                     ),
                     validator: (v) {
