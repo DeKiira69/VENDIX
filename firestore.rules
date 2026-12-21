@@ -68,6 +68,10 @@ service cloud.firestore {
         allow read, write: if isAuthenticated() && request.auth.uid == uid;
       }
 
+      match /fcmTokens/{token} {
+        allow read, write: if isAuthenticated() && request.auth.uid == uid;
+      }
+
       match /mis_tiendas/{tiendaId} {
         allow read, write: if isAuthenticated();
       }
@@ -87,6 +91,15 @@ service cloud.firestore {
       allow read, write: if isAuthenticated();
 
       // Subcolección de reportes semanales hacia Administrador
+      match /reportes_semanales/{reporteId} {
+        allow read, write: if isAuthenticated();
+      }
+    }
+
+    // Retrocompatibilidad con colección heredada Administradores (versiones <= 1.5.x)
+    match /Administradores/{adminId} {
+      allow read, write: if isAuthenticated();
+
       match /reportes_semanales/{reporteId} {
         allow read, write: if isAuthenticated();
       }
@@ -119,6 +132,11 @@ service cloud.firestore {
     }
 
     match /productos/{productoId} {
+      allow read, write: if isAuthenticated();
+    }
+
+    // Retrocompatibilidad con colección heredada prendas (versiones <= 1.5.x)
+    match /prendas/{prendaId} {
       allow read, write: if isAuthenticated();
     }
 
