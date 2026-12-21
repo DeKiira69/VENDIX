@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>Plataforma Integral de Comercio en Vivo (Live Commerce) y Gestión de Ventas</strong><br>
-  Optimizado para transmisiones en vivo, control de prendas, cobros inmediatos y balance de clientas en tiempo real.
+  Optimizado para transmisiones en vivo, control de productos, comprobantes de pago, chat en tiempo real y balance multi-tienda por cliente.
 </p>
 
 <p align="center">
@@ -42,66 +42,69 @@
 
 ## 📌 Acerca de VENDIX
 
-**VENDIX** es una solución móvil diseñada específicamente para tiendas de ropa y emprendedores que comercializan sus productos mediante transmisiones en vivo (TikTok Live, Facebook Live, Instagram Live).
+**VENDIX** es una solución móvil multiplataforma diseñada para emprendedores y negocios que comercializan sus productos mediante transmisiones en vivo (TikTok Live, Facebook Live, Instagram Live) o ventas directas.
 
-Resuelve el caos tradicional de tomar pedidos a mano en libretas o mensajes de chat, sincronizando en **tiempo real** las ventas del live, los abonos y el estado de cuenta de cada clienta directamente con la base de datos de **Firebase Firestore**.
+Resuelve el caos tradicional de tomar pedidos a mano en libretas o mensajes dispersos, sincronizando en **tiempo real** las ventas del live, los abonos, los comprobantes de transferencia, el chat comercial y el estado de cuenta aislado por tienda directamente con **Firebase Cloud Firestore**. Cuenta con **Modo Claro/Oscuro** adaptativo y **Modo Privacidad** para ocultar importes sensibles en pantalla.
 
 ---
 
 ## 🚀 Módulos Principales del Sistema
 
-### 👑 1. Módulo Emprendedor / Administrador
-* **Gestión de Operadores:** Cada emprendedor aprueba y visualiza a sus propios secretarios (`adminId`).
-* **Catálogo Global:** Alta, edición de precios y control de inventario de prendas.
-* **Control Centralizado:** Supervisión total de ingresos, métricas y cierres de jornada.
+### 🛡️ 1. Módulo Administrador (Superadministrador / Soporte Técnico)
+* **Validación de Emprendimientos:** Revisión de solicitudes con documentos de identidad, ubicación en mapa y checklist de verificación (aprobar, solicitar actualización o rechazar).
+* **Bloqueo y Desbloqueo de Cuentas:** Suspensión preventiva en tiempo real (`EmprendimientoBloqueadoGuard`) que impide operar al emprendimiento y sus secretarios manteniendo intacto su acceso como Cliente.
+* **Seguimiento y Reportes:** Historial de auditoría por emprendimiento y recepción de reportes semanales de supervisión.
 
-### 💼 2. Módulo Secretario / Operador de Transmisión
-* **Código de Acceso para el Live:** Generación automática de códigos únicos (ej. `VX-849`) desde su perfil para compartir en el live.
-* **Venta Rápida en Vivo:** Carrito reactivo por clienta para cargar prendas en segundos con un solo toque.
-* **Gestión de Clientas:** Registro de nuevas clientas, historial de compras y calculadora de deuda (`Total Comprado - Total Pagado`).
-* **Registro de Pagos:** Abonos parciales o totales con cálculo automático de saldos pendientes.
-* **Jornadas de Live:** Cronómetro interactivo de apertura, seguimiento y cierre de transmisiones.
-* **Estadísticas en Directo:** Gráficas financieras y balance consolidado del día.
+### 👑 2. Módulo Emprendedor
+* **Gestión de Operadores:** Aprobación de solicitudes laborales, administración de secretarios activos (`adminId`) y finalización de vinculación conservando el historial comercial.
+* **Catálogo de Productos Aislado:** Alta, edición de precios e inventario de productos exclusivos de cada emprendimiento.
+* **Comprobantes y Reportes:** Revisión con zoom de comprobantes de pago, exportación de reportes en **Excel / PDF** y respaldo en **Google Drive**.
+* **Control Centralizado y Chat:** Métricas diarias/históricas, código/QR de tienda y chat en tiempo real con sus clientes.
 
-### 🛍️ 3. Módulo Cliente
-* **Hub de Bienvenida Interactivo:** Al registrarse o iniciar sesión sin un live activo, el usuario accede a un portal moderno donde puede elegir entre **asociarse como comprador** ingresando el código del live, o **postularse directamente como secretario** para trabajar en una tienda.
-* **Seguimiento de Empleos:** Monitoreo en tiempo real de solicitudes laborales con acceso directo al panel de secretario al ser aceptado.
-* **Identidad de Tienda:** Visualización directa de la información del emprendedor (nombre de la tienda, teléfono y contacto).
-* **Ficha Financiera:** Visualización clara de su saldo pendiente, prendas adquiridas y abonos recibidos.
-* **Asistente Inteligente Gemini AI:** Chatbot integrado con contexto RAG enriquecido que responde sobre la tienda, propietario, dirección y catálogo de prendas disponibles en tiempo real.
-* **Autenticación Dual:** Acceso seguro con correo y contraseña o a través de **Google Sign-In**.
-* **Foto de Perfil:** Carga y optimización de avatar en la nube mediante Cloudinary.
+### 💼 3. Módulo Secretario / Operador de Transmisión
+* **Código y QR para el Live:** Generación automática de códigos únicos (ej. `VX-849`) y código QR para compartir en transmisiones en vivo.
+* **Venta Rápida en Vivo:** Carrito reactivo para cargar productos a clientes activos en segundos.
+* **Gestión de Clientes:** Registro, historial aislado por tienda, desasociación con motivo obligatorio sin borrar historial financiero y calculadora de deuda (`Total Comprado - Total Pagado`).
+* **Pagos y Comprobantes:** Registro de abonos con notificación al cliente y validación de comprobantes enviados (confirmar y registrar pago, vincular a pago existente o rechazar con motivo).
+* **Jornadas y Estadísticas:** Cronómetro de apertura/cierre de transmisiones, gráficas financieras y chat de atención de la tienda.
+
+### 🛍️ 4. Módulo Cliente
+* **Hub de Bienvenida Multi-Tienda:** Portal central donde el usuario puede asociarse a múltiples emprendimientos por código o QR (con saldo pendiente independiente por tienda), postularse como secretario o solicitar crear su propio emprendimiento (con opción **«Cancelar espera»**).
+* **Ficha Financiera y Privacidad:** Visualización de compras, abonos y saldo pendiente aislado por tienda, con interruptor de **Modo Privacidad** para ocultar montos.
+* **Mis Comprobantes (Doble Flujo):** Subida de recibos de transferencia/depósito a Cloudinary para pagos ya registrados o por verificar, con seguimiento de estado (`Pendiente`, `Confirmado`, `Rechazado`).
+* **Chat Interno y Asistente Gemini AI:** Chat comercial en tiempo real con el emprendedor/secretarios de la tienda activa y chatbot integrado con Gemini AI sobre productos y datos de la tienda.
+* **Autenticación y Notificaciones:** Acceso con correo/contraseña o **Google Sign-In**, avatar en Cloudinary y notificaciones push (OneSignal) e internas.
 
 ---
 
 ## 🔄 Flujo de Vinculación y Venta en Vivo
 
 ```text
-       [ Emprendedor (Administrador) ]
-                     │
-                     ▼ (Aprueba y vincula con adminId)
-         [ Secretario / Operador ]
-                     │
-                     ▼ (Genera código único en su perfil: ej. "VX-849")
-             [ Código del Live ]
-                     │
-                     ▼ (Cliente ingresa el código obligatorio al registrarse)
-             [ Cuenta de Cliente ]
-                     │
-                     ▼ (Queda enlazada automáticamente a la tienda del Emprendedor)
-          [ Consultas y Compras en Vivo ]
+   [ Administrador (Soporte Técnico) ]
+                   │
+                   ▼ (Valida y aprueba el emprendimiento)
+           [ Emprendedor ]
+                   │
+                   ▼ (Aprueba y vincula con adminId)
+        [ Secretario / Operador ]
+                   │
+                   ▼ (Comparte código único o QR del Live)
+            [ Cuenta de Cliente ]
+                   │
+                   ▼ (Enlazada con saldo y catálogo aislados por tienda)
+   [ Compras, Comprobantes y Chat en Vivo ]
 ```
 
 ---
 
 ## 🛠️ Tecnologías y Librerías Utilizadas
 
-* **Framework:** [Flutter](https://flutter.dev/) (SDK 3.x)
-* **Lenguaje:** [Dart](https://dart.dev/) (Null-Safety)
-* **Autenticación:** Firebase Auth (Email/Password & Google Identity Service)
-* **Base de Datos en Tiempo Real:** Cloud Firestore
-* **Almacenamiento de Multimedia:** Cloudinary REST API
-* **Estilos:** Material 3 personalizado (`AppTheme` con paleta violeta/rosa pastel)
+* **Framework:** [Flutter](https://flutter.dev/) (SDK 3.x) & [Dart](https://dart.dev/) (Null-Safety)
+* **Autenticación y Base de Datos:** Firebase Auth (Email/Password & Google Sign-In) y Cloud Firestore
+* **Almacenamiento Multimedia:** Cloudinary REST API (avatares, cédulas y comprobantes de pago)
+* **IA, Mapas y Notificaciones:** Google Gemini AI (`google_generative_ai`), Mapbox (`mapbox_maps_flutter`), OneSignal + Supabase Edge Functions (`functions/`)
+* **Reportes y Utilidades:** Excel (`excel`), PDF (`pdf` / `printing`), QR (`mobile_scanner`), Google Drive API
+* **Estilos y Temas:** Material 3 personalizado (`AppTheme` + `ThemeController` con soporte de **Modo Claro y Modo Oscuro**)
 
 ---
 
@@ -110,17 +113,22 @@ Resuelve el caos tradicional de tomar pedidos a mano en libretas o mensajes de c
 ```text
 flutter_application_1/
 ├── lib/
-│   ├── data/                 # Servicios de datos (Prendas)
-│   ├── models/               # Modelos tipados (Administrador, Prenda)
+│   ├── data/                 # Servicios de datos (productos)
+│   ├── models/               # Modelos tipados (Emprendedor, Producto, Chat, etc.)
 │   ├── screens/
-│   │   ├── admin/            # Pantallas de administración y gestión de secretarios
-│   │   ├── auth/             # Login, registro de cliente y emprendedor
-│   │   ├── client/           # Home, saldo, compras y perfil de clienta
-│   │   └── secretary/        # Venta rápida, clientas, pagos, jornadas y métricas
-│   ├── services/             # Servicios Firebase, Google Auth, Cloudinary
-│   ├── theme/                # Paleta de colores, tipografía y estilos globales
+│   │   ├── admin/            # Panel de emprendedor, secretarios y revisión de comprobantes
+│   │   ├── auth/             # Login y registros unificados
+│   │   ├── chat/             # Lista y detalle de chats internos de tienda
+│   │   ├── client/           # Hub multi-tienda, home, saldo, compras, comprobantes y perfil
+│   │   ├── secretary/        # Venta rápida, clientes, pagos, jornadas, catálogo y métricas
+│   │   └── support/          # Panel de Administrador / Soporte Técnico (validación y bloqueo)
+│   ├── services/             # Servicios Firebase, Google Auth, Cloudinary, Comprobantes, Chat, Reportes, Gemini y Push
+│   ├── theme/                # AppTheme y ThemeController (Modo Claro / Modo Oscuro)
+│   ├── widgets/              # Modales de venta, comprobantes, reportes, QR, mapas y guards
 │   └── main.dart             # Punto de entrada de la aplicación
-├── artefacts/                # Bitácoras arquitectónicas y documentación de ingeniería
+├── functions/                # Edge Functions (Supabase / OneSignal)
+├── firestore.rules           # Reglas de seguridad de Cloud Firestore
+├── artefacts/                # Bitácoras arquitectónicas y manual técnico
 └── README.md                 # Esta documentación
 ```
 
