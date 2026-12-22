@@ -104,7 +104,7 @@ class _QuickSalesScreenState extends State<QuickSalesScreen> {
 
   void _agregarPrenda(PrendaModel prenda) {
     if (_clienteSeleccionadoId == null) {
-      _mostrarMensaje('Selecciona una clienta primero.');
+      _mostrarMensaje('Selecciona un cliente primero.');
       return;
     }
 
@@ -152,7 +152,7 @@ class _QuickSalesScreenState extends State<QuickSalesScreen> {
   ) async {
     final cId = _clienteSeleccionadoId;
     if (cId == null) {
-      _mostrarMensaje('Selecciona una clienta primero.');
+      _mostrarMensaje('Selecciona un cliente primero.');
       return;
     }
 
@@ -371,7 +371,7 @@ class _QuickSalesScreenState extends State<QuickSalesScreen> {
                       ),
                     ),
                     Text(
-                      'Todas las clientas con pedidos',
+                      'Todos los clientes con pedidos',
                       style: TextStyle(
                         fontSize: 11,
                         color: AppTheme.textMuted(dialogContext),
@@ -391,7 +391,7 @@ class _QuickSalesScreenState extends State<QuickSalesScreen> {
                 children: [
                   ...pedidosValidos.map((entradaCliente) {
                     final cId = entradaCliente.key;
-                    final nombreCliente = _nombresClientesCache[cId] ?? 'Clienta';
+                    final nombreCliente = _nombresClientesCache[cId] ?? 'Cliente';
                     final pedido = entradaCliente.value;
                     final subtotalCliente = pedido.entries.fold<double>(
                       0,
@@ -476,7 +476,7 @@ class _QuickSalesScreenState extends State<QuickSalesScreen> {
                             ),
                           ),
                           Text(
-                            '$totalPrendas productos · $totalClientes clientas',
+                            '$totalPrendas productos · $totalClientes clientes',
                             style: TextStyle(
                               fontSize: 11,
                               color: AppTheme.textMuted(dialogContext),
@@ -534,7 +534,7 @@ class _QuickSalesScreenState extends State<QuickSalesScreen> {
 
     for (final entradaCliente in pedidosValidos) {
       final cId = entradaCliente.key;
-      final nombreCliente = _nombresClientesCache[cId] ?? 'Clienta';
+      final nombreCliente = _nombresClientesCache[cId] ?? 'Cliente';
       final pedido = entradaCliente.value;
       final meta = await ClientService.obtenerMetadatosVenta(cId);
       final adminId = meta['adminId']?.toString() ?? '';
@@ -581,7 +581,7 @@ class _QuickSalesScreenState extends State<QuickSalesScreen> {
         _clienteSeleccionadoNombre = '';
       });
       _mostrarMensaje(
-        '✅ Se registraron $totalPrendas productos en $totalClientes clientas por \$${totalDinero.toStringAsFixed(2)}.',
+        '✅ Se registraron $totalPrendas productos en $totalClientes clientes por \$${totalDinero.toStringAsFixed(2)}.',
       );
     }
   }
@@ -688,7 +688,7 @@ class _QuickSalesScreenState extends State<QuickSalesScreen> {
           }).toList();
           for (final doc in docsClientes) {
             final data = doc.data() as Map<String, dynamic>;
-            _nombresClientesCache[doc.id] = data['nombre'] ?? 'Clienta';
+            _nombresClientesCache[doc.id] = data['nombre'] ?? 'Cliente';
           }
 
           return StreamBuilder<QuerySnapshot>(
@@ -745,7 +745,7 @@ class _QuickSalesScreenState extends State<QuickSalesScreen> {
                         child: TextField(
                           controller: _buscadorController,
                           decoration: InputDecoration(
-                            hintText: 'Buscar clienta por nombre o teléfono',
+                            hintText: 'Buscar cliente por nombre o teléfono',
                             prefixIcon: const Icon(Icons.search),
                             suffixIcon: _busqueda.isNotEmpty
                                 ? IconButton(
@@ -791,7 +791,7 @@ class _QuickSalesScreenState extends State<QuickSalesScreen> {
                                 Expanded(
                                   child: Text(
                                     _clienteSeleccionadoNombre.isEmpty
-                                        ? 'Selecciona una clienta para comenzar'
+                                        ? 'Selecciona un cliente para comenzar'
                                         : 'Pedido de ${_clienteSeleccionadoNombre.split(' ').first}',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
@@ -998,7 +998,7 @@ class _QuickSalesScreenState extends State<QuickSalesScreen> {
                             Expanded(
                               flex: 5,
                               child: Text(
-                                'CLIENTA',
+                                'CLIENTE',
                                 style: TextStyle(
                                   fontSize: 10,
                                   letterSpacing: 1.1,
@@ -1026,7 +1026,7 @@ class _QuickSalesScreenState extends State<QuickSalesScreen> {
                       // Filas de clientas
                       Expanded(
                         child: clientasFiltradas.isEmpty
-                            ? const Center(child: Text('No se encontraron clientas.'))
+                            ? const Center(child: Text('No se encontraron clientes.'))
                             : ListView.separated(
                                 padding: const EdgeInsets.fromLTRB(14, 0, 14, 16),
                                 itemCount: clientasFiltradas.length,
@@ -1274,9 +1274,9 @@ class _QuickSalesScreenState extends State<QuickSalesScreen> {
                                   children: [
                                     Text(
                                       _totalClientesConPedidos > 1
-                                          ? 'Total Live ($_totalClientesConPedidos clientas)'
+                                          ? 'Total Live ($_totalClientesConPedidos clientes)'
                                           : (_clienteSeleccionadoNombre.isEmpty
-                                              ? 'Selecciona una clienta'
+                                              ? 'Selecciona un cliente'
                                               : 'Total de '
                                                   '${_clienteSeleccionadoNombre.split(' ').first}'),
                                       style: const TextStyle(

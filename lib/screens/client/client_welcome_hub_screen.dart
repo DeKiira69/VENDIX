@@ -126,18 +126,29 @@ class _ClientWelcomeHubScreenState extends State<ClientWelcomeHubScreen> {
     final codigo = tienda['codigoLive']?.toString() ?? '';
     final secretarioId = tienda['secretarioId']?.toString() ?? '';
 
+    final nombreTienda =
+        tienda['nombreEmprendimiento']?.toString().trim() ?? 'Tienda';
+
     try {
       await ClientService.vincularUsuarioActualATienda(
         adminId: adminId,
         secretarioId: secretarioId,
         codigoLive: codigo,
-        nombreEmprendimiento: tienda['nombreEmprendimiento']?.toString(),
+        nombreEmprendimiento: nombreTienda,
         adminNombre: tienda['adminNombre']?.toString(),
         registrarEnMisTiendas: false,
       );
     } catch (_) {}
 
     if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Cambiaste a $nombreTienda'),
+        backgroundColor: AppTheme.violet,
+        behavior: SnackBarBehavior.floating,
+        duration: const Duration(seconds: 2),
+      ),
+    );
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => const ClientShell()),
       (route) => false,
@@ -246,6 +257,8 @@ class _ClientWelcomeHubScreenState extends State<ClientWelcomeHubScreen> {
               return const Center(child: CircularProgressIndicator(color: violeta));
             }
 
+            final activeAdminIdUsuario =
+                datos['adminId']?.toString().trim() ?? '';
             final tieneTiendas = _misTiendas.isNotEmpty;
             final tieneEmpleos = _misEmpleos.isNotEmpty;
             final tieneAsociaciones = tieneTiendas || tieneEmpleos;
@@ -267,7 +280,12 @@ class _ClientWelcomeHubScreenState extends State<ClientWelcomeHubScreen> {
                   if (tieneTiendas) ...[
                     _buildSeccionTitulo('Mis Tiendas', Icons.storefront_outlined, const Color(0xFFE91E63)),
                     const SizedBox(height: 10),
-                    ..._misTiendas.map((tienda) => _buildTiendaCard(tienda)),
+                    ..._misTiendas.map(
+                      (tienda) => _buildTiendaCard(
+                        tienda,
+                        activeAdminIdUsuario: activeAdminIdUsuario,
+                      ),
+                    ),
                     const SizedBox(height: 16),
                   ],
 
@@ -528,7 +546,10 @@ class _ClientWelcomeHubScreenState extends State<ClientWelcomeHubScreen> {
     );
   }
 
-  Widget _buildTiendaCard(Map<String, dynamic> tienda) {
+  Widget _buildTiendaCard(
+    Map<String, dynamic> tienda, {
+    String activeAdminIdUsuario = '',
+  }) {
     final nombre = tienda['nombreEmprendimiento']?.toString() ?? 'Tienda';
     final admin = tienda['adminNombre']?.toString() ?? '';
     final codigo = tienda['codigoLive']?.toString() ?? '';
@@ -536,10 +557,19 @@ class _ClientWelcomeHubScreenState extends State<ClientWelcomeHubScreen> {
         (tienda['adminId'] ?? tienda['docId'] ?? '').toString().trim();
     final clienteDocIdTienda = tienda['clienteDocId']?.toString().trim();
     final uidActual = FirebaseAuth.instance.currentUser?.uid ?? '';
+    final esActiva = activeAdminIdUsuario.isNotEmpty &&
+        adminIdTienda == activeAdminIdUsuario;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
-      decoration: AppTheme.cardDecoration(context, radius: 20, elevated: true),
+      decoration: AppTheme.cardDecoration(
+        context,
+        radius: 20,
+        elevated: true,
+        color: esActiva ? AppTheme.accentSoft(context) : null,
+        borderColor: esActiva ? AppTheme.accent(context) : null,
+        borderWidth: esActiva ? 1.8 : 1,
+      ),
       child: Material(
         color: Colors.transparent,
         borderRadius: BorderRadius.circular(20),
@@ -553,12 +583,14 @@ class _ClientWelcomeHubScreenState extends State<ClientWelcomeHubScreen> {
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: AppTheme.pinkSoft(context),
+                    color: esActiva
+                        ? AppTheme.accent(context)
+                        : AppTheme.pinkSoft(context),
                     borderRadius: BorderRadius.circular(14),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.storefront_rounded,
-                    color: Color(0xFFE91E63),
+                    color: esActiva ? Colors.white : const Color(0xFFE91E63),
                     size: 24,
                   ),
                 ),
@@ -567,15 +599,53 @@ class _ClientWelcomeHubScreenState extends State<ClientWelcomeHubScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        nombre,
-                        style: TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 15,
-                          color: AppTheme.textPrimary(context),
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              nombre,
+                              style: TextStyle(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 15,
+                                color: AppTheme.textPrimary(context),
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          if (esActiva) ...[
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppTheme.greenSoft(context),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.check_circle,
+                                    size: 11,
+                                    color: AppTheme.greenOf(context),
+                                  ),
+                                  const SizedBox(width: 3),
+                                  Text(
+                                    'Activa',
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.bold,
+                                      color: AppTheme.greenOf(context),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
                       if (admin.isNotEmpty) ...[
                         const SizedBox(height: 2),

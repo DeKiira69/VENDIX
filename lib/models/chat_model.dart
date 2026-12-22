@@ -16,7 +16,7 @@ class ChatRol {
         return 'Secretario';
       case cliente:
       default:
-        return 'Clienta';
+        return 'Cliente';
     }
   }
 }
@@ -110,7 +110,7 @@ class ChatConversacion {
       id: id,
       clienteUid: (data['clienteUid'] ?? '').toString().trim(),
       clienteDocId: (data['clienteDocId'] ?? '').toString().trim(),
-      clienteNombre: (data['clienteNombre'] ?? 'Clienta').toString().trim(),
+      clienteNombre: (data['clienteNombre'] ?? 'Cliente').toString().trim(),
       clienteFotoUrl: (data['clienteFotoUrl'] ?? '').toString().trim(),
       emprendimientoId:
           (data['emprendimientoId'] ?? adminId).toString().trim(),

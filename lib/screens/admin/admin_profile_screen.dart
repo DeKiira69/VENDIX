@@ -712,7 +712,7 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
                     builder: (context, snap) {
                       final count = snap.data?.docs.length ?? 0;
                       return _buildStatCard(
-                        titulo: 'Clientas',
+                        titulo: 'Clientes',
                         valor: '$count',
                         subtitulo: 'Vinculadas',
                         icono: Icons.people_outline,

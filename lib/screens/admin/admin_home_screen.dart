@@ -806,7 +806,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                   icon: Icons.people_outline,
                   iconBg: AppTheme.accentSoft(context),
                   iconColor: AppTheme.accent(context),
-                  title: 'Clientas',
+                  title: 'Clientes',
                   subtitle: 'Saldos y compras',
                   onTap: () {
                     Navigator.push(

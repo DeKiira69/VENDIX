@@ -331,7 +331,7 @@ class _SecretaryShellState extends State<SecretaryShell> {
                           const NavigationDestination(
                             icon: Icon(Icons.people_outline_rounded),
                             selectedIcon: Icon(Icons.people_rounded),
-                            label: 'Clientas',
+                            label: 'Clientes',
                           ),
                           NavigationDestination(
                             icon: buildChatIcon(false),

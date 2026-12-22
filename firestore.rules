@@ -20,24 +20,35 @@ service cloud.firestore {
     }
 
     function isSecretarioAutorizadoDeTienda(adminId) {
-      return isAuthenticated() && adminId is string && adminId.size() > 0 &&
-        exists(/databases/$(database)/documents/secretarios/$(request.auth.uid + '_' + adminId)) &&
-        get(/databases/$(database)/documents/secretarios/$(request.auth.uid + '_' + adminId)).data.get('aprobado', false) == true &&
-        get(/databases/$(database)/documents/secretarios/$(request.auth.uid + '_' + adminId)).data.get('estado', false) == true &&
-        !(get(/databases/$(database)/documents/secretarios/$(request.auth.uid + '_' + adminId)).data.get('estado_solicitud', '') in ['finalizado', 'renunciado', 'rechazado']);
+      return isAuthenticated() && adminId is string && adminId.size() > 0 && (
+        (
+          exists(/databases/$(database)/documents/secretarios/$(request.auth.uid + '_' + adminId)) &&
+          get(/databases/$(database)/documents/secretarios/$(request.auth.uid + '_' + adminId)).data.get('aprobado', false) == true &&
+          (
+            get(/databases/$(database)/documents/secretarios/$(request.auth.uid + '_' + adminId)).data.get('estado', false) == true ||
+            get(/databases/$(database)/documents/secretarios/$(request.auth.uid + '_' + adminId)).data.get('estado', '') in ['activo', 'aprobado']
+          ) &&
+          !(get(/databases/$(database)/documents/secretarios/$(request.auth.uid + '_' + adminId)).data.get('estado_solicitud', '') in ['finalizado', 'renunciado', 'rechazado'])
+        ) ||
+        (
+          exists(/databases/$(database)/documents/usuarios/$(request.auth.uid)/mis_empleos/$(adminId)) &&
+          get(/databases/$(database)/documents/usuarios/$(request.auth.uid)/mis_empleos/$(adminId)).data.get('aprobado', false) == true &&
+          !(get(/databases/$(database)/documents/usuarios/$(request.auth.uid)/mis_empleos/$(adminId)).data.get('estado', '') in ['finalizado', 'renunciado', 'rechazado'])
+        )
+      );
     }
 
     function puedeAccederAChatData(chatData) {
       return isAuthenticated() && chatData != null && (
-        // 1. Participante explícito de la conversación (clienta, emprendedor o secretarios activos)
+        // 1. Participante explícito de la conversación (cliente, emprendedor o secretarios activos)
         request.auth.uid in chatData.participantes ||
-        // 2. Clienta dueña de la conversación
-        chatData.clienteUid == request.auth.uid ||
+        // 2. Cliente dueño de la conversación
+        chatData.get('clienteUid', '') == request.auth.uid ||
         // 3. Emprendedor propietario del emprendimiento
         chatData.get('administradorUid', '') == request.auth.uid ||
-        isEmprendedorDeTienda(chatData.adminId) ||
+        isEmprendedorDeTienda(chatData.get('adminId', '')) ||
         // 4. Secretario autorizado y activo del mismo emprendimiento
-        isSecretarioAutorizadoDeTienda(chatData.adminId)
+        isSecretarioAutorizadoDeTienda(chatData.get('adminId', ''))
       );
     }
 
@@ -181,8 +192,12 @@ service cloud.firestore {
         puedeAccederAChatData(resource.data)
       );
 
-      // `list` restringe consultas únicamente a conversaciones autorizadas del usuario
-      allow list: if isAuthenticated() && puedeAccederAChatData(resource.data);
+      // `list` usa campos directos de `resource.data` para validación estática en consultas
+      allow list: if isAuthenticated() && (
+        request.auth.uid in resource.data.participantes ||
+        resource.data.clienteUid == request.auth.uid ||
+        resource.data.get('administradorUid', '') == request.auth.uid
+      );
 
       allow create: if isAuthenticated() &&
         request.resource.data.get('clienteUid', '') is string &&
@@ -192,8 +207,10 @@ service cloud.firestore {
         puedeAccederAChatData(request.resource.data);
 
       allow update: if puedeAccederAChatData(resource.data) &&
-        request.resource.data.get('clienteUid', '') == resource.data.get('clienteUid', '') &&
-        request.resource.data.get('adminId', '') == resource.data.get('adminId', '');
+        (resource.data.get('clienteUid', '') == '' ||
+          request.resource.data.get('clienteUid', '') == resource.data.get('clienteUid', '')) &&
+        (resource.data.get('adminId', '') == '' ||
+          request.resource.data.get('adminId', '') == resource.data.get('adminId', ''));
 
       allow delete: if false;
 

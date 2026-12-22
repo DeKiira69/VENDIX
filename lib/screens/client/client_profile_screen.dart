@@ -50,8 +50,8 @@ class _ClientProfileScreenState extends State<ClientProfileScreen> {
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Cambiado a $nombreTienda'),
-        backgroundColor: violeta,
+        content: Text('Cambiaste a $nombreTienda'),
+        backgroundColor: AppTheme.violet,
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -65,6 +65,7 @@ class _ClientProfileScreenState extends State<ClientProfileScreen> {
   }) {
     showModalBottomSheet<void>(
       context: context,
+      backgroundColor: AppTheme.surface(context),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -75,18 +76,22 @@ class _ClientProfileScreenState extends State<ClientProfileScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Mis emprendimientos',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
+                  color: AppTheme.textPrimary(sheetCtx),
+                ),
               ),
               const SizedBox(height: 4),
               Text(
                 'Elige la tienda que deseas ver o vincula una nueva con QR o código:',
-                style: TextStyle(fontSize: 12, color: AppTheme.textMuted(context)),
+                style: TextStyle(fontSize: 12, color: AppTheme.textMuted(sheetCtx)),
               ),
               const SizedBox(height: 12),
               ConstrainedBox(
-                constraints: const BoxConstraints(maxHeight: 240),
+                constraints: const BoxConstraints(maxHeight: 280),
                 child: ListView(
                   shrinkWrap: true,
                   children: tiendas.map((doc) {
@@ -96,34 +101,101 @@ class _ClientProfileScreenState extends State<ClientProfileScreen> {
                     final aId = data['adminId']?.toString() ?? doc.id;
                     final esActiva = aId == adminIdActual && adminIdActual.isNotEmpty;
 
-                    return ListTile(
-                      dense: true,
-                      leading: CircleAvatar(
-                        backgroundColor: esActiva ? violeta : AppTheme.accentSoft(context),
-                        child: Icon(
-                          Icons.storefront_outlined,
-                          color: esActiva ? Colors.white : AppTheme.accent(context),
-                          size: 18,
+                    return Container(
+                      margin: const EdgeInsets.only(bottom: 8),
+                      decoration: BoxDecoration(
+                        color: esActiva
+                            ? AppTheme.accentSoft(sheetCtx)
+                            : AppTheme.surfaceAlt(sheetCtx),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: esActiva
+                              ? AppTheme.accent(sheetCtx)
+                              : AppTheme.borderOf(sheetCtx),
+                          width: esActiva ? 1.8 : 1,
                         ),
                       ),
-                      title: Text(
-                        emp,
-                        style: TextStyle(
-                          fontWeight: esActiva ? FontWeight.bold : FontWeight.w500,
+                      child: ListTile(
+                        dense: true,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
                         ),
+                        leading: CircleAvatar(
+                          backgroundColor: esActiva
+                              ? AppTheme.accent(sheetCtx)
+                              : AppTheme.surface(sheetCtx),
+                          child: Icon(
+                            Icons.storefront_outlined,
+                            color: esActiva
+                                ? Colors.white
+                                : AppTheme.accent(sheetCtx),
+                            size: 18,
+                          ),
+                        ),
+                        title: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                emp,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontWeight:
+                                      esActiva ? FontWeight.bold : FontWeight.w500,
+                                  color: AppTheme.textPrimary(sheetCtx),
+                                ),
+                              ),
+                            ),
+                            if (esActiva) ...[
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 7,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.greenSoft(sheetCtx),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text(
+                                  'Activa',
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.bold,
+                                    color: AppTheme.greenOf(sheetCtx),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                        subtitle: cod.isNotEmpty
+                            ? Text(
+                                'Código: $cod',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  color: AppTheme.textMuted(sheetCtx),
+                                ),
+                              )
+                            : null,
+                        trailing: esActiva
+                            ? Icon(
+                                Icons.check_circle,
+                                color: AppTheme.accent(sheetCtx),
+                              )
+                            : Icon(
+                                Icons.chevron_right,
+                                color: AppTheme.textMuted(sheetCtx),
+                              ),
+                        onTap: () async {
+                          Navigator.pop(sheetCtx);
+                          await _cambiarTiendaActiva(
+                            context,
+                            usuarioId: usuarioId,
+                            tienda: data,
+                          );
+                        },
                       ),
-                      subtitle: cod.isNotEmpty ? Text('Código: $cod') : null,
-                      trailing: esActiva
-                          ? const Icon(Icons.check_circle, color: violeta)
-                          : const Icon(Icons.chevron_right),
-                      onTap: () async {
-                        Navigator.pop(sheetCtx);
-                        await _cambiarTiendaActiva(
-                          context,
-                          usuarioId: usuarioId,
-                          tienda: data,
-                        );
-                      },
                     );
                   }).toList(),
                 ),
@@ -408,6 +480,37 @@ class _ClientProfileScreenState extends State<ClientProfileScreen> {
                                   ],
                                 ),
                               ),
+                              if (tieneTiendaActiva)
+                                Container(
+                                  margin: const EdgeInsets.only(right: 6),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 7,
+                                    vertical: 3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppTheme.greenSoft(context),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        Icons.check_circle,
+                                        size: 11,
+                                        color: AppTheme.greenOf(context),
+                                      ),
+                                      const SizedBox(width: 3),
+                                      Text(
+                                        'Activa',
+                                        style: TextStyle(
+                                          color: AppTheme.greenOf(context),
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
                               if (codigoLive.isNotEmpty)
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),

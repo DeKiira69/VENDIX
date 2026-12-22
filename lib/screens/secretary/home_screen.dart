@@ -650,7 +650,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 iconColor: AppTheme.accent(context),
                               ),
                               _Indicador(
-                                titulo: 'Clientas',
+                                titulo: 'Clientes',
                                 valor: '$totalClientes',
                                 icono: Icons.people_outline_rounded,
                                 iconBg: AppTheme.pinkSoft(context),
@@ -710,7 +710,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                       titulo: 'Mensajes',
                                       descripcion: noLeidos > 0
                                           ? '$noLeidos sin leer'
-                                          : 'Chat con clientas',
+                                          : 'Chat con clientes',
                                       badgeCount: noLeidos,
                                       onTap: () {
                                         Navigator.push(
@@ -732,7 +732,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 ),
                               _Acceso(
                                 icono: Icons.people_outline,
-                                titulo: 'Clientas',
+                                titulo: 'Clientes',
                                 descripcion: 'Compras y saldos',
                                 onTap: widget.alAbrirClientes,
                               ),

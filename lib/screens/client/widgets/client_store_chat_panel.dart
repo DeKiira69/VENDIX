@@ -51,8 +51,10 @@ class _ClientStoreChatPanelState extends State<ClientStoreChatPanel> {
   @override
   void didUpdateWidget(covariant ClientStoreChatPanel oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if ((widget.estaVisible && !oldWidget.estaVisible) ||
-        widget.contexto?.chatId != oldWidget.contexto?.chatId) {
+    if (widget.contexto?.chatId != oldWidget.contexto?.chatId) {
+      _ultimoTotalMensajes = 0;
+      _marcarLeidoSiCorresponde();
+    } else if (widget.estaVisible && !oldWidget.estaVisible) {
       _marcarLeidoSiCorresponde();
     }
   }

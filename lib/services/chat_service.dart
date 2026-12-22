@@ -154,8 +154,23 @@ class ChatService {
       String clienteFotoUrl = '';
       String adminId = '';
       String codigoLive = '';
+      String activeStoreAdminId = '';
+      String preferredDocId = '';
 
-      // 1. Buscar ficha activa en `clientes`
+      // 1. Leer primero `usuarios/{uid}` para conocer la tienda activa seleccionada
+      final docUsuario = await _db.collection('usuarios').doc(uid).get();
+      if (docUsuario.exists) {
+        final u = docUsuario.data() ?? const <String, dynamic>{};
+        activeStoreAdminId = (u['adminId'] ?? '').toString().trim();
+        preferredDocId = (u['clienteDocId'] ?? '').toString().trim();
+        final nom = (u['nombre'] ?? '').toString().trim();
+        final ape = (u['apellido'] ?? '').toString().trim();
+        clienteNombre = [nom, ape].where((s) => s.isNotEmpty).join(' ').trim();
+        clienteFotoUrl = (u['fotoUrl'] ?? '').toString().trim();
+        codigoLive = (u['codigoLive'] ?? '').toString().trim();
+      }
+
+      // 2. Buscar ficha activa en `clientes` coincidente con la tienda activa
       final snapClientes = await _db
           .collection('clientes')
           .where('uid', isEqualTo: uid)
@@ -164,43 +179,62 @@ class ChatService {
           .where((d) => ClientService.clienteEstaActivo(d.data()))
           .toList();
 
+      QueryDocumentSnapshot<Map<String, dynamic>>? seleccionado;
       if (activos.isNotEmpty) {
-        final doc = activos.first;
-        final d = doc.data();
-        clienteDocId = doc.id;
-        clienteNombre = (d['nombre'] ?? '').toString().trim();
-        clienteFotoUrl = (d['fotoUrl'] ?? '').toString().trim();
-        adminId = (d['adminId'] ?? '').toString().trim();
-        codigoLive = (d['codigoLive'] ?? '').toString().trim();
-      }
+        if (activeStoreAdminId.isNotEmpty) {
+          final deTienda = activos
+              .where(
+                (d) => ClientService.clientePerteneceATienda(
+                  d.data(),
+                  activeStoreAdminId,
+                ),
+              )
+              .toList();
+          if (deTienda.isNotEmpty) {
+            if (preferredDocId.isNotEmpty) {
+              for (final d in deTienda) {
+                if (d.id == preferredDocId) {
+                  seleccionado = d;
+                  break;
+                }
+              }
+            }
+            seleccionado ??= deTienda.first;
+          }
+        }
 
-      // 2. Complementar con `usuarios/{uid}`
-      final docUsuario = await _db.collection('usuarios').doc(uid).get();
-      if (docUsuario.exists) {
-        final u = docUsuario.data() ?? const <String, dynamic>{};
-        if (clienteNombre.isEmpty) {
-          final nom = (u['nombre'] ?? '').toString().trim();
-          final ape = (u['apellido'] ?? '').toString().trim();
-          clienteNombre = [nom, ape].where((s) => s.isNotEmpty).join(' ').trim();
+        if (seleccionado == null && preferredDocId.isNotEmpty) {
+          for (final d in activos) {
+            if (d.id == preferredDocId) {
+              seleccionado = d;
+              break;
+            }
+          }
         }
-        if (clienteFotoUrl.isEmpty) {
-          clienteFotoUrl = (u['fotoUrl'] ?? '').toString().trim();
-        }
-        if (adminId.isEmpty) {
-          adminId = (u['adminId'] ?? '').toString().trim();
-        }
+
+        seleccionado ??= activos.first;
+        final d = seleccionado.data();
+        clienteDocId = seleccionado.id;
+        final nomCliente = (d['nombre'] ?? '').toString().trim();
+        if (nomCliente.isNotEmpty) clienteNombre = nomCliente;
+        final fotoCliente = (d['fotoUrl'] ?? '').toString().trim();
+        if (fotoCliente.isNotEmpty) clienteFotoUrl = fotoCliente;
+        adminId = activeStoreAdminId.isNotEmpty
+            ? activeStoreAdminId
+            : (d['adminId'] ?? '').toString().trim();
+        final codCli = (d['codigoLive'] ?? '').toString().trim();
+        if (codCli.isNotEmpty) codigoLive = codCli;
+      } else {
+        adminId = activeStoreAdminId;
         if (clienteDocId.isEmpty) {
-          clienteDocId = (u['clienteDocId'] ?? uid).toString().trim();
-        }
-        if (codigoLive.isEmpty) {
-          codigoLive = (u['codigoLive'] ?? '').toString().trim();
+          clienteDocId = preferredDocId.isNotEmpty ? preferredDocId : uid;
         }
       }
 
       if (clienteNombre.isEmpty) {
         clienteNombre = user.displayName?.trim().isNotEmpty == true
             ? user.displayName!.trim()
-            : (user.email?.split('@').first ?? 'Clienta');
+            : (user.email?.split('@').first ?? 'Cliente');
       }
       if (clienteFotoUrl.isEmpty) {
         clienteFotoUrl = user.photoURL?.trim() ?? '';
@@ -276,24 +310,36 @@ class ChatService {
       throw Exception('No se pudo determinar el identificador de conversación.');
     }
 
+    final uidCaller = _uidActual;
     final participantes = <String>{
       clienteUid.trim(),
       if (equipo.administradorUid.isNotEmpty) equipo.administradorUid,
       ...equipo.secretariosUids,
+      if (uidCaller.isNotEmpty) uidCaller,
     }.where((e) => e.isNotEmpty).toList();
 
     final ref = _db.collection(_coleccionChats).doc(chatId);
     final snap = await ref.get();
 
+    final dataExistente = snap.data() ?? const <String, dynamic>{};
+    final adminIdFinal = snap.exists &&
+            (dataExistente['adminId']?.toString().trim().isNotEmpty ?? false)
+        ? dataExistente['adminId'].toString().trim()
+        : canonicalAdminId;
+    final clienteUidFinal = snap.exists &&
+            (dataExistente['clienteUid']?.toString().trim().isNotEmpty ?? false)
+        ? dataExistente['clienteUid'].toString().trim()
+        : clienteUid.trim();
+
     final payload = <String, dynamic>{
       'chatId': chatId,
-      'clienteUid': clienteUid.trim(),
+      'clienteUid': clienteUidFinal,
       if (clienteDocId.trim().isNotEmpty) 'clienteDocId': clienteDocId.trim(),
       if (clienteNombre.trim().isNotEmpty) 'clienteNombre': clienteNombre.trim(),
       if (clienteFotoUrl.trim().isNotEmpty)
         'clienteFotoUrl': clienteFotoUrl.trim(),
-      'emprendimientoId': canonicalAdminId,
-      'adminId': canonicalAdminId,
+      'emprendimientoId': adminIdFinal,
+      'adminId': adminIdFinal,
       if (equipo.administradorUid.isNotEmpty)
         'administradorUid': equipo.administradorUid,
       'nombreEmprendimiento': (nombreEmprendimiento != null &&
@@ -313,9 +359,10 @@ class ChatService {
       payload['noLeidosPor'] = {
         for (final p in participantes) p: 0,
       };
+      await ref.set(payload);
+    } else {
+      await ref.set(payload, SetOptions(merge: true));
     }
-
-    await ref.set(payload, SetOptions(merge: true));
     return chatId;
   }
 
@@ -392,7 +439,10 @@ class ChatService {
     try {
       final chatSnap = await chatRef.get();
       chatExiste = chatSnap.exists;
-    } catch (_) {
+    } on FirebaseException catch (e) {
+      if (e.code != 'not-found') {
+        rethrow;
+      }
       chatExiste = false;
     }
 
@@ -446,15 +496,19 @@ class ChatService {
     } else {
       final batch = _db.batch();
       batch.set(msgRef, payloadMensaje);
-      batch.set(chatRef, metadatosBase, SetOptions(merge: true));
-      batch.update(chatRef, actualizacionesNoLeidos);
+      // Combinar metadatos y contadores en un único update sobre chatRef
+      // (evita doble escritura set+update sobre el mismo documento en el batch)
+      batch.update(chatRef, {
+        ...metadatosBase,
+        ...actualizacionesNoLeidos,
+      });
       await batch.commit();
     }
 
     // 3. Notificación push no bloqueante (nunca notifica al emisor actual)
     if (destinatariosPush.isNotEmpty) {
       final tituloPush = emisorRol == ChatRol.cliente
-          ? 'Nuevo mensaje de ${emisorNombre.trim().isNotEmpty ? emisorNombre.trim() : "una clienta"}'
+          ? 'Nuevo mensaje de ${emisorNombre.trim().isNotEmpty ? emisorNombre.trim() : "un cliente"}'
           : 'Nuevo mensaje de $nombreTienda';
       final cuerpoPush =
           texto.length > 140 ? '${texto.substring(0, 137)}...' : texto;

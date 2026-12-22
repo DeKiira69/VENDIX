@@ -78,6 +78,54 @@ class _StoreChatsListScreenState extends State<StoreChatsListScreen> {
     );
   }
 
+  Future<void> _abrirChatConCliente(Map<String, dynamic> c) async {
+    final adminId = _adminIdActivo;
+    if (adminId.isEmpty) return;
+
+    final clienteUid =
+        (c['uid'] ?? c['firebaseUid'] ?? '').toString().trim();
+    if (clienteUid.isEmpty) return;
+    final clienteDocId = (c['id'] ?? '').toString().trim();
+    final nombre = (c['nombre'] ?? 'Cliente').toString().trim();
+    final fotoUrl = (c['fotoUrl'] ?? '').toString().trim();
+
+    try {
+      final chatId = await ChatService.asegurarConversacion(
+        adminId: adminId,
+        clienteUid: clienteUid,
+        clienteDocId: clienteDocId,
+        clienteNombre: nombre,
+        clienteFotoUrl: fotoUrl,
+        nombreEmprendimiento: widget.nombreEmprendimiento,
+      );
+      if (!mounted) return;
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => StoreChatDetailScreen(
+            chatId: chatId,
+            adminId: adminId,
+            clienteUid: clienteUid,
+            clienteDocId: clienteDocId,
+            clienteNombre: nombre,
+            clienteFotoUrl: fotoUrl,
+            nombreEmprendimiento: widget.nombreEmprendimiento,
+            rolUsuario: widget.rolUsuario,
+            nombreUsuario: widget.nombreUsuario,
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('No se pudo abrir el chat: $e'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
   Future<void> _mostrarSelectorNuevaConversacion() async {
     final adminId = _adminIdActivo;
     if (adminId.isEmpty) return;
@@ -123,7 +171,7 @@ class _StoreChatsListScreenState extends State<StoreChatsListScreen> {
                             ),
                           ),
                           Text(
-                            'Selecciona una clienta vinculada con cuenta activa',
+                            'Selecciona un cliente vinculado con cuenta activa',
                             style: TextStyle(
                               fontSize: 11.5,
                               color: AppTheme.textMuted(sheetCtx),
@@ -161,7 +209,7 @@ class _StoreChatsListScreenState extends State<StoreChatsListScreen> {
                         child: Padding(
                           padding: EdgeInsets.all(24),
                           child: Text(
-                            'Aún no hay clientas vinculadas con cuenta en la app.',
+                            'Aún no hay clientes vinculados con cuenta en la app.',
                             textAlign: TextAlign.center,
                             style: TextStyle(color: AppTheme.muted),
                           ),
@@ -176,11 +224,8 @@ class _StoreChatsListScreenState extends State<StoreChatsListScreen> {
                           const Divider(height: 1, indent: 72, color: AppTheme.border),
                       itemBuilder: (context, index) {
                         final c = clientes[index];
-                        final clienteUid =
-                            (c['uid'] ?? c['firebaseUid'] ?? '').toString().trim();
-                        final clienteDocId = (c['id'] ?? '').toString().trim();
                         final nombre =
-                            (c['nombre'] ?? 'Clienta').toString().trim();
+                            (c['nombre'] ?? 'Cliente').toString().trim();
                         final fotoUrl = (c['fotoUrl'] ?? '').toString().trim();
                         final telefono = (c['telefono'] ?? '').toString().trim();
 
@@ -221,46 +266,9 @@ class _StoreChatsListScreenState extends State<StoreChatsListScreen> {
                             Icons.chevron_right_rounded,
                             color: AppTheme.violet,
                           ),
-                          onTap: () async {
+                          onTap: () {
                             Navigator.pop(sheetCtx);
-                            try {
-                              final chatId =
-                                  await ChatService.asegurarConversacion(
-                                adminId: adminId,
-                                clienteUid: clienteUid,
-                                clienteDocId: clienteDocId,
-                                clienteNombre: nombre,
-                                clienteFotoUrl: fotoUrl,
-                                nombreEmprendimiento:
-                                    widget.nombreEmprendimiento,
-                              );
-                              if (!mounted) return;
-                              Navigator.push(
-                                this.context,
-                                MaterialPageRoute(
-                                  builder: (_) => StoreChatDetailScreen(
-                                    chatId: chatId,
-                                    adminId: adminId,
-                                    clienteUid: clienteUid,
-                                    clienteDocId: clienteDocId,
-                                    clienteNombre: nombre,
-                                    clienteFotoUrl: fotoUrl,
-                                    nombreEmprendimiento:
-                                        widget.nombreEmprendimiento,
-                                    rolUsuario: widget.rolUsuario,
-                                    nombreUsuario: widget.nombreUsuario,
-                                  ),
-                                ),
-                              );
-                            } catch (e) {
-                              if (!mounted) return;
-                              ScaffoldMessenger.of(this.context).showSnackBar(
-                                SnackBar(
-                                  content: Text('No se pudo abrir el chat: $e'),
-                                  behavior: SnackBarBehavior.floating,
-                                ),
-                              );
-                            }
+                            _abrirChatConCliente(c);
                           },
                         );
                       },
@@ -288,7 +296,7 @@ class _StoreChatsListScreenState extends State<StoreChatsListScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Mensajes de Clientas',
+              'Mensajes de Clientes',
               style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.bold,
@@ -310,7 +318,7 @@ class _StoreChatsListScreenState extends State<StoreChatsListScreen> {
           IconButton(
             onPressed: _mostrarSelectorNuevaConversacion,
             icon: Icon(Icons.edit_square, color: AppTheme.accent(context)),
-            tooltip: 'Nuevo chat con clienta',
+            tooltip: 'Nuevo chat con cliente',
           ),
         ],
       ),
@@ -324,7 +332,7 @@ class _StoreChatsListScreenState extends State<StoreChatsListScreen> {
               controller: _busquedaController,
               onChanged: (v) => setState(() => _filtro = v.trim().toLowerCase()),
               decoration: InputDecoration(
-                hintText: 'Buscar clienta o mensaje...',
+                hintText: 'Buscar cliente o mensaje...',
                 hintStyle: TextStyle(fontSize: 13.5, color: AppTheme.textMuted(context)),
                 prefixIcon: Icon(
                   Icons.search_rounded,
@@ -405,86 +413,164 @@ class _StoreChatsListScreenState extends State<StoreChatsListScreen> {
                       );
                     }
 
-                    final todas = snapshot.data ?? const <ChatConversacion>[];
-                    final filtradas = _filtro.isEmpty
-                        ? todas
-                        : todas.where((c) {
-                            return c.clienteNombre
-                                    .toLowerCase()
-                                    .contains(_filtro) ||
-                                c.ultimoMensaje
-                                    .toLowerCase()
-                                    .contains(_filtro);
-                          }).toList();
+                    return StreamBuilder<List<Map<String, dynamic>>>(
+                      stream: ClientService.todosLosClientes(),
+                      builder: (context, clientesSnap) {
+                        final todas = snapshot.data ?? const <ChatConversacion>[];
+                        final clientesVinculados = (clientesSnap.data ?? const [])
+                            .where((c) {
+                              final uid =
+                                  (c['uid'] ?? c['firebaseUid'] ?? '')
+                                      .toString()
+                                      .trim();
+                              return uid.isNotEmpty;
+                            })
+                            .toList();
 
-                    if (filtradas.isEmpty) {
-                      return Center(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 28),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Container(
-                                width: 68,
-                                height: 68,
-                                decoration: BoxDecoration(
-                                  color: AppTheme.accentSoft(context),
-                                  borderRadius: BorderRadius.circular(22),
-                                ),
-                                child: Icon(
-                                  Icons.forum_outlined,
-                                  color: AppTheme.accent(context),
-                                  size: 32,
-                                ),
-                              ),
-                              const SizedBox(height: 14),
-                              Text(
-                                _filtro.isEmpty
-                                    ? 'Sin conversaciones todavía'
-                                    : 'No hay resultados para "$_filtro"',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                  color: AppTheme.textPrimary(context),
-                                ),
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                'Cuando una clienta escriba desde su panel de Chat, la conversación aparecerá aquí en tiempo real para ti y tu equipo.',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontSize: 12.5,
-                                  color: AppTheme.textMuted(context),
-                                  height: 1.4,
-                                ),
-                              ),
-                              if (_filtro.isEmpty) ...[
-                                const SizedBox(height: 16),
-                                FilledButton.icon(
-                                  style: FilledButton.styleFrom(
-                                    backgroundColor: AppTheme.violet,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(14),
+                        final telefonoPorUid = <String, String>{};
+                        for (final c in clientesVinculados) {
+                          final uid = (c['uid'] ?? c['firebaseUid'] ?? '')
+                              .toString()
+                              .trim();
+                          final tel = (c['telefono'] ?? '').toString().trim();
+                          if (uid.isNotEmpty && tel.isNotEmpty) {
+                            telefonoPorUid[uid] = tel;
+                          }
+                        }
+
+                        final filtradas = _filtro.isEmpty
+                            ? todas
+                            : todas.where((c) {
+                                final tel =
+                                    (telefonoPorUid[c.clienteUid] ?? '')
+                                        .toLowerCase();
+                                return c.clienteNombre
+                                        .toLowerCase()
+                                        .contains(_filtro) ||
+                                    c.ultimoMensaje
+                                        .toLowerCase()
+                                        .contains(_filtro) ||
+                                    tel.contains(_filtro);
+                              }).toList();
+
+                        final uidsConChat = filtradas
+                            .map((c) => c.clienteUid.trim())
+                            .where((u) => u.isNotEmpty)
+                            .toSet();
+
+                        final clientesBuscados = _filtro.isEmpty
+                            ? const <Map<String, dynamic>>[]
+                            : clientesVinculados.where((c) {
+                                final uid =
+                                    (c['uid'] ?? c['firebaseUid'] ?? '')
+                                        .toString()
+                                        .trim();
+                                if (uidsConChat.contains(uid)) return false;
+                                final nom =
+                                    (c['nombre'] ?? '').toString().toLowerCase();
+                                final tel = (c['telefono'] ?? '')
+                                    .toString()
+                                    .toLowerCase();
+                                return nom.contains(_filtro) ||
+                                    tel.contains(_filtro);
+                              }).toList();
+
+                        if (filtradas.isEmpty && clientesBuscados.isEmpty) {
+                          return Center(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 28),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    width: 68,
+                                    height: 68,
+                                    decoration: BoxDecoration(
+                                      color: AppTheme.accentSoft(context),
+                                      borderRadius: BorderRadius.circular(22),
+                                    ),
+                                    child: Icon(
+                                      Icons.forum_outlined,
+                                      color: AppTheme.accent(context),
+                                      size: 32,
                                     ),
                                   ),
-                                  onPressed: _mostrarSelectorNuevaConversacion,
-                                  icon: const Icon(Icons.add_comment_outlined, size: 18),
-                                  label: const Text('Escribir a una clienta'),
+                                  const SizedBox(height: 14),
+                                  Text(
+                                    _filtro.isEmpty
+                                        ? 'Sin conversaciones todavía'
+                                        : 'No hay resultados para "$_filtro"',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.bold,
+                                      color: AppTheme.textPrimary(context),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    'Cuando un cliente escriba desde su panel de Chat, la conversación aparecerá aquí en tiempo real para ti y tu equipo.',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      color: AppTheme.textMuted(context),
+                                      height: 1.4,
+                                    ),
+                                  ),
+                                  if (_filtro.isEmpty) ...[
+                                    const SizedBox(height: 16),
+                                    FilledButton.icon(
+                                      style: FilledButton.styleFrom(
+                                        backgroundColor: AppTheme.violet,
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(14),
+                                        ),
+                                      ),
+                                      onPressed: _mostrarSelectorNuevaConversacion,
+                                      icon: const Icon(Icons.add_comment_outlined, size: 18),
+                                      label: const Text('Escribir a un cliente'),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          );
+                        }
+
+                        return ListView(
+                          padding: const EdgeInsets.all(14),
+                          children: [
+                            for (int i = 0; i < filtradas.length; i++) ...[
+                              _buildChatTile(filtradas[i]),
+                              if (i < filtradas.length - 1)
+                                const SizedBox(height: 10),
+                            ],
+                            if (clientesBuscados.isNotEmpty) ...[
+                              if (filtradas.isNotEmpty)
+                                const SizedBox(height: 18),
+                              Padding(
+                                padding: const EdgeInsets.only(
+                                  left: 4,
+                                  bottom: 8,
                                 ),
+                                child: Text(
+                                  'CLIENTES VINCULADOS',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 0.8,
+                                    color: AppTheme.textMuted(context),
+                                  ),
+                                ),
+                              ),
+                              for (int i = 0; i < clientesBuscados.length; i++) ...[
+                                _buildClienteResultadoTile(clientesBuscados[i]),
+                                if (i < clientesBuscados.length - 1)
+                                  const SizedBox(height: 10),
                               ],
                             ],
-                          ),
-                        ),
-                      );
-                    }
-
-                    return ListView.separated(
-                      padding: const EdgeInsets.all(14),
-                      itemCount: filtradas.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 10),
-                      itemBuilder: (context, index) {
-                        return _buildChatTile(filtradas[index]);
+                          ],
+                        );
                       },
                     );
                   },
@@ -493,6 +579,81 @@ class _StoreChatsListScreenState extends State<StoreChatsListScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildClienteResultadoTile(Map<String, dynamic> c) {
+    final nombre = (c['nombre'] ?? 'Cliente').toString().trim();
+    final fotoUrl = (c['fotoUrl'] ?? '').toString().trim();
+    final telefono = (c['telefono'] ?? '').toString().trim();
+
+    return Material(
+      color: AppTheme.surface(context),
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: () => _abrirChatConCliente(c),
+        child: Container(
+          padding: const EdgeInsets.all(13),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppTheme.borderOf(context)),
+          ),
+          child: Row(
+            children: [
+              fotoUrl.isNotEmpty
+                  ? CircleAvatar(
+                      radius: 22,
+                      backgroundColor: AppTheme.accentSoft(context),
+                      backgroundImage: NetworkImage(fotoUrl),
+                    )
+                  : CircleAvatar(
+                      radius: 22,
+                      backgroundColor: AppTheme.violet,
+                      child: Text(
+                        _iniciales(nombre),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      nombre,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w600,
+                        color: AppTheme.textPrimary(context),
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      telefono.isNotEmpty ? telefono : 'Iniciar conversación',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AppTheme.textMuted(context),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.chat_bubble_outline_rounded,
+                size: 19,
+                color: AppTheme.accent(context),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -583,7 +744,7 @@ class _StoreChatsListScreenState extends State<StoreChatsListScreen> {
                           child: Text(
                             chat.clienteNombre.isNotEmpty
                                 ? chat.clienteNombre
-                                : 'Clienta',
+                                : 'Cliente',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(

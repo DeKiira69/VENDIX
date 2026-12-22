@@ -18,14 +18,21 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/DeKiira69/VENDIX/releases/download/v1.6.1/VENDIX_release.apk">
-    <img src="https://img.shields.io/badge/📲_Descargar_APK-v1.6.1-00C853?style=for-the-badge&logo=android&logoColor=white" alt="Descargar APK" />
+  <a href="https://github.com/DeKiira69/VENDIX/releases/download/v1.6.2/VENDIX_release.apk">
+    <img src="https://img.shields.io/badge/📲_Descargar_APK-v1.6.2-00C853?style=for-the-badge&logo=android&logoColor=white" alt="Descargar APK" />
   </a>
 </p>
 
 ---
 
-## 🆕 Novedades de la versión v1.6.1
+## 🆕 Novedades de la versión v1.6.2
+
+- **Aislamiento total del Chat Multi-Tienda (`ChatService` / `ClientChatbotSheet`):** Cada conversación usa estrictamente el `adminId` de la tienda activa (`${adminId}_${clienteUid}`), evitando mezcla de mensajes al cambiar entre emprendimientos y refrescando el badge de no leídos al instante.
+- **Envío confiable de mensajes y `firestore.rules` actualizadas:** Unificación del `WriteBatch` en `ChatService.enviarMensaje()`, inclusión automática del emisor en `asegurarConversacion()` y reglas de Firestore optimizadas (`allow list` estático y reducción de consultas `exists/get`) para eliminar `PERMISSION_DENIED`.
+- **Buscador de chats en tiempo real y terminología «Cliente / Clientes»:** La pantalla **Mensajes de Clientes** filtra conversaciones por nombre, teléfono o mensaje y permite iniciar chats directos con clientes vinculados desde la búsqueda, unificando la terminología a *cliente / clientes* en toda la app.
+- **Selector visual de tienda activa en Cliente:** Tarjetas diferenciadas en Modo Claro y Modo Oscuro (`AppTheme.accentSoft`, borde destacado, badge **«Activa»**, ícono de check), chip de `Tienda activa` en el encabezado de inicio y confirmación `SnackBar` al cambiar de tienda.
+
+### Versión anterior (v1.6.1)
 
 - **Modo Oscuro Integral y Selector de Tema (`ThemeController` / `ThemeModeIconButton`):** Soporte completo de tema Claro/Oscuro adaptativo (`AppTheme`) en todas las pantallas y modales (Autenticación, Administrador, Secretario, Cliente, Soporte, Chat y Reportes) con persistencia de preferencia visual y corrección global de contraste en formularios y modales de Google Sign-In.
 - **Edición de dirección con mapa Mapbox en Perfil (*Datos personales*):** Integración de `StoreLocationAddressField` y selector Mapbox para fijar o editar la ubicación del emprendimiento/entrega con guardado de coordenadas (`latitudTienda` / `longitudTienda`) en Firestore.

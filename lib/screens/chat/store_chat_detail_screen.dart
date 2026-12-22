@@ -179,7 +179,7 @@ class _StoreChatDetailScreenState extends State<StoreChatDetailScreen> {
                   Text(
                     widget.clienteNombre.isNotEmpty
                         ? widget.clienteNombre
-                        : 'Clienta',
+                        : 'Cliente',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -309,7 +309,7 @@ class _StoreChatDetailScreenState extends State<StoreChatDetailScreen> {
                                 ),
                                 const SizedBox(height: 6),
                                 Text(
-                                  'Los mensajes enviados aparecerán al instante en el chat de la clienta y de tu equipo.',
+                                  'Los mensajes enviados aparecerán al instante en el chat del cliente y de tu equipo.',
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
                                     fontSize: 12.5,
@@ -581,7 +581,7 @@ class _StoreChatDetailScreenState extends State<StoreChatDetailScreen> {
                 minLines: 1,
                 onSubmitted: (_) => _enviarMensaje(),
                 decoration: InputDecoration(
-                  hintText: 'Responder a la clienta...',
+                  hintText: 'Responder al cliente...',
                   hintStyle: TextStyle(
                     color: AppTheme.textMuted(context),
                     fontSize: 13.5,

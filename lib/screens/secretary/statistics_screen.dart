@@ -318,7 +318,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                           const SizedBox(width: 12),
                           Expanded(
                             child: _miniIndicador(
-                              titulo: 'Clientas activas',
+                              titulo: 'Clientes activos',
                               valor: '$clientesConCompras / ${clientes.length}',
                               icono: Icons.people_outline,
                               color: Colors.teal,
@@ -445,7 +445,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                       const SizedBox(height: 24),
 
                       // ── Top clientes ──
-                      _tituloSeccion('Clientas con más compras'),
+                      _tituloSeccion('Clientes con más compras'),
                       const SizedBox(height: 12),
                       if (topClientes.isEmpty ||
                           (topClientes.first['total'] as double) == 0)
@@ -565,7 +565,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                 ),
                 SizedBox(height: 5),
                 Text(
-                  'Ventas, cobros, productos y clientas en tiempo real.',
+                  'Ventas, cobros, productos y clientes en tiempo real.',
                   style: TextStyle(color: Colors.white70, fontSize: 12),
                 ),
               ],

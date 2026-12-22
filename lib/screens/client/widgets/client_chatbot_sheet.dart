@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../models/chat_model.dart';
 import '../../../services/chat_service.dart';
+import '../../../services/client_service.dart';
 import '../../../services/gemini_service.dart';
 import '../../../theme/app_theme.dart';
 import 'client_store_chat_panel.dart';
@@ -36,6 +37,20 @@ class _ClientChatbotFABState extends State<ClientChatbotFAB> {
   void initState() {
     super.initState();
     _contextoChatFuture = ChatService.resolverContextoChatCliente();
+    ClientService.sessionVersion.addListener(_onSesionCambio);
+  }
+
+  @override
+  void dispose() {
+    ClientService.sessionVersion.removeListener(_onSesionCambio);
+    super.dispose();
+  }
+
+  void _onSesionCambio() {
+    if (!mounted) return;
+    setState(() {
+      _contextoChatFuture = ChatService.resolverContextoChatCliente();
+    });
   }
 
   @override
@@ -449,6 +464,7 @@ class _ClientChatbotSheetState extends State<ClientChatbotSheet> {
 
                         // Pestaña 1: Chat en tiempo real con el emprendimiento
                         ClientStoreChatPanel(
+                          key: ValueKey(_contextoChat?.chatId ?? 'sin-chat'),
                           contexto: _contextoChat,
                           cargandoContexto: _cargandoContextoChat,
                           estaVisible: _tabActual == 1,

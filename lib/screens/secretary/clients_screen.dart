@@ -461,7 +461,7 @@ class _ClientsScreenState extends State<ClientsScreen> {
     showDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Nueva clienta'),
+        title: const Text('Nuevo cliente'),
         content: Form(
           key: formKey,
           child: SingleChildScrollView(
@@ -533,7 +533,7 @@ class _ClientsScreenState extends State<ClientsScreen> {
 
               if (mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Clienta agregada correctamente')),
+                  const SnackBar(content: Text('Cliente agregado correctamente')),
                 );
               }
             },
@@ -607,7 +607,7 @@ class _ClientsScreenState extends State<ClientsScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'RESUMEN DE CLIENTA',
+                              'RESUMEN DE CLIENTE',
                               style: TextStyle(
                                 color: AppTheme.accent(context),
                                 fontSize: 10,
@@ -1200,7 +1200,7 @@ class _ClientsScreenState extends State<ClientsScreen> {
   void _registrarPago(_ClienteData cliente) {
     if (cliente.deuda <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Esta clienta no tiene saldo pendiente')),
+        const SnackBar(content: Text('Este cliente no tiene saldo pendiente')),
       );
       return;
     }
@@ -1361,7 +1361,7 @@ class _ClientsScreenState extends State<ClientsScreen> {
                               'monto': monto,
                               'formaPago': 'Efectivo',
                               'metodoPago': 'Efectivo',
-                              'observacion': 'Abono desde clientas',
+                              'observacion': 'Abono desde clientes',
                               'fecha': FieldValue.serverTimestamp(),
                               ...meta,
                             });

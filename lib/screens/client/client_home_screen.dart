@@ -349,6 +349,61 @@ class ClientHomeScreen extends StatelessWidget {
                                 letterSpacing: -0.3,
                               ),
                             ),
+                            if (adminId.isNotEmpty) ...[
+                              const SizedBox(height: 6),
+                              StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+                                stream: FirebaseFirestore.instance
+                                    .collection('emprendedores')
+                                    .doc(adminId)
+                                    .snapshots(),
+                                builder: (context, empSnap) {
+                                  final nomTienda = (empSnap.data?.data()?['nombreEmprendimiento'] ??
+                                          cliente['nombreEmprendimiento'] ??
+                                          '')
+                                      .toString()
+                                      .trim();
+                                  if (nomTienda.isEmpty) {
+                                    return const SizedBox.shrink();
+                                  }
+                                  return Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withValues(alpha: 0.2),
+                                      borderRadius: BorderRadius.circular(12),
+                                      border: Border.all(
+                                        color: Colors.white.withValues(alpha: 0.35),
+                                      ),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        const Icon(
+                                          Icons.storefront_rounded,
+                                          size: 13,
+                                          color: Colors.white,
+                                        ),
+                                        const SizedBox(width: 5),
+                                        Flexible(
+                                          child: Text(
+                                            'Tienda activa: $nomTienda',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 11.5,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                },
+                              ),
+                            ],
                           ],
                         ),
                       ),
